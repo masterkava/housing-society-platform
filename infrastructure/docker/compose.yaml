@@ -105,6 +105,28 @@ services:
       timeout: 3s
       retries: 30
 
+  # With a pretend company sign-in, see backend/devtools/local_staff_issuer.py.
+  platform-api:
+    <<: *backend
+    command: ["python", "-m", "devtools.local", "platform-api", "0.0.0.0"]
+    environment:
+      HSP_ENVIRONMENT: local
+      HSP_DATABASE_URL: postgresql+psycopg://platform:local-platform@postgres/hsp
+    volumes: ["../../backend/devtools:/srv/devtools:ro"]
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+    ports: ["127.0.0.1:8001:8001"]
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen("http://127.0.0.1:8001/health/ready")
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
   worker:
     <<: *backend
     command: ["python", "-m", "app.entrypoints.worker", "society"]

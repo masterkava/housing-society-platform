@@ -141,6 +141,8 @@ Residents use the mobile app. In Release 1, owners without the app receive invoi
 
 Society onboarding and activation, plans and entitlements, usage, support access requests, jurisdiction profiles, message templates, job and integration health. It uses only `/platform/v1`, needs company sign-in with a passkey, and never shows a society's personal or financial records without an active grant.
 
+The console exists since F1 with onboarding, activation, suspension and the staff activity log. It and its API share one origin. Its identity token stays in memory, so a reload goes through the company sign-in again. Shared packages for text, tokens and components are split out of it when the admin web needs them.
+
 ## 6. Shared packages
 
 | Package | Holds | Used by |

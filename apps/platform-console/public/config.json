@@ -1,0 +1,4 @@
+{
+  "issuer": "http://localhost:5174/local/staff-sign-in",
+  "clientId": "platform-console"
+}

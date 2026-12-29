@@ -91,6 +91,7 @@ jobs:
           git add --all
           git diff --cached --exit-code
       - run: pnpm typecheck
+      - run: pnpm build
       - run: pnpm test
 
   security:
