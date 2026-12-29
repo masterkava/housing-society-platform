@@ -38,6 +38,16 @@ MATRIX = {
     "access.assignment.create": "society_admin facility_manager",
     "access.assignment.approve": "chairman secretary treasurer",
     "access.assignment.cancel": "society_admin",
+    "accounting.chart.manage": "accountant",
+    "accounting.journal.adjust": "treasurer",
+    "accounting.journal.create": "accountant",
+    "accounting.journal.post": "treasurer",
+    "accounting.journal.read": "chairman treasurer accountant",
+    "accounting.journal.reverse": "accountant",
+    "accounting.period.close": "treasurer",
+    "accounting.period.confirm": "chairman secretary",
+    "accounting.period.prepare": "accountant",
+    "accounting.period.read": "chairman secretary treasurer accountant",
     "audit.record.read": "society_admin chairman secretary",
     "committee.holding.approve": "chairman secretary treasurer",
     "committee.holding.cancel": "society_admin",
@@ -86,9 +96,18 @@ def test_each_role_has_exactly_the_agreed_permissions() -> None:
 
 
 def test_a_society_administrator_has_no_permission_over_money() -> None:
-    money = {"finance", "billing", "payments", "collections", "vendors"}
+    money = {"accounting", "billing", "payments", "collections", "vendors"}
     for permission in ROLE_PERMISSIONS[RoleKey.SOCIETY_ADMIN]:
         assert permission.split(".")[0] not in money
+
+
+def test_nobody_both_prepares_and_approves_in_the_books() -> None:
+    for prepare, approve in (
+        ("journal.create", "journal.post"),
+        ("period.prepare", "period.close"),
+    ):
+        for role, granted in ROLE_PERMISSIONS.items():
+            assert not {f"accounting.{prepare}", f"accounting.{approve}"} <= granted, role
 
 
 def test_the_grant_rules_can_be_carried_out() -> None:

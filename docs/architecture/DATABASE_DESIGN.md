@@ -85,11 +85,13 @@ Class: P platform, A platform data about one society, U user, S society, B bridg
 
 | Entity | Important attributes and constraints |
 |---|---|
-| `accounting.financial_year`, `period` | Monthly periods have no overlap and no gaps. The adjustment period shares the last day of the year and is exempt. Status |
-| `accounting.account` | Code unique per society, type, parent, control-account flag, active |
-| `accounting.fund` | Name, purpose, restricted flag, one linked fund-balance account (unique) |
+| `accounting.financial_year`, `period` | Monthly periods have no overlap and no gaps. The first year may start in the month from which the books are kept here. The adjustment period shares the last day of the year and is exempt. Status, with a trigger for the allowed steps |
+| `accounting.close_request` | Period, kind (close, reopen, close the year), who asked and who decided. One open request per period |
+| `accounting.account` | Code unique per society, type, heading or not, parent, control (which sub-ledger every line must name), cash or bank, system key if the program posts to it, active |
+| `accounting.fund` | Name, purpose, restricted flag, treatment (direct or through the statement), one linked fund-balance account (unique) |
 | `accounting.investment` | Fund, bank, certificate reference, principal, rate, start, maturity, interest treatment, ledger account |
-| `accounting.journal_entry` | Voucher number, entry type, entry date, period, source type and id, posting key, narration, status, reverses entry |
+| `accounting.voucher` | What a person writes: type, date, narration, lines as JSON, status (draft, submitted, posted, withdrawn), who prepared and who decided, the entry it became (ADR-038) |
+| `accounting.journal_entry` | Always posted, so it has no status. Voucher number, entry type, entry date, period, source type and id, posting key, narration, number and total of its lines, reverses entry |
 | `accounting.journal_line` | Entry, account, debit, credit, fund (not null), cost centre node, sub-ledger type and id |
 | `accounting.number_series` | Document type and year, next number |
 | `accounting.period_snapshot` | Account and dimension balances at close, and a digest of the period's entries |

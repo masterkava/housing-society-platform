@@ -6,6 +6,7 @@ from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from datetime import date, timedelta
+from decimal import Decimal
 from typing import Annotated, Any
 
 import pytest
@@ -17,13 +18,28 @@ from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import Range
 
 from app.core.access import DenyAll
-from app.core.database import Database
+from app.core.database import Database, SocietyUnitOfWork
 from app.core.http import ApiServices, StrictRoute, declared_permission, in_society
 from app.core.tables import Job, OutboxDispatch
 from app.entrypoints.api import create_app
 from app.modules.access.api.dependencies import AccessHttp
 from app.modules.access.domain.catalogue import PERMISSIONS
 from app.modules.access.infrastructure.tables import RoleAssignment, SocietyMembership
+from app.modules.accounting.application.books import (
+    InvestmentDetails,
+    save_investment,
+    start_books,
+)
+from app.modules.accounting.application.common import Books, periods_of, years_of
+from app.modules.accounting.application.periods import ask_to_close, open_period
+from app.modules.accounting.application.vouchers import (
+    VoucherDetails,
+    save_voucher,
+    submit_voucher,
+)
+from app.modules.accounting.domain.charts import ChartKey
+from app.modules.accounting.domain.ledger import EntryType, Line
+from app.modules.accounting.infrastructure.tables import CloseRequest, Period
 from app.modules.audit.infrastructure.tables import AuditRecord
 from app.modules.audit.public import Change, record_audit
 from app.modules.committee.infrastructure.tables import OfficeHolding
@@ -352,7 +368,134 @@ CHECKED: list[tuple[str, str, dict[str, Any]]] = [
 APPROVED = [LETTER, *CHECKED, ("POST", "approve", {"reason": "in order"})]
 
 
+def in_books(make: Callable[[SocietyUnitOfWork, FakeClock], uuid.UUID]) -> Factory:
+    """Somebody else keeps the books, so that the caller may decide."""
+
+    def create(client: TestClient, society: uuid.UUID, database: Database) -> uuid.UUID:
+        context = context_for(society, uuid.uuid7())
+        with database.society_transaction(context, FakeAccess()) as uow:
+            if not years_of(uow):
+                start_books(uow, FakeClock(), ChartKey.COOPERATIVE, date(2026, 4, 1))
+                for _ in range(4):
+                    a_period("future", then=open_period)(uow, FakeClock())
+            return make(uow, FakeClock())
+
+    return create
+
+
+def a_period(state: str, then: Callable[..., object] | None = None) -> Any:
+    def find(uow: SocietyUnitOfWork, clock: FakeClock) -> uuid.UUID:
+        (year,) = years_of(uow)
+        found = next(row.id for row in periods_of(uow, year.id) if row.status == state)
+        if then:
+            then(uow, clock, found)
+        return found
+
+    return find
+
+
+def the_next_to_close(uow: SocietyUnitOfWork, clock: FakeClock) -> uuid.UUID:
+    waiting = select(CloseRequest).where(CloseRequest.status == "proposed")
+    for request in uow.session.scalars(waiting):
+        request.status = "withdrawn"
+    uow.session.flush()
+    (year,) = years_of(uow)
+    found = next(row for row in periods_of(uow, year.id) if row.status != "closed")
+    return found.id
+
+
+def a_request_to_close(uow: SocietyUnitOfWork, clock: FakeClock) -> uuid.UUID:
+    return ask_to_close(uow, clock, the_next_to_close(uow, clock), "checked").id
+
+
+def a_request_of_the_caller(client: TestClient, society: uuid.UUID, database: Database) -> Any:
+    period = in_books(the_next_to_close)(client, society, database)
+    client.post(f"{base(society)}/accounting-periods/{period}/request-close", json=REASON)
+    years = client.get(f"{base(society)}/financial-years").json()
+    return next(one["id"] for one in years["requests"] if one["status"] == "proposed")
+
+
+def a_closed_period(client: TestClient, society: uuid.UUID, database: Database) -> Any:
+    request = in_books(a_request_to_close)(client, society, database)
+    client.post(f"{base(society)}/close-requests/{request}/approve", json=REASON)
+    return in_books(a_period("closed"))(client, society, database)
+
+
+def an_account(code: str) -> Any:
+    def find(uow: SocietyUnitOfWork, _: FakeClock) -> uuid.UUID:
+        return next(row.id for row in Books(uow).accounts.values() if row.code == code)
+
+    return find
+
+
+def a_fund(uow: SocietyUnitOfWork, _: FakeClock) -> uuid.UUID:
+    return next(row.id for row in Books(uow).funds.values() if not row.general)
+
+
+def a_general_fund(uow: SocietyUnitOfWork, _: FakeClock) -> uuid.UUID:
+    return Books(uow).general.id
+
+
+def a_deposit(uow: SocietyUnitOfWork, clock: FakeClock) -> uuid.UUID:
+    day, later = date(2027, 1, 1), date(2028, 1, 1)
+    reference, money = uuid.uuid4().hex, Decimal(5000)
+    fund = Books(uow).general.id
+    details = InvestmentDetails(
+        fund, "Bank", reference, money, Decimal(7), day, later, "cumulative"
+    )
+    return save_investment(uow, clock, details).id
+
+
+def a_voucher(*, submit: bool) -> Any:
+    def make(uow: SocietyUnitOfWork, clock: FakeClock) -> uuid.UUID:
+        books, ten = Books(uow), Decimal(10)
+        (year,) = years_of(uow)
+        month = next(row for row in periods_of(uow, year.id) if row.status == "open")
+        lines = [
+            Line(an_account("1020")(uow, clock), books.general.id, debit=ten),
+            Line(an_account("4130")(uow, clock), books.general.id, credit=ten),
+        ]
+        details = VoucherDetails(
+            EntryType.ORDINARY, month.ends_on, "Old newspapers", None, None, lines
+        )
+        row = save_voucher(uow, clock, details)
+        if submit:
+            submit_voucher(uow, clock, row.id)
+        return row.id
+
+    return make
+
+
+def an_entry(client: TestClient, society: uuid.UUID, database: Database) -> Any:
+    voucher = in_books(a_voucher(submit=True))(client, society, database)
+    return client.post(f"{base(society)}/vouchers/{voucher}/post").json()["entry_id"]
+
+
+LATEST_OPEN_DAY = select(func.max(Period.ends_on)).where(Period.status == "open")
+
 OBJECT_FACTORIES: dict[str, Factory] = {
+    "openPeriod": in_books(a_period("future")),
+    "softClosePeriod": in_books(a_period("open")),
+    "resumePeriod": in_books(a_period("soft_closed")),
+    "getPeriodReadiness": in_books(a_period("open")),
+    "requestPeriodClose": in_books(the_next_to_close),
+    "requestPeriodReopen": a_closed_period,
+    "approveCloseRequest": in_books(a_request_to_close),
+    "rejectCloseRequest": in_books(a_request_to_close),
+    "withdrawCloseRequest": a_request_of_the_caller,
+    "updateAccount": in_books(an_account("4110")),
+    "getAccountLedger": in_books(an_account("1020")),
+    "listSubLedgers": in_books(an_account("1110")),
+    "updateFund": in_books(a_fund),
+    "updateDeposit": in_books(a_deposit),
+    "getVoucher": in_books(a_voucher(submit=False)),
+    "updateVoucher": in_books(a_voucher(submit=False)),
+    "submitVoucher": in_books(a_voucher(submit=False)),
+    "withdrawVoucher": in_books(a_voucher(submit=True)),
+    "postVoucher": in_books(a_voucher(submit=True)),
+    "rejectVoucher": in_books(a_voucher(submit=True)),
+    "getJournalEntry": an_entry,
+    "reverseJournalEntry": an_entry,
     "createTenantApplication": an_owned_unit,
     "getTenantApplication": an_application(),
     "updateTenantApplication": an_application(hand_in=False),
@@ -427,6 +570,8 @@ SECOND_OBJECT: dict[str, tuple[str, Factory]] = {
     "mergeParty": ("into", a_party),
     "allotParkingSlot": ("unit_id", a_unit),
 }
+# Days that an operation needs in its query.
+DAYS = {"since": "2026-04-01", "until": "2026-06-30", "as_of": "2026-06-30"}
 # In a body, this stands for a person of the society.
 SOMEBODY = "00000000-0000-7000-8000-000000000001"
 
@@ -444,7 +589,41 @@ APPLICATION = {
     "people": [{"name": "Lee Chen", "phone": "9000000001"}],
 }
 ENDS = {"on": "2027-02-01", **REASON}
+VOUCHER = {"entry_date": "2026-05-31", "narration": "Tea", "lines": []}
+FUND = {"name": "Painting fund", "purpose": "Painting the outside"}
+DEPOSIT = {
+    "fund_id": str(uuid.uuid7()),
+    "bank": "Bank",
+    "reference": "FD 1",
+    "principal": "5000.00",
+    "rate": "7.1",
+    "starts_on": "2027-01-01",
+    "matures_on": "2028-01-01",
+    "interest": "cumulative",
+}
 BODIES: dict[str, dict[str, Any]] = {
+    "startBooks": {"chart": "cooperative", "from_month": "2026-04-01"},
+    "requestPeriodClose": REASON,
+    "requestPeriodReopen": REASON,
+    "approveCloseRequest": REASON,
+    "rejectCloseRequest": REASON,
+    "createAccount": {"code": "4990", "name": "Scrap sales", "type": "income"},
+    "updateAccount": {"version": 1, "name": "Hall", "parent_id": None, "active": True},
+    "createFund": {**FUND, "account_code": "3990"},
+    "updateFund": {
+        **FUND,
+        "version": 1,
+        "restricted": True,
+        "treatment": "direct",
+        "active": True,
+    },
+    "createDeposit": DEPOSIT,
+    "updateDeposit": {**DEPOSIT, "version": 1},
+    "previewVoucher": VOUCHER,
+    "createVoucher": VOUCHER,
+    "updateVoucher": {**VOUCHER, "version": 1},
+    "rejectVoucher": REASON,
+    "reverseJournalEntry": {"entry_date": "2027-03-31", **REASON},
     "createTenantApplication": APPLICATION,
     "updateTenantApplication": {**APPLICATION, "version": 1},
     "confirmTenantApplication": {"document": "letter of 1 January"},
@@ -657,6 +836,7 @@ def test_every_operation_hides_objects_of_other_societies(
         add_member(app_db, society, user, "society_admin", "secretary")
         add_recent_second_factor(databases["identity"], user)
         register_society(databases["platform"], society)
+        in_books(a_fund)(client, society, app_db)
     stranger = TestClient(api, headers={"Authorization": f"Bearer {STRANGER}"})
     for method, path, operation in operations(api):
         own_ids = [p["name"] for p in operation["parameters"] if p["in"] == "path"]
@@ -676,9 +856,21 @@ def test_every_operation_hides_objects_of_other_societies(
                     home = select(Occupancy.primary_party_id).where(Occupancy.id == ids[id_name])
                     person = uow.session.scalar(home)
             body = about(name, person)
+        if name == "updateDeposit":
+            fund = in_books(a_general_fund)(stranger, society_b, app_db)
+            body = {**(body or {}), "fund_id": str(fund)}
+        if name == "reverseJournalEntry":
+            with app_db.society_transaction(context_for(society_b), FakeAccess()) as uow:
+                body = {**REASON, "entry_date": str(uow.session.scalar(LATEST_OPEN_DAY))}
+        query = {
+            p["name"]: DAYS[p["name"]]
+            for p in operation["parameters"]
+            if p["in"] == "query" and p["required"]
+        }
         # The person who may not see it is tried first, before the object is used up.
-        hidden = client.request(method, path.format(society_id=society_a, **ids), json=body)
-        visible = stranger.request(method, path.format(society_id=society_b, **ids), json=body)
+        own, other = (path.format(society_id=one, **ids) for one in (society_a, society_b))
+        hidden = client.request(method, own, json=body, params=query)
+        visible = stranger.request(method, other, json=body, params=query)
         assert visible.is_success, (name, visible.text)
         assert_problem(hidden, 404, "resource.not_found")
 
@@ -698,7 +890,7 @@ def test_every_operation_checks_its_permission(
         response = client.request(
             method,
             path.format_map(AnyId(society_id=society_a)),
-            params={name: str(uuid.uuid4()) for name in needed},
+            params={name: DAYS.get(name) or str(uuid.uuid4()) for name in needed},
             json=BODIES.get(operation["operationId"]),
             headers={"Idempotency-Key": "key-00000001"},
         )

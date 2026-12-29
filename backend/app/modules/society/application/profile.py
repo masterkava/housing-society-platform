@@ -39,6 +39,12 @@ def current_jurisdiction(uow: SocietyUnitOfWork) -> JurisdictionProfile:
     return _load(uow).jurisdiction
 
 
+def financial_year_start_month(uow: SocietyUnitOfWork) -> int:
+    """April, unless the society's details say otherwise."""
+    details = _load(uow).details
+    return details.financial_year_start_month if details else 4
+
+
 def _load(uow: SocietyUnitOfWork) -> ProfileInUse:
     registration = read_registration(uow.session, uow.society_id)
     details = uow.session.scalar(

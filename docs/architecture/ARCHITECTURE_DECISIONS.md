@@ -295,6 +295,20 @@ All records have status **Proposed** until the product owner approves the bluepr
 - **Decision**: `packages/society-client` holds the session and the typed reads and changes. Each app passes in where its refresh token lives: a cookie on the web, the keychain on a phone. Screens stay separate. Component tests of the app render through `react-native-web`, so both apps use one test tool and the same accessibility check.
 - **Trade-offs**: React Native fixes its own React version, so the app's bundler must resolve one copy for the shared code. The tests do not show how a phone draws a screen. Journeys on real devices need Maestro and developer accounts, as in TESTING_STRATEGY.
 
+## ADR-038 Drafts are vouchers, and the journal holds only what is posted
+
+- **Context**: a manual entry passes through draft and approval, and a posted entry must never change. One table for both needs a status column that decides which rows are protected.
+- **Options**: one table with a status; separate tables.
+- **Decision**: people write in `accounting.voucher`. Posting copies its lines to `journal_entry` and `journal_line`, where the application may only insert. Each entry states how many lines it has and their total, and a trigger at commit compares, so that a balanced pair added later is refused as well. Approval and posting are one step.
+- **Rationale**: a rule without exceptions is easy to check. No report can count a draft by mistake.
+- **Trade-offs**: the lines of a posted voucher exist twice. The journal is the one that counts, and the voucher shows its lines from there.
+
+## ADR-039 Every sub-ledger is one of three kinds, and a fund says how it is shown
+
+- **Context**: control accounts need to say whom or what a line is about. FINANCIAL_ARCHITECTURE kept fixed deposits in a register beside the ledger, with a check that both agree. Auditors differ on whether contributions to a fund are income.
+- **Decision**: a sub-ledger is a receivable account, a party, or an investment. Fixed deposits are a control account, so what is in a deposit is worked out from its lines and cannot differ. `accounting` stores ids only, and other modules hand in the names and their own checks. Each fund is *direct* or *through the statement*, and a voucher that does not follow this is refused.
+- **Trade-offs**: a deposit has to be recorded before money can move to it. After a change of treatment within a year, the income statement shows both ways. The change belongs at the start of a year.
+
 ## Open decisions
 
 Product-owner decisions are listed in [RISKS_AND_ASSUMPTIONS.md](RISKS_AND_ASSUMPTIONS.md). Technical choices that can wait:

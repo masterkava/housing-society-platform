@@ -99,7 +99,8 @@ R read, W create and update, A approve, P post, V reverse, X export, – none. "
 | Identity documents | R | – | RA | – | – | – | – | Own | Own | Own | – | – |
 | Roles and access | RW | RA | RWA | RA | – | – | – | delegate | – | – | – | – |
 | Member invoices | – | R | R | RAX | – | RWX | – | Own R | if delegated | – | – | – |
-| Journals and periods | – | R | – | RAPX | – | RWX, prepares V | – | – | – | – | – | – |
+| Journals, accounts and statements | – | R | – | RAPX | – | RWX, prepares V | – | – | – | – | – | – |
+| Accounting periods | – | R, A reopening | R, A reopening | RA | – | RW | – | – | – | – | – | – |
 | Published statements | R | R | R | R | R | R | – | R | – | – | – | – |
 | Vendor invoices | – | RA | R | RAPX | – | RWX | RW | – | – | – | – | – |
 | Refunds and waivers | – | RA | – | RAP | – | RW | – | – | – | – | – | – |
@@ -116,6 +117,7 @@ Notes:
 
 - Areas from later modules (staff, assets, directory, community, amenities) get their rows when the module is designed. The Vendor role starts in Release 4. Platform Super Admin has no column, because it has no standing access here.
 - A reversal is prepared by the accountant and approved by the Treasurer. No role can do both for the same entry.
+- The accountant opens months and asks to close them, and the Treasurer closes. The Treasurer asks to reopen, and the Chairman or the Secretary agrees. The Secretary sees the periods for this, but not the books.
 - The Society Admin does not see member dues by default. Many societies will combine roles, which is allowed and visible in the audit report.
 - Tenant applications: owners ask and confirm, the office checks, and the Secretary approves. The Chairman may approve too, because nobody decides about their own flat.
 - The tenant sees dues only when the owner delegates it (PO-11).
