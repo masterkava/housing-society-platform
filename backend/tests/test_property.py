@@ -244,6 +244,25 @@ def test_a_move_out_can_be_recorded_ahead(office: Office) -> None:
     assert office.homes(ravi) == []
 
 
+def test_the_flats_of_a_person_tell_two_of_the_same_name_apart(office: Office) -> None:
+    here, there = office.flat("A-1"), office.flat("A-2")
+    first, second = office.party("Kavya"), office.party("Kavya")
+    ok(office.own(here, first))
+    office.move_in(here, first, "owner")
+    home = office.move_in(there, second)
+    path = f"/party-flats?party_id={first['id']}&party_id={second['id']}"
+
+    def seen() -> list[tuple[str, str, bool, bool]]:
+        return [
+            (one["party_id"], one["label"], one["owns"], one["lives_there"])
+            for one in office.get(path)["items"]
+        ]
+
+    assert seen() == [(first["id"], "A-1", True, True), (second["id"], "A-2", False, True)]
+    ok(office.post(f"/occupancies/{home}/end", {"on": TODAY, **WHY}))
+    assert seen() == [(first["id"], "A-1", True, True)]
+
+
 def test_only_an_owner_lives_there_as_owner(office: Office) -> None:
     unit, owner, other = office.flat(), office.party("Owner"), office.party("Other")
     ok(office.own(unit, owner))

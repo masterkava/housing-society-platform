@@ -1,0 +1,37 @@
+import type { SocietyApi } from "@hsp/api-client";
+import { result } from "@hsp/domain";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+
+import { useApi, useSocietyId } from "./api";
+
+/** Every address inside a society starts with this. */
+export const S = "/api/v1/societies/{society_id}";
+
+type Answer<T> = Promise<{ data?: T; error?: unknown; response: Response }>;
+export type Call<T> = (api: SocietyApi, path: { society_id: string }) => Answer<T>;
+
+/** Reads something of the society in the address. */
+export function useRead<T>(key: unknown[], read: Call<T>, enabled = true) {
+  const api = useApi();
+  const society_id = useSocietyId();
+  return useQuery({
+    queryKey: [society_id, ...key],
+    queryFn: () => result(read(api, { society_id })),
+    enabled,
+  });
+}
+
+/** Changes something, and reads again whatever is on screen. Registers depend on each other, so it
+ * is safer to ask for everything than to guess what changed. */
+export function useChange<T, V = void>(send: (value: V) => Call<T>, done?: (saved: T) => void) {
+  const api = useApi();
+  const society_id = useSocietyId();
+  const queries = useQueryClient();
+  return useMutation({
+    mutationFn: (value: V) => result(send(value)(api, { society_id })),
+    onSuccess: async (saved) => {
+      await queries.invalidateQueries({ queryKey: [society_id] });
+      done?.(saved);
+    },
+  });
+}

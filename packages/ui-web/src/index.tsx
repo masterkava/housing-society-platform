@@ -59,7 +59,7 @@ export function Failure({ error, retry }: { error: Error; retry?: () => void }) 
   return (
     <div className="notice bad" role="alert">
       <p>{words.errors[known.code] ?? words.errors.unknown}</p>
-      {known.requestId && (
+      {known.requestId && known.code !== "request.invalid" && (
         <p className="quiet">
           {words.reference}: <code>{known.requestId}</code>
         </p>

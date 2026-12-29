@@ -1,113 +1,9 @@
-import { createMemoryHistory } from "@tanstack/react-router";
-import { render, screen, waitFor, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import axe from "axe-core";
+import { screen, waitFor, within } from "@testing-library/react";
 import { expect, test } from "vitest";
 
-import { connect, createQueryClient } from "../src/app/api";
-import { App } from "../src/app/app";
-import { WebSession } from "../src/app/session";
 import { planFlats, suggestPrefix } from "../src/features/add-flats";
 import { m } from "../src/i18n";
-
-type Answer = [status: number, body: unknown];
-type Handler = (request: Request) => Answer | Promise<Answer>;
-
-const GREEN = "01900000-0000-7000-8000-00000000000a";
-const LAKE = "01900000-0000-7000-8000-00000000000b";
-const TOWER = "01900000-0000-7000-8000-0000000000a1";
-const at = (path: string, society = GREEN) => `/societies/${society}${path}`;
-
-const MANAGER = [
-  "society.profile.read",
-  "society.profile.update",
-  "society.structure.read",
-  "society.structure.manage",
-];
-const tokens = { access_token: "the-token", access_token_expires_in: 900, refresh_token: null };
-const tower = { id: TOWER, kind: "tower", name: "Tower A", parent_id: null, has_lift: true, unit_count: 3, version: 1 };
-const unit = (label: string, floor_label: string) => ({
-  id: `unit-${label}`,
-  label,
-  kind: "flat",
-  node_id: TOWER,
-  floor_label,
-  ended_on: null,
-  version: 1,
-});
-const profile = {
-  name: "Green Park",
-  organisation_type: "cooperative_housing_society",
-  state_code: "MH",
-  details: null,
-  jurisdiction: {
-    member_classes: ["member", "joint"],
-    issues_share_certificates: true,
-    first_holder_votes: true,
-    transfer_needs_clear_dues: true,
-    confirmed_by_lawyer: false,
-  },
-};
-
-const problem = (status: number, code: string, errors: unknown[] = []): Answer => [
-  status,
-  { type: `urn:hsp:problem:${code}`, title: code, status, code, request_id: "ref-1", errors },
-];
-
-function open(path: string, routes: Record<string, Handler> = {}, permissions = MANAGER) {
-  const calls: { route: string; request: Request; body: unknown }[] = [];
-  const all: Record<string, Handler> = {
-    "POST /auth/token-refreshes": () => [200, tokens],
-    "POST /auth/sign-outs": () => [204, null],
-    "GET /me/invitations": () => [200, { items: [] }],
-    "GET /me/societies": () => [
-      200,
-      {
-        items: [
-          { society_id: GREEN, name: "Green Park", status: "active" },
-          { society_id: LAKE, name: "Lake View", status: "onboarding" },
-        ],
-      },
-    ],
-    [`GET ${at("/capabilities")}`]: () => [200, { society_status: "active", permissions }],
-    [`GET ${at("/profile")}`]: () => [200, profile],
-    [`GET ${at("/structure-nodes")}`]: () => [200, { items: [tower] }],
-    [`GET ${at("/units")}`]: () => [
-      200,
-      { items: [unit("A-101", "1"), unit("A-201", "2"), unit("A-001", "Ground")], next_cursor: null },
-    ],
-    ...routes,
-  };
-  const send = async (request: Request) => {
-    const route = `${request.method} ${new URL(request.url).pathname.replace("/api/v1", "")}`;
-    const text = await request.clone().text();
-    calls.push({ route, request, body: text ? JSON.parse(text) : null });
-    const handler = all[route];
-    if (!handler) throw new Error(`Unexpected request: ${route}`);
-    const [status, body] = await handler(request);
-    return new Response(body === null ? null : JSON.stringify(body), {
-      status,
-      headers: { "Content-Type": "application/json" },
-    });
-  };
-  const session = new WebSession(send);
-  void session.resume();
-  render(
-    <App
-      api={connect(session, send)}
-      session={session}
-      queries={createQueryClient()}
-      history={createMemoryHistory({ initialEntries: [path] })}
-    />,
-  );
-  return { calls, session, user: userEvent.setup() };
-}
-
-const noFaults = async () => {
-  // jsdom draws nothing, so contrast cannot be judged here.
-  const report = await axe.run(document.body, { rules: { "color-contrast": { enabled: false } } });
-  expect(report.violations.map((violation) => violation.id)).toEqual([]);
-};
+import { at, GREEN, LAKE, noFaults, open, problem, tokens, TOWER } from "./harness";
 
 test("signing in with a code leads to the societies of this person", async () => {
   const { calls, user } = open("/", {
@@ -136,9 +32,51 @@ test("an ended session returns to the sign-in page and shows nothing of the last
   expect(screen.queryByText("Green Park")).toBeNull();
 });
 
-test("a wish for a fresh second factor does not end the session", async () => {
-  const { session } = open("/", { "GET /me/societies": () => problem(401, "auth.step_up_needed") });
-  await screen.findByRole("alert", {}, { timeout: 5000 });
+test("a step that needs a second factor asks for it and then goes on", async () => {
+  let confirmed = false;
+  const { calls, session, user } = open("/", {
+    "GET /me/societies": () => (confirmed ? [200, { items: [] }] : problem(401, "auth.step_up_needed")),
+    "GET /me": () => [200, { has_authenticator: true }],
+    "POST /me/step-ups": () => {
+      confirmed = true;
+      return [204, null];
+    },
+  });
+  await user.type(await screen.findByLabelText(m.factor.code), "123 456");
+  await noFaults();
+  await user.click(screen.getByRole("button", { name: m.factor.confirm }));
+  expect(await screen.findByText(m.societies.empty)).toBeTruthy();
+  expect(calls.find((call) => call.route === "POST /me/step-ups")!.body).toEqual({ code: "123456" });
+  expect(session.state()).toBe("in");
+});
+
+test("somebody without an authenticator sets one up first, and sees the recovery codes once", async () => {
+  let confirmed = false;
+  const { user } = open("/", {
+    "GET /me/societies": () => (confirmed ? [200, { items: [] }] : problem(401, "auth.step_up_needed")),
+    "GET /me": () => [200, { has_authenticator: false }],
+    "POST /me/authenticator": () => [200, { secret: "ABCD", uri: "otpauth://totp/x?secret=ABCD" }],
+    "POST /me/authenticator/confirm": () => {
+      confirmed = true;
+      return [200, { recovery_codes: ["code-one"] }];
+    },
+  });
+  expect(await screen.findByRole("img", { name: m.factor.picture })).toBeTruthy();
+  await user.type(screen.getByLabelText(m.factor.code), "123456");
+  await user.click(screen.getByRole("button", { name: m.factor.confirm }));
+  expect(await screen.findByText("code-one")).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: m.factor.kept }));
+  expect(await screen.findByText(m.societies.empty)).toBeTruthy();
+});
+
+test("whoever gives up the second factor is told that nothing changed", async () => {
+  const { session, user } = open("/", {
+    "GET /me/societies": () => problem(401, "auth.step_up_needed"),
+    "GET /me": () => [200, { has_authenticator: true }],
+  });
+  await screen.findByLabelText(m.factor.code);
+  await user.click(screen.getByRole("button", { name: m.common.cancel }));
+  expect(await screen.findByText(m.errors["auth.step_up_needed"]!)).toBeTruthy();
   expect(session.state()).toBe("in");
 });
 

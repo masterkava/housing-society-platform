@@ -15,6 +15,11 @@ http://127.0.0.1:8000/local/messages.
 - The society is part of the address. Everything on screen is loaded anew when it changes, and the
   cache is emptied at sign-out.
 - What a person sees follows the permissions from `/capabilities`. The server decides every time.
+- Some steps need a fresh second factor. The server says so, `src/app/second-factor.tsx` asks for it,
+  and the request that needed it is sent again. Nobody has to fill in a form twice.
+- A dialog with a form is a `FormDialog` (`src/app/form.tsx`). It shows what the server refused beside
+  the field, and reads everything on screen again after a change.
+- Contact details arrive masked. Showing one is a request of its own, which the server records.
 - Every text is in `src/i18n/en.ts`. The server's error codes are mapped to wording there.
 - The app and the API must share one origin. Serve `/api/` from the API and `index.html` for every
   other unknown path. Send `frame-ancestors 'none'` as a header, because a page cannot set it.

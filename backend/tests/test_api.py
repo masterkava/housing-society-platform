@@ -692,9 +692,13 @@ def test_every_operation_checks_its_permission(
         if (route.path or "").startswith("/api/v1/societies/")
     }
     for method, path, operation in operations(api):
+        needed = [
+            p["name"] for p in operation["parameters"] if p["in"] == "query" and p["required"]
+        ]
         response = client.request(
             method,
             path.format_map(AnyId(society_id=society_a)),
+            params={name: str(uuid.uuid4()) for name in needed},
             json=BODIES.get(operation["operationId"]),
             headers={"Idempotency-Key": "key-00000001"},
         )

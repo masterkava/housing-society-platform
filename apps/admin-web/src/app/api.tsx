@@ -14,11 +14,12 @@ export function connect(session: WebSession, fetch?: Send): SocietyApi {
     baseUrl: location.origin,
     getAccessToken: session.token,
     fetch: async (request) => {
+      const again = request.clone();
       const response = await send(request);
       if (response.status === 401 && !request.url.includes("/api/v1/auth/")) {
-        // Also the answer when an action needs a fresh second factor. That does not end the session.
         const problem = (await response.clone().json().catch(() => null)) as { code?: string } | null;
         if (problem?.code === "auth.not_signed_in") session.expire();
+        if (problem?.code === "auth.step_up_needed" && (await session.secondFactor())) return send(again);
       }
       return response;
     },

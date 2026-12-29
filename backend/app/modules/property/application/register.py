@@ -271,6 +271,61 @@ def list_register(
     )
 
 
+@dataclass(frozen=True)
+class PartyFlat:
+    party_id: uuid.UUID
+    unit: KnownUnit
+    owns: bool
+    lives_there: bool
+
+
+def flats_of(
+    uow: SocietyUnitOfWork, clock: Clock, party_ids: Collection[uuid.UUID]
+) -> list[PartyFlat]:
+    """What tells two people of the same name apart: the flats they own or live in today."""
+    uow.authorise(READ_REGISTER)
+    today = india_date(clock.now())
+    owned = {
+        (row.party_id, row.unit_id)
+        for row in uow.session.execute(
+            select(OwnershipShare.party_id, OwnershipTenure.unit_id)
+            .join(
+                OwnershipTenure,
+                (OwnershipTenure.society_id == OwnershipShare.society_id)
+                & (OwnershipTenure.id == OwnershipShare.tenure_id),
+            )
+            .where(
+                holds_on(OwnershipTenure, uow.society_id, today),
+                OwnershipShare.party_id.in_(party_ids),
+            )
+        )
+    }
+    homes = {
+        (row.party_id, row.unit_id)
+        for row in uow.session.execute(
+            select(Occupant.party_id, Occupancy.unit_id)
+            .join(
+                Occupancy,
+                (Occupancy.society_id == Occupant.society_id)
+                & (Occupancy.id == Occupant.occupancy_id),
+            )
+            .where(
+                holds_on(Occupancy, uow.society_id, today),
+                holds_on(Occupant, uow.society_id, today),
+                Occupant.party_id.in_(party_ids),
+            )
+        )
+    }
+    units = known_units(uow, {unit_id for _, unit_id in owned | homes})
+    return sorted(
+        (
+            PartyFlat(pair[0], units[pair[1]], pair in owned, pair in homes)
+            for pair in owned | homes
+        ),
+        key=lambda flat: (flat.unit.sort_key, flat.party_id),
+    )
+
+
 # Counts, and the society's word that a part is right
 
 
