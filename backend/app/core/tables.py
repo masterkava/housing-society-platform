@@ -143,3 +143,21 @@ class Job(Base):
     created_by: Mapped[uuid.UUID | None] = mapped_column(Uuid)
     created_at: Mapped[datetime] = mapped_column(Instant)
     finished_at: Mapped[datetime | None] = mapped_column(Instant)
+
+
+class SocietyRow:
+    """The key of every new society table. The unique key lets others refer to a row together with
+    its society."""
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True)
+    society_id: Mapped[uuid.UUID] = mapped_column(Uuid)
+
+
+class EditedRow(SocietyRow):
+    """A record that people edit. A change must name the version it is based on."""
+
+    version: Mapped[int] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(Instant)
+    created_by: Mapped[uuid.UUID | None] = mapped_column(Uuid)
+    updated_at: Mapped[datetime] = mapped_column(Instant)
+    updated_by: Mapped[uuid.UUID | None] = mapped_column(Uuid)

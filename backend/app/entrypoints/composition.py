@@ -5,7 +5,8 @@ import app.modules.access.infrastructure.tables
 import app.modules.audit.infrastructure.tables
 import app.modules.identity.infrastructure.tables
 import app.modules.notifications.infrastructure.tables
-import app.modules.platform.infrastructure.tables  # noqa: F401
+import app.modules.platform.infrastructure.tables
+import app.modules.society.infrastructure.tables  # noqa: F401
 from app.core.clock import Clock
 from app.core.config import ContactSettings
 from app.core.crypto import FieldCipher, KeyedHash

@@ -1,15 +1,13 @@
 import uuid
 from datetime import datetime
-from typing import Annotated, Literal
+from typing import Literal
 
-from pydantic import AwareDatetime, Field, StringConstraints
+from pydantic import AwareDatetime, Field
 
+from app.core.fields import Name, Reason
 from app.core.http import ApiModel
 from app.modules.access.domain.catalogue import RoleKey
 from app.modules.identity.public import ContactKind
-
-Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=100)]
-Reason = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=500)]
 
 
 class ReasonInput(ApiModel):
@@ -82,6 +80,7 @@ class RoleView(ApiModel):
     permissions: list[str]
     proposed_by: list[RoleKey]
     approved_by: list[RoleKey] = Field(description="Empty when no second person is needed")
+    for_one_building: bool = Field(description="Whether it can be limited to one building")
 
 
 class RoleList(ApiModel):
@@ -93,12 +92,16 @@ class AssignmentInput(ApiModel):
     role: RoleKey
     reason: Reason
     valid_until: AwareDatetime | None = None
+    node_id: uuid.UUID | None = Field(
+        default=None, description="Limits the work to one phase, tower, building or wing"
+    )
 
 
 class AssignmentView(ApiModel):
     id: uuid.UUID
     membership_id: uuid.UUID
     role: RoleKey
+    node_id: uuid.UUID | None
     status: Literal["proposed", "active", "rejected", "ended"]
     reason: str
     proposed_at: datetime

@@ -166,7 +166,22 @@ def a_proposal(client: TestClient, society: uuid.UUID, database: Database) -> An
     return assignment_id
 
 
+def a_node(client: TestClient, society: uuid.UUID, _: Database) -> Any:
+    body = BODIES["createStructureNode"]
+    return client.post(f"{base(society)}/structure-nodes", json=body).json()["id"]
+
+
+def a_unit(client: TestClient, society: uuid.UUID, _: Database) -> Any:
+    body = {"items": [{"label": f"A-{uuid.uuid4().hex[:8]}"}]}
+    return client.post(f"{base(society)}/units", json=body).json()["items"][0]["id"]
+
+
 OBJECT_FACTORIES: dict[str, Factory] = {
+    "updateStructureNode": a_node,
+    "removeStructureNode": a_node,
+    "getUnit": a_unit,
+    "updateUnit": a_unit,
+    "measureUnit": a_unit,
     "getJob": lambda client, society, _: start_check(client, society).json()["id"],
     "cancelInvitation": an_invitation,
     "endMembership": lambda _, society, database: add_member(database, society, uuid.uuid7()),
@@ -187,6 +202,29 @@ BODIES: dict[str, dict[str, Any]] = {
         "membership_id": str(uuid.uuid7()),
         "role": "security_guard",
         **REASON,
+    },
+    "saveSocietyProfile": {"legal_name": "Green Park Society"},
+    "createStructureNode": {"kind": "tower", "name": "Tower A"},
+    "updateStructureNode": {
+        "version": 1,
+        "name": "Tower B",
+        "parent_id": None,
+        "has_lift": True,
+    },
+    "createUnits": {"items": [{"label": "A-101"}]},
+    "updateUnit": {
+        "version": 1,
+        "label": "A-102",
+        "kind": "flat",
+        "node_id": None,
+        "floor_label": None,
+        "construction_cost": None,
+    },
+    "measureUnit": {
+        "kind": "carpet",
+        "value": "650.5",
+        "source": "agreement",
+        "valid_from": "2027-01-01",
     },
     "endMembership": REASON,
     "approveRoleAssignment": REASON,

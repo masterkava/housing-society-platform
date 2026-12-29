@@ -85,6 +85,10 @@ class RoleAssignment(Base):
             ["society_id", "membership_id"],
             ["access.society_membership.society_id", "access.society_membership.id"],
         ),
+        ForeignKeyConstraint(
+            ["society_id", "node_id"],
+            ["society.structure_node.society_id", "society.structure_node.id"],
+        ),
         CheckConstraint("status IN ('proposed', 'active', 'rejected', 'ended')", name="status"),
         # The database refuses a decision by the person who made the proposal.
         CheckConstraint(
@@ -96,7 +100,9 @@ class RoleAssignment(Base):
             "society_id",
             "membership_id",
             "role",
+            "node_id",
             unique=True,
+            postgresql_nulls_not_distinct=True,
             postgresql_where=text("status IN ('proposed', 'active')"),
         ),
         {"schema": "access", "info": data_class(DataClass.SOCIETY)},
@@ -106,6 +112,8 @@ class RoleAssignment(Base):
     society_id: Mapped[uuid.UUID] = mapped_column(Uuid)
     membership_id: Mapped[uuid.UUID] = mapped_column(Uuid)
     role: Mapped[str] = mapped_column(Text)
+    # Set when the work is limited to one building.
+    node_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
     status: Mapped[str] = mapped_column(Text)
     reason: Mapped[str] = mapped_column(Text)
     # Empty for the first administrator.

@@ -29,6 +29,7 @@ from app.modules.identity.application.services import (
 from app.modules.identity.infrastructure.breached_passwords import PwnedPasswords
 from app.modules.identity.public import SessionAuthenticator
 from app.modules.notifications.public import AccountMessenger, Channel, MessageProvider
+from app.modules.society.api.routes import router as society_router
 from app.modules.system.api.routes import router as system_router
 
 DATABASE_ROLE = "app"
@@ -63,6 +64,7 @@ def create_app(
     app.include_router(me_router)
     app.include_router(my_societies_router)
     app.include_router(access_router)
+    app.include_router(society_router)
     app.include_router(audit_router)
     app.include_router(system_router)
 

@@ -23,6 +23,19 @@ def decode_cursor(cursor: str) -> uuid.UUID:
         raise InvalidCursor from error
 
 
+def encode_key_cursor(key: str, last_id: uuid.UUID) -> str:
+    """For a list sorted by a text. The id decides between equal texts."""
+    return base64.urlsafe_b64encode(last_id.bytes + key.encode()).decode().rstrip("=")
+
+
+def decode_key_cursor(cursor: str) -> tuple[str, uuid.UUID]:
+    try:
+        raw = base64.b64decode(cursor + "=" * (-len(cursor) % 4), altchars=b"-_", validate=True)
+        return raw[16:].decode(), uuid.UUID(bytes=raw[:16])
+    except (binascii.Error, ValueError) as error:
+        raise InvalidCursor from error
+
+
 @dataclass(frozen=True)
 class Page[T]:
     items: Sequence[T]

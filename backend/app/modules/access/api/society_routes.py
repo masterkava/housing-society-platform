@@ -4,10 +4,11 @@ import uuid
 from dataclasses import dataclass
 from typing import Annotated
 
-from fastapi import Depends, Query, Request
+from fastapi import Depends, Request
 
 from app.core.database import SocietyUnitOfWork
 from app.core.errors import FieldError, Invalid
+from app.core.fields import Cursor, Limit
 from app.core.http import ClockDep, in_society, problem_responses, society_router
 from app.modules.access.api.schemas import (
     AssignmentInput,
@@ -49,10 +50,10 @@ from app.modules.access.application.invitations import (
     list_invitations,
 )
 from app.modules.access.application.policy import AccessControl
-from app.modules.access.domain.catalogue import GRANT_RULES, ROLE_PERMISSIONS
+from app.modules.access.domain.catalogue import FOR_ONE_BUILDING, GRANT_RULES, ROLE_PERMISSIONS
 from app.modules.access.infrastructure.tables import Invitation
 from app.modules.identity.public import Contact, ContactVault, NotAContact
-from app.shared.pagination import DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE
+from app.shared.pagination import DEFAULT_PAGE_SIZE
 
 router = society_router("access")
 CONFLICT = problem_responses(409)
@@ -70,8 +71,6 @@ def get_access(request: Request) -> AccessHttp:
 
 
 AccessDep = Annotated[AccessHttp, Depends(get_access)]
-Limit = Annotated[int, Query(ge=1, le=MAX_PAGE_SIZE)]
-Cursor = Annotated[str | None, Query(max_length=100)]
 
 
 @router.get(
@@ -183,6 +182,7 @@ def get_roles(uow: Annotated[SocietyUnitOfWork, in_society(READ_ASSIGNMENTS)]) -
                 permissions=sorted(ROLE_PERMISSIONS[role]),
                 proposed_by=sorted(rule.proposers),
                 approved_by=sorted(rule.approvers),
+                for_one_building=role in FOR_ONE_BUILDING,
             )
             for role, rule in GRANT_RULES.items()
         ]
@@ -220,7 +220,7 @@ def get_assignments(
 def post_assignment(
     uow: Annotated[SocietyUnitOfWork, in_society(PROPOSE)], clock: ClockDep, body: AssignmentInput
 ) -> AssignmentView:
-    new = Appointment(body.membership_id, body.role, body.reason, body.valid_until)
+    new = Appointment(body.membership_id, body.role, body.reason, body.valid_until, body.node_id)
     return AssignmentView.model_validate(propose_assignment(uow, clock, new))
 
 

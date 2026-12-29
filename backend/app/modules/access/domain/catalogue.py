@@ -30,6 +30,10 @@ PERMISSIONS: Mapping[str, Permission] = {
     "access.assignment.approve": ALWAYS,
     "access.assignment.cancel": ALWAYS,
     "audit.record.read": ALWAYS,
+    "society.profile.read": ALWAYS,
+    "society.profile.update": Permission(),
+    "society.structure.read": ALWAYS,
+    "society.structure.manage": Permission(),
     "system.check.create": ALWAYS,
     "system.job.read": ALWAYS,
 }
@@ -57,9 +61,14 @@ _READ_ACCESS = frozenset(
     {"access.membership.read", "access.invitation.read", "access.assignment.read"}
 )
 
+_READ_SOCIETY = frozenset({"society.profile.read", "society.structure.read"})
+
 ROLE_PERMISSIONS: Mapping[RoleKey, frozenset[str]] = {
     RoleKey.SOCIETY_ADMIN: _READ_ACCESS
+    | _READ_SOCIETY
     | {
+        "society.profile.update",
+        "society.structure.manage",
         "access.membership.cancel",
         "access.invitation.create",
         "access.invitation.cancel",
@@ -69,15 +78,17 @@ ROLE_PERMISSIONS: Mapping[RoleKey, frozenset[str]] = {
         "system.check.create",
         "system.job.read",
     },
-    RoleKey.CHAIRMAN: _READ_ACCESS | {"access.assignment.approve", "audit.record.read"},
+    RoleKey.CHAIRMAN: _READ_ACCESS
+    | _READ_SOCIETY
+    | {"access.assignment.approve", "audit.record.read"},
     RoleKey.SECRETARY: _READ_ACCESS
+    | _READ_SOCIETY
     | {"access.assignment.create", "access.assignment.approve", "audit.record.read"},
-    RoleKey.TREASURER: _READ_ACCESS | {"access.assignment.approve"},
-    RoleKey.COMMITTEE_MEMBER: frozenset(),
-    RoleKey.ACCOUNTANT: frozenset(),
-    RoleKey.FACILITY_MANAGER: frozenset(
-        {"access.membership.read", "access.assignment.read", "access.assignment.create"}
-    ),
+    RoleKey.TREASURER: _READ_ACCESS | _READ_SOCIETY | {"access.assignment.approve"},
+    RoleKey.COMMITTEE_MEMBER: _READ_SOCIETY,
+    RoleKey.ACCOUNTANT: _READ_SOCIETY,
+    RoleKey.FACILITY_MANAGER: _READ_SOCIETY
+    | {"access.membership.read", "access.assignment.read", "access.assignment.create"},
     RoleKey.SOCIETY_STAFF: frozenset(),
     RoleKey.SECURITY_GUARD: frozenset(),
     # These three come from the property register, never from an appointment.
@@ -88,6 +99,10 @@ ROLE_PERMISSIONS: Mapping[RoleKey, frozenset[str]] = {
 
 OFFICES = frozenset(
     {RoleKey.CHAIRMAN, RoleKey.SECRETARY, RoleKey.TREASURER, RoleKey.COMMITTEE_MEMBER}
+)
+# Work that can be limited to one building.
+FOR_ONE_BUILDING = frozenset(
+    {RoleKey.FACILITY_MANAGER, RoleKey.SOCIETY_STAFF, RoleKey.SECURITY_GUARD}
 )
 # Offices that one person holds at a time.
 SINGLE_SEAT = OFFICES - {RoleKey.COMMITTEE_MEMBER}

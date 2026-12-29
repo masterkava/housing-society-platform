@@ -14,6 +14,7 @@ from app.modules.access.domain.catalogue import PERMISSIONS, RoleKey
 from app.modules.access.domain.decision import HeldRole, allows
 from app.modules.access.infrastructure.tables import RoleAssignment, SocietyMembership
 from app.modules.platform.public import SocietyStatus, read_status
+from app.modules.society.public import containing_nodes
 
 log = get_logger(__name__)
 
@@ -47,8 +48,8 @@ class AppointedRoles:
     def roles_of(
         self, session: Session, society_id: uuid.UUID, membership_id: uuid.UUID
     ) -> Sequence[HeldRole]:
-        roles = session.scalars(
-            select(RoleAssignment.role).where(
+        rows = session.scalars(
+            select(RoleAssignment).where(
                 RoleAssignment.society_id == society_id,
                 RoleAssignment.membership_id == membership_id,
                 RoleAssignment.status == "active",
@@ -58,7 +59,10 @@ class AppointedRoles:
                 ),
             )
         )
-        return [HeldRole(RoleKey(role)) for role in roles]
+        return [
+            HeldRole(RoleKey(row.role), Scope("node", row.node_id) if row.node_id else None)
+            for row in rows
+        ]
 
 
 def find_membership(
@@ -91,7 +95,11 @@ class AccessControl:
         if known is None:
             log.error("unknown_permission", permission=permission)
             return PermissionDenied()
-        if not allows(self.roles_of(session, context), permission, target):
+        roles = self.roles_of(session, context)
+        around: frozenset[Scope] = frozenset()
+        if target and any(held.scope and held.scope.kind == "node" for held in roles):
+            around = containing_nodes(session, context.society_id, target)
+        if not allows(roles, permission, target, around):
             return PermissionDenied()
         status = read_status(session, context.society_id)
         if status is None or status is SocietyStatus.CLOSED:

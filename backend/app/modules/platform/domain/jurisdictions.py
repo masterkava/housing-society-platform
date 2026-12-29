@@ -1,0 +1,64 @@
+"""Defaults and limits of state law, by state and kind of society (ADR-019).
+
+Each version is fixed once a society has adopted it. A change of law is a new version.
+
+NOT LEGAL ADVICE. The Maharashtra entry follows a 2019 bill and commentary, see
+RISKS_AND_ASSUMPTIONS.md section 4. A society lawyer must confirm it before real use.
+"""
+
+import enum
+from dataclasses import dataclass
+
+from app.modules.platform.domain.societies import OrganisationType
+
+
+class MemberClass(enum.StrEnum):
+    MEMBER = "member"
+    JOINT = "joint"
+    ASSOCIATE = "associate"
+    PROVISIONAL = "provisional"
+
+
+@dataclass(frozen=True)
+class JurisdictionProfile:
+    key: str
+    version: int
+    member_classes: tuple[MemberClass, ...]
+    issues_share_certificates: bool
+    # The holder named first votes for all joint holders.
+    first_holder_votes: bool
+    # A buyer becomes a member only when the dues of the flat are paid.
+    transfer_needs_clear_dues: bool
+    confirmed_by_lawyer: bool = False
+
+
+GENERAL = JurisdictionProfile(
+    key="general",
+    version=1,
+    member_classes=(MemberClass.MEMBER, MemberClass.JOINT, MemberClass.ASSOCIATE),
+    issues_share_certificates=False,
+    first_holder_votes=False,
+    transfer_needs_clear_dues=False,
+)
+MAHARASHTRA_COOPERATIVE = JurisdictionProfile(
+    key="maharashtra_cooperative",
+    version=1,
+    member_classes=tuple(MemberClass),
+    issues_share_certificates=True,
+    first_holder_votes=True,
+    transfer_needs_clear_dues=True,
+)
+
+# Oldest version first. A version is never removed.
+PROFILES = (GENERAL, MAHARASHTRA_COOPERATIVE)
+_LATEST = {
+    ("MH", OrganisationType.COOPERATIVE_HOUSING_SOCIETY): MAHARASHTRA_COOPERATIVE,
+}
+
+
+def latest_profile(state_code: str, organisation_type: OrganisationType) -> JurisdictionProfile:
+    return _LATEST.get((state_code, organisation_type), GENERAL)
+
+
+def find_profile(key: str, version: int) -> JurisdictionProfile:
+    return next(p for p in PROFILES if (p.key, p.version) == (key, version))

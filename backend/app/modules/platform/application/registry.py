@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.core.events import EventPayload, SocietyEvent
 from app.modules.identity.public import ContactKind, ProtectedContact
-from app.modules.platform.domain.societies import SocietyStatus
+from app.modules.platform.domain.societies import OrganisationType, SocietyStatus
 from app.modules.platform.infrastructure.tables import SocietyRegistration
 
 
@@ -28,6 +28,13 @@ class RegistryEntry:
 
 
 @dataclass(frozen=True)
+class Registration:
+    name: str
+    organisation_type: OrganisationType
+    state_code: str
+
+
+@dataclass(frozen=True)
 class FirstAdministrator:
     display_name: str = field(repr=False)
     contact: ProtectedContact
@@ -38,6 +45,17 @@ def read_status(session: Session, society_id: uuid.UUID) -> SocietyStatus | None
         select(SocietyRegistration.status).where(SocietyRegistration.society_id == society_id)
     )
     return None if status is None else SocietyStatus(status)
+
+
+def read_registration(session: Session, society_id: uuid.UUID) -> Registration:
+    row = session.execute(
+        select(
+            SocietyRegistration.name,
+            SocietyRegistration.organisation_type,
+            SocietyRegistration.state_code,
+        ).where(SocietyRegistration.society_id == society_id)
+    ).one()
+    return Registration(row.name, OrganisationType(row.organisation_type), row.state_code)
 
 
 def read_names(
