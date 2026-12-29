@@ -4,6 +4,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import psycopg
 import pytest
@@ -25,6 +26,9 @@ from app.modules.access.infrastructure.tables import RoleAssignment, SocietyMemb
 from app.modules.identity.api.dependencies import IdentityHttp
 from devtools.local_messages import LocalMailbox
 from devtools.local_settings import local_settings
+
+if TYPE_CHECKING:
+    from tests.town import Town
 
 BACKEND = Path(__file__).resolve().parents[1]
 ADMIN_URL = os.environ.get(
@@ -237,3 +241,19 @@ def society_a() -> uuid.UUID:
 @pytest.fixture
 def society_b() -> uuid.UUID:
     return uuid.uuid7()
+
+
+@pytest.fixture
+def town(
+    app_db: Database,
+    platform_db: Database,
+    relay_db: Database,
+    clock: FakeClock,
+    mailbox: LocalMailbox,
+    identity: IdentityHttp,
+    access_http: AccessHttp,
+) -> Town:
+    # Imported here, because that module needs this one.
+    from tests.town import build_town
+
+    return build_town(app_db, platform_db, relay_db, clock, mailbox, identity, access_http)

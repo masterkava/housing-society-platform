@@ -21,6 +21,30 @@ def force_row_security(table: str) -> None:
     op.execute(f"ALTER TABLE {_checked(table)} FORCE ROW LEVEL SECURITY")
 
 
+_EDITED = """
+    version integer NOT NULL,
+    created_at timestamptz NOT NULL,
+    created_by uuid,
+    updated_at timestamptz NOT NULL,
+    updated_by uuid,
+"""
+
+
+def create_society_table(
+    table: str, definition: str, *, app_may: str = "SELECT, INSERT", edited: str | None = None
+) -> None:
+    """A class S table with its key and protection. `edited` lists the columns that may change."""
+    short = _checked(table).partition(".")[2]
+    op.execute(
+        f"CREATE TABLE {table} (id uuid CONSTRAINT pk_{short} PRIMARY KEY,"
+        f" society_id uuid NOT NULL, {_EDITED if edited is not None else ''} {definition},"
+        f" CONSTRAINT uq_{short}_society_id_id UNIQUE (society_id, id))"
+    )
+    protect_society_table(table, app_may=app_may)
+    if edited is not None:
+        op.execute(f"GRANT UPDATE (version, updated_at, updated_by, {edited}) ON {table} TO app")
+
+
 def protect_society_table(table: str, *, app_may: str) -> None:
     """Class S: any role sees only the current society, and none at all without a context."""
     force_row_security(table)

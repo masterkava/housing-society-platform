@@ -12,11 +12,18 @@ from app.core.database import SocietyUnitOfWork
 from app.core.errors import Conflict, FieldError, Invalid, NotFound, PermissionDenied
 from app.core.paging import id_from_cursor
 from app.modules.access.application.policy import AppointedRoles, SocietySuspended, find_membership
-from app.modules.access.domain.catalogue import GRANT_RULES, OFFICES, SINGLE_SEAT, RoleKey
+from app.modules.access.domain.catalogue import (
+    FOR_ONE_BUILDING,
+    GRANT_RULES,
+    OFFICES,
+    SINGLE_SEAT,
+    RoleKey,
+)
 from app.modules.access.infrastructure.tables import RoleAssignment, SocietyMembership
 from app.modules.audit.public import Change, record_audit
 from app.modules.identity.public import require_recent_second_factor
 from app.modules.platform.public import SocietyStatus, read_status
+from app.modules.society.public import require_node
 from app.shared.identifiers import new_id
 from app.shared.pagination import Page, encode_cursor
 
@@ -69,6 +76,7 @@ class Appointment:
     role: RoleKey
     reason: str
     valid_until: datetime | None = None
+    node_id: uuid.UUID | None = None
 
 
 def propose_assignment(uow: SocietyUnitOfWork, clock: Clock, new: Appointment) -> RoleAssignment:
@@ -85,11 +93,17 @@ def propose_assignment(uow: SocietyUnitOfWork, clock: Clock, new: Appointment) -
     now = clock.now()
     if new.valid_until is not None and new.valid_until <= now:
         raise Invalid(fields=[FieldError("body.valid_until", "in_the_past", "Choose a later time")])
+    if new.node_id is not None:
+        if new.role not in FOR_ONE_BUILDING:
+            raise Invalid(
+                fields=[FieldError("body.node_id", "role_not_for_building", "Not for this role")]
+            )
+        require_node(uow, new.node_id)
     member = _member(uow, new.membership_id)
     if member.user_account_id == uow.context.actor.user_id:
         raise OwnRole
     _end_expired(uow, now)
-    if _open_assignment(uow, member.id, new.role) is not None:
+    if _open_assignment(uow, member.id, new.role, new.node_id) is not None:
         raise RoleAlreadyHeld
     immediate = not rule.approvers or _is_founding(uow, clock, new.role, status)
     if immediate:
@@ -99,6 +113,7 @@ def propose_assignment(uow: SocietyUnitOfWork, clock: Clock, new: Appointment) -
         society_id=uow.society_id,
         membership_id=member.id,
         role=new.role,
+        node_id=new.node_id,
         status="active" if immediate else "proposed",
         reason=new.reason,
         proposed_by=uow.context.actor.user_id,
@@ -285,7 +300,7 @@ def _my_roles(uow: SocietyUnitOfWork, clock: Clock) -> frozenset[RoleKey]:
     if me is None:
         return frozenset()
     held = AppointedRoles(clock).roles_of(uow.session, uow.society_id, me.id)
-    return frozenset(role.role for role in held)
+    return frozenset(role.role for role in held if role.scope is None)
 
 
 def _member(uow: SocietyUnitOfWork, membership_id: uuid.UUID) -> SocietyMembership:
@@ -313,13 +328,17 @@ def _assignment(uow: SocietyUnitOfWork, assignment_id: uuid.UUID) -> RoleAssignm
 
 
 def _open_assignment(
-    uow: SocietyUnitOfWork, membership_id: uuid.UUID, role: RoleKey
+    uow: SocietyUnitOfWork,
+    membership_id: uuid.UUID,
+    role: RoleKey,
+    node_id: uuid.UUID | None = None,
 ) -> RoleAssignment | None:
     return uow.session.scalar(
         select(RoleAssignment).where(
             RoleAssignment.society_id == uow.society_id,
             RoleAssignment.membership_id == membership_id,
             RoleAssignment.role == role,
+            RoleAssignment.node_id.is_not_distinct_from(node_id),
             RoleAssignment.status.in_(("proposed", "active")),
         )
     )

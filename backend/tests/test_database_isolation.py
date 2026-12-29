@@ -3,10 +3,12 @@
 import uuid
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
+from datetime import date
 from typing import Any
 
 import pytest
 from sqlalchemy import Table, func, insert, select, text, update
+from sqlalchemy.dialects.postgresql import Range
 from sqlalchemy.exc import DBAPIError, ProgrammingError
 from sqlalchemy.orm import Session
 
@@ -41,6 +43,8 @@ def names(tables: list[Table]) -> list[str]:
 def sample_rows(society_id: uuid.UUID, clock: FakeClock) -> dict[str, dict[str, Any]]:
     """One valid row for every society table. A new table without an entry fails the tests."""
     now, event_id, membership_id = clock.now(), uuid.uuid7(), uuid.uuid7()
+    node_id, unit_id = uuid.uuid7(), uuid.uuid7()
+    edited = {"society_id": society_id, "version": 1, "created_at": now, "updated_at": now}
     return {
         "core.outbox_event": {
             "id": event_id, "society_id": society_id, "type": "t", "payload": {},
@@ -69,6 +73,23 @@ def sample_rows(society_id: uuid.UUID, clock: FakeClock) -> dict[str, dict[str, 
         "access.role_assignment": {
             "id": uuid.uuid7(), "society_id": society_id, "membership_id": membership_id,
             "role": "accountant", "status": "active", "reason": "r", "proposed_at": now,
+        },
+        "society.society": {
+            **edited, "id": uuid.uuid7(), "legal_name": "n", "financial_year_start_month": 4,
+            "jurisdiction_key": "general", "jurisdiction_version": 1,
+        },
+        "society.structure_node": {
+            **edited, "id": node_id, "kind": "tower", "name": "A", "sort_key": "a",
+            "has_lift": False,
+        },
+        "society.unit": {
+            **edited, "id": unit_id, "node_id": node_id, "kind": "flat", "label": "A-1",
+            "sort_key": "a-1",
+        },
+        "society.unit_measurement": {
+            "id": uuid.uuid7(), "society_id": society_id, "unit_id": unit_id, "kind": "carpet",
+            "value": 500, "source": "s", "period": Range(date(2027, 1, 1), None),
+            "created_at": now,
         },
         "audit.audit_record": {
             "id": uuid.uuid7(), "society_id": society_id, "occurred_at": now,

@@ -36,7 +36,7 @@ Class: P platform, A platform data about one society, U user, S society, B bridg
 | `identity.attempt` | U | Rate limits: kind, hashes of the subject and the address, time, succeeded |
 | `platform.staff_member` | P | Subject at the company identity provider, name, role, ended at |
 | `platform.society_registry` | A | Society id, name, organisation type, state, status, activated at, name and contact (encrypted) of the first administrator. Later cell and billing customer |
-| `platform.jurisdiction_profile` | P | State, organisation type, version, effective from, rules |
+| `platform.jurisdiction_profile` | P | State, organisation type, version, effective from, rules. In code for now (ADR-019) |
 | `platform.customer` | P | The party that buys. One customer may pay for many societies, for example a managing agent |
 | `platform.plan`, `plan_version`, `plan_entitlement` | P | Feature keys and limits per version. A version never changes after use |
 | `platform.subscription`, `usage_record` | A | Society, plan version, agreed price, period, quantity |
@@ -45,7 +45,7 @@ Class: P platform, A platform data about one society, U user, S society, B bridg
 | `platform.gateway_route` | A | Public key in webhook URL to society and gateway account |
 | `access.society_membership` | B | Unique (society, user account). Name in this society, started, ended at and why |
 | `access.invitation` | B | Contact (encrypted, with a keyed hash), name, whether it is for the first administrator, status, expiry. One open invitation per contact and society |
-| `access.role_assignment` | S | Membership, role, status, reason, who proposed and who decided, valid until. A check constraint refuses a decision by the proposer. Scopes come with units |
+| `access.role_assignment` | S | Membership, role, status, reason, who proposed and who decided, valid until. A check constraint refuses a decision by the proposer. An optional structure node limits it to one building (ADR-033) |
 | `access.role`, `role_permission`, `role_grant_rule` | S | Custom roles of a society, later. Standard roles and their grant rules are in code (ADR-032) |
 | `access.unit_delegation` | S | Unit, grantor party, grantee party, permission, occupancy, valid period. Also holds what a primary occupant allows each family member |
 
@@ -55,7 +55,7 @@ Class: P platform, A platform data about one society, U user, S society, B bridg
 |---|---|
 | `society.society` | One row per registry entry. Legal name, registration number, adopted profile version, PAN, GSTIN, financial-year start month |
 | `society.structure_node` | Type (phase, tower, building, wing), optional parent, name, lift flag. Used as the cost centre on journal lines |
-| `society.unit` | Label unique per society. Structure node, type, floor label, construction cost, status, valid period |
+| `society.unit` | Label unique among current units of a society. Optional structure node, type, floor label, construction cost, start and end date |
 | `society.unit_measurement` | Unit, type (carpet, built-up, super built-up, private, undivided share, inlets by size), value, source document, period. No overlap per unit and type |
 | `society.unit_lineage` | Old unit, new unit, date, for merged and split flats |
 | `society.policy` | Type, parameters, effective period, resolution reference. No overlap per type |

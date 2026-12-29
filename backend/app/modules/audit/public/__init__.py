@@ -6,6 +6,7 @@ from app.modules.audit.application.record_audit import (
     record_account_audit,
     record_audit,
     record_platform_audit,
+    text_changes,
 )
 
 __all__ = [
@@ -14,4 +15,5 @@ __all__ = [
     "record_account_audit",
     "record_audit",
     "record_platform_audit",
+    "text_changes",
 ]

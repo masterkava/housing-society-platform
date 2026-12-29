@@ -1,7 +1,7 @@
 import hashlib
 import json
 import uuid
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 
 from sqlalchemy.orm import Session
@@ -33,6 +33,20 @@ class Change:
             "old": None if self.old is None else MASK,
             "new": None if self.new is None else MASK,
         }
+
+
+def text_changes(
+    changed: Mapping[str, tuple[object, object]], *, sensitive: Collection[str] = ()
+) -> dict[str, Change]:
+    """Old and new values as `app.core.records.apply` returns them."""
+
+    def as_text(value: object) -> str | None:
+        return None if value is None else str(value)
+
+    return {
+        name: Change(as_text(old), as_text(new), name in sensitive)
+        for name, (old, new) in changed.items()
+    }
 
 
 def record_audit(

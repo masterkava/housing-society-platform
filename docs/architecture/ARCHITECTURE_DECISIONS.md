@@ -35,6 +35,8 @@ All records have status **Proposed** until the product owner approves the bluepr
 | 029 | Legal member register separate from ownership |
 | 030 | The outbox is the only retry mechanism |
 | 031 | One-time codes are sent at once, not through the outbox |
+| 032 | Standard roles are code, not rows |
+| 033 | An appointment can be limited to one building |
 
 ## ADR-001 Modular monolith
 
@@ -166,6 +168,7 @@ All records have status **Proposed** until the product owner approves the bluepr
 - **Options**: ignore the law and let societies configure anything; code per state; versioned data.
 - **Decision**: versioned profiles with defaults and limits, reviewed by professionals.
 - **Trade-offs**: content must be maintained. Only states with customers are covered.
+- **Since F2**: the profiles are versioned constants in `platform/domain/jurisdictions.py`, for the reasons of ADR-032. A society's row stores the key and version it adopted. They become rows when somebody other than a developer has to edit them.
 
 ## ADR-020 Push first, WebSockets from Release 2
 
@@ -255,6 +258,13 @@ All records have status **Proposed** until the product owner approves the bluepr
 - **Decision**: permissions, standard roles and grant rules are constants in `access/domain/catalogue.py`. A society's rows hold only who has which role. Custom roles, when they come, are rows that combine the same permissions.
 - **Rationale**: a new permission works in every society with the release that brings it, without a data migration for each. A change to a role is reviewed like any code, and one test shows the whole matrix.
 - **Trade-offs**: a society cannot change a standard role. It will copy it into a custom role. Nothing is cached, so each request reads the person's roles, which is one indexed query.
+
+## ADR-033 An appointment can be limited to one building
+
+- **Context**: a township has a manager, guards and staff for each tower. A role for the whole society gives them too much.
+- **Options**: a list of flats on each appointment; one structure node; a rule language.
+- **Decision**: an appointment as facility manager, staff or guard may name one structure node. It covers that node and everything inside it, as the structure is at the time of the request.
+- **Trade-offs**: somebody who works in two towers has two appointments. Lists must be asked for by building, because a role for one building does not answer a question about the whole society.
 
 ## Open decisions
 

@@ -45,7 +45,8 @@ A consumer runs inside a database transaction, so it must not call an outside se
 ## Adding a table
 
 1. Add the model with its data class, and import it in `app/entrypoints/composition.py`.
-2. Write the migration with `protect_society_table` from `migrations/support.py`.
+2. Write the migration with `create_society_table` from `migrations/support.py`. It adds the key and
+   the protection. The model takes the same columns from `SocietyRow` or `EditedRow`.
 3. Add a sample row in `tests/test_database_isolation.py`. The tests fail until you do.
 
 A table about one person uses `protect_user_table`, and one that a society shares with the person it

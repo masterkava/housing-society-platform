@@ -1,7 +1,7 @@
 """The decision whether a set of roles allows something. No database, no clock."""
 
 import uuid
-from collections.abc import Iterable
+from collections.abc import Collection, Iterable
 from dataclasses import dataclass
 
 from app.core.access import Scope
@@ -31,12 +31,21 @@ class HeldRole:
         return granted if self.limited_to is None else granted & self.limited_to
 
 
-def allows(roles: Iterable[HeldRole], permission: str, target: Scope | None) -> bool:
-    """A role for one flat never answers a question about the whole society."""
+def allows(
+    roles: Iterable[HeldRole],
+    permission: str,
+    target: Scope | None,
+    around: Collection[Scope] = (),
+) -> bool:
+    """A role for one flat never answers a question about the whole society.
+
+    `around` holds the buildings that the target stands in. A role for one of them covers it.
+    """
     if permission in MEMBER_PERMISSIONS and target is None:
         return True
     return any(
-        permission in held.permissions and (held.scope is None or held.scope == target)
+        permission in held.permissions
+        and (held.scope is None or held.scope == target or held.scope in around)
         for held in roles
     )
 
