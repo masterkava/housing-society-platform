@@ -202,7 +202,7 @@ def test_an_administrator_is_invited_without_showing_the_contact(
     url = f"/platform/v1/societies/{register(admin).json()['society_id']}"
     person = {"display_name": "Asha", "contact_kind": "phone", "contact": "9000000001"}
     invited = client_for(api, "ops").post(f"{url}/invite-administrator", json=person)
-    assert invited.status_code == 200
+    assert (invited.status_code, invited.json()["administrator_name"]) == (200, "Asha")
     assert "9000000001" not in invited.text
     bad = admin.post(f"{url}/invite-administrator", json=person | {"contact": "12"})
     refused(bad, 422, "request.invalid")
@@ -214,6 +214,23 @@ def test_an_administrator_is_invited_without_showing_the_contact(
         session.execute(update(SocietyRegistration).values(status="closed"))
     closed = admin.post(f"{url}/invite-administrator", json=person)
     refused(closed, 409, "society.status_change_refused")
+
+
+def test_activity_names_the_person_and_the_society(api: FastAPI, admin: TestClient) -> None:
+    ops = client_for(api, "ops")
+    first = register(ops).json()["society_id"]
+    register(admin, key="key-00000002", name="Lake View")
+    admin.post(f"/platform/v1/societies/{first}/activate", json={"reason": "offices filled"})
+    everything = admin.get("/platform/v1/activity").json()["items"]
+    assert [(a["staff_name"], a["action"], a["society_name"], a["reason"]) for a in everything] == [
+        ("Admin", "platform.society.status_changed", "Green Park", "offices filled"),
+        ("Admin", "platform.society.registered", "Lake View", None),
+        ("Ops", "platform.society.registered", "Green Park", None),
+    ]
+    assert everything[0]["changes"] == {"status": {"old": "onboarding", "new": "active"}}
+    page = admin.get("/platform/v1/activity", params={"society_id": first, "limit": 1}).json()
+    assert (len(page["items"]), page["next_cursor"] is None) == (1, False)
+    refused(ops.get("/platform/v1/activity"), 403, "access.denied")
 
 
 def test_registering_twice_with_one_key_creates_one_society(

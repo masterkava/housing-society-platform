@@ -20,7 +20,10 @@ from app.modules.access.public import RoleKey
 from app.modules.identity.application.sign_in import set_contact
 from app.modules.identity.domain.contact import Contact, ContactKind
 from app.modules.identity.infrastructure.tables import UserAccount
+from app.modules.platform.application.staff import add_staff
+from app.modules.platform.application.staff_access import find_staff
 from app.modules.platform.infrastructure.tables import SocietyRegistration
+from devtools.local_staff_issuer import STAFF
 
 GREEN_PARK = uuid.UUID("01900000-0000-7000-8000-00000000000a")
 LAKE_VIEW = uuid.UUID("01900000-0000-7000-8000-00000000000b")
@@ -64,6 +67,11 @@ def seed(settings: ApiSettings, platform_database_url: str) -> None:
                 set_contact(identity.services, account, Contact(ContactKind.EMAIL, email))
                 session.add(account)
     with platform.transaction() as session:
+        for subject, display_name, role in STAFF:
+            if find_staff(session, subject) is None:
+                add_staff(
+                    session, SystemClock(), subject=subject, display_name=display_name, role=role
+                )
         for society_id, name in SOCIETIES.items():
             if session.get(SocietyRegistration, society_id) is None:
                 session.add(

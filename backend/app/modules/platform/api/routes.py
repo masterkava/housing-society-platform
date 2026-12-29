@@ -9,6 +9,7 @@ from app.core.errors import FieldError, Invalid
 from app.core.http import ApiModel
 from app.modules.identity.public import Contact, ContactKind, NotAContact
 from app.modules.platform.api.dependencies import PlatformDep, as_staff, platform_router
+from app.modules.platform.application.activity import list_activity
 from app.modules.platform.application.societies import (
     NewSociety,
     change_status,
@@ -22,6 +23,7 @@ from app.modules.platform.domain.societies import OrganisationType, SocietyStatu
 from app.modules.platform.domain.staff import (
     CREATE_SOCIETY,
     MANAGE_SOCIETY,
+    READ_AUDIT,
     READ_SOCIETIES,
     STAFF_ROLES,
 )
@@ -70,12 +72,36 @@ class SocietyView(ApiModel):
     organisation_type: OrganisationType
     state_code: str
     status: SocietyStatus
+    administrator_name: str | None = Field(
+        repr=False, description="The person who was invited to set the society up"
+    )
     created_at: datetime
     activated_at: datetime | None
 
 
 class SocietyPage(ApiModel):
     items: list[SocietyView]
+    next_cursor: str | None
+
+
+class ActivityChange(ApiModel):
+    old: str | None
+    new: str | None
+
+
+class ActivityView(ApiModel):
+    id: uuid.UUID
+    occurred_at: datetime
+    staff_name: str
+    action: str
+    object_id: uuid.UUID
+    society_name: str | None
+    reason: str | None
+    changes: dict[str, ActivityChange]
+
+
+class ActivityPage(ApiModel):
+    items: list[ActivityView]
     next_cursor: str | None
 
 
@@ -166,4 +192,18 @@ def post_suspend(
 ) -> SocietyView:
     return SocietyView.model_validate(
         change_status(uow, services.clock, society_id, SocietyStatus.SUSPENDED, body.reason)
+    )
+
+
+@router.get("/activity", operation_id="listActivity", summary="What our own staff did")
+def get_activity(
+    uow: Annotated[StaffUnitOfWork, as_staff(READ_AUDIT)],
+    society_id: uuid.UUID | None = None,
+    limit: Annotated[int, Query(ge=1, le=MAX_PAGE_SIZE)] = DEFAULT_PAGE_SIZE,
+    cursor: Annotated[str | None, Query(max_length=100)] = None,
+) -> ActivityPage:
+    page = list_activity(uow, limit=limit, cursor=cursor, society_id=society_id)
+    return ActivityPage(
+        items=[ActivityView.model_validate(row) for row in page.items],
+        next_cursor=page.next_cursor,
     )

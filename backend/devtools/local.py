@@ -1,6 +1,7 @@
 """Runs a process for local work, with synthetic users and without any outside provider.
 
 python -m devtools.local api
+python -m devtools.local platform-api
 python -m devtools.local seed
 
 Reads HSP_ENVIRONMENT, HSP_DATABASE_URL, HSP_IDENTITY_DATABASE_URL for the API and the seed,
@@ -11,11 +12,14 @@ import os
 import sys
 
 import uvicorn
+from pydantic import SecretStr
 
-from app.entrypoints import api
+from app.core.config import PlatformApiSettings
+from app.entrypoints import api, platform_api
 from devtools.local_messages import LocalMailbox, show_messages
 from devtools.local_seed import seed
-from devtools.local_settings import local_settings
+from devtools.local_settings import FAKE_KEYS, local_settings
+from devtools.local_staff_issuer import CLIENT_ID, ISSUER, staff_issuer
 
 
 class NoBreaches:
@@ -36,12 +40,30 @@ def run_api(host: str) -> None:
     uvicorn.run(application, host=host, port=8000, log_config=None)
 
 
+def run_platform_api(host: str) -> None:
+    application = platform_api.build(
+        PlatformApiSettings(
+            environment="local",
+            database_url=SecretStr(os.environ["HSP_DATABASE_URL"]),
+            staff_issuer=ISSUER,
+            staff_client_id=CLIENT_ID,
+            staff_keys_url="http://127.0.0.1:8001/local/staff-sign-in/keys",
+            field_encryption_keys=FAKE_KEYS["field_encryption_keys"],
+            lookup_hash_key=FAKE_KEYS["lookup_hash_key"],
+        )
+    )
+    application.include_router(staff_issuer())
+    uvicorn.run(application, host=host, port=8001, log_config=None)
+
+
 def main() -> None:
     if os.environ.get("HSP_ENVIRONMENT") not in ("local", "ci"):
         sys.exit("Only for local work and CI")
     match sys.argv[1:]:
         case ["api", *host]:
             run_api(host[0] if host else "127.0.0.1")
+        case ["platform-api", *host]:
+            run_platform_api(host[0] if host else "127.0.0.1")
         case ["seed"]:
             seed(
                 local_settings(
@@ -50,7 +72,7 @@ def main() -> None:
                 os.environ["HSP_PLATFORM_DATABASE_URL"],
             )
         case _:
-            sys.exit("Usage: python -m devtools.local api|seed")
+            sys.exit("Usage: python -m devtools.local api|platform-api|seed")
 
 
 if __name__ == "__main__":
