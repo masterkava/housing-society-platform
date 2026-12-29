@@ -39,6 +39,14 @@ class SocietyRegistration(Base):
             " 'gated_community', 'township')",
             name="organisation_type",
         ),
+        CheckConstraint(
+            "administrator_contact_kind IN ('phone', 'email')", name="administrator_contact_kind"
+        ),
+        CheckConstraint(
+            "num_nonnulls(administrator_name, administrator_contact_kind,"
+            " administrator_contact_hash, administrator_contact_encrypted) IN (0, 4)",
+            name="administrator",
+        ),
         {"schema": "platform", "info": data_class(DataClass.PLATFORM_ABOUT_SOCIETY)},
     )
 
@@ -47,6 +55,11 @@ class SocietyRegistration(Base):
     organisation_type: Mapped[str] = mapped_column(Text)
     state_code: Mapped[str] = mapped_column(Text)
     status: Mapped[str] = mapped_column(Text)
+    # The person the platform invites to set the society up.
+    administrator_name: Mapped[str | None] = mapped_column(Text)
+    administrator_contact_kind: Mapped[str | None] = mapped_column(Text)
+    administrator_contact_hash: Mapped[str | None] = mapped_column(Text)
+    administrator_contact_encrypted: Mapped[str | None] = mapped_column(Text)
     # Makes a repeated request to create a society return the first one.
     creation_key: Mapped[str] = mapped_column(Text)
     version: Mapped[int] = mapped_column(Integer)

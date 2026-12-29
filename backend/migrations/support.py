@@ -50,6 +50,18 @@ def protect_user_table(
         op.execute(f"GRANT {app_may} ON {table} TO app")
 
 
+def protect_bridge_table(table: str, *, app_may: str, named_person: str) -> None:
+    """Class B: the current society, and for reading also the person that the row names."""
+    force_row_security(table)
+    op.execute(
+        f"CREATE POLICY society_isolation ON {_checked(table)} TO app"
+        " USING (society_id = (SELECT core.current_society_id()))"
+        " WITH CHECK (society_id = (SELECT core.current_society_id()))"
+    )
+    op.execute(f"CREATE POLICY named_person ON {table} FOR SELECT TO app USING ({named_person})")
+    op.execute(f"GRANT {app_may} ON {table} TO app")
+
+
 def protect_platform_table(table: str, *, platform_may: str) -> None:
     """Class P that is not plain reference data: the platform role only."""
     force_row_security(table)

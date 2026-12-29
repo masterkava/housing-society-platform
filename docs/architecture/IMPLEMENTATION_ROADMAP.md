@@ -87,6 +87,8 @@ Accepted when:
 - a representative can act for a company owner;
 - a suspended society still accepts the commands listed in [MULTI_TENANCY.md](MULTI_TENANCY.md) section 9.
 
+*Moved to F2*, because they need units, parties or the committee: the records of delegation and representation, node and unit scopes on appointments, and offices that follow from the committee register. The decision engine already takes all of them through `RoleSource`, and a test shows a representative with stated powers. Until F2, an office is an appointment. *Outstanding*: messages for invitations and for new privileged roles, until `notifications` serves societies, and real SMS and email (DLT registration, provider).
+
 **F2 Property, people, residency, committee (L).** Structure, unit import, tenures, occupancies, leases, parking allotments, applications, offices. First mobile and web screens.
 Accepted when:
 - the pilot's register is imported, with errors reported by row, and confirmed by the society;

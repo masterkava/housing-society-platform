@@ -15,7 +15,8 @@ from app.core.database import Database
 from app.core.http import ApiServices
 from app.entrypoints import platform_api
 from app.entrypoints.api import build_identity, create_app
-from app.entrypoints.composition import build_catalogue
+from app.entrypoints.composition import build_access, build_catalogue, build_vault
+from app.modules.access.api.society_routes import AccessHttp
 from app.modules.platform.api.dependencies import PlatformServices
 from app.modules.platform.application.staff_tokens import StaffTokens
 from devtools.local import NoBreaches
@@ -28,10 +29,17 @@ def current() -> dict[str, dict[str, Any]]:
     clock, deny = SystemClock(), DenyAll()
     # The engine connects lazily, so no database is needed here.
     database = Database("postgresql+psycopg://", process="contracts")
-    identity = build_identity(local_settings("local", "", ""), database, clock, {}, NoBreaches())
-    app = create_app(ApiServices(database, deny, deny, clock), identity)
+    settings = local_settings("local", "", "")
+    identity = build_identity(settings, database, clock, {}, NoBreaches())
+    app = create_app(
+        ApiServices(database, deny, deny, clock),
+        identity,
+        AccessHttp(build_access(clock), build_vault(settings)),
+    )
     tokens = StaffTokens(issuer="", audience="", find_key=lambda _: "")
-    platform = platform_api.create_app(PlatformServices(database, tokens, clock))
+    platform = platform_api.create_app(
+        PlatformServices(database, tokens, build_vault(settings), clock)
+    )
     catalogue = build_catalogue(clock)
     events = {name: event.payload for name, (event, _) in catalogue.society.items()}
     events |= {name: event.payload for name, (event, _) in catalogue.platform.items()}

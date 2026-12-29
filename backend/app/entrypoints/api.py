@@ -5,13 +5,16 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from app.core.access import AccessPolicy, DenyAll
 from app.core.clock import Clock, SystemClock
 from app.core.config import ApiSettings, load_api_settings
 from app.core.crypto import FieldCipher, KeyedHash
 from app.core.database import Database
 from app.core.http import ApiServices, add_health, describe_problems, install_http
 from app.core.logging import configure_logging
+from app.entrypoints.composition import build_access, build_vault
+from app.modules.access.api.me_routes import router as my_societies_router
+from app.modules.access.api.society_routes import AccessHttp
+from app.modules.access.api.society_routes import router as access_router
 from app.modules.audit.api.routes import router as audit_router
 from app.modules.identity.api.auth_routes import router as auth_router
 from app.modules.identity.api.dependencies import IdentityHttp
@@ -33,7 +36,7 @@ IDENTITY_ROLE = "identity"
 
 
 def create_app(
-    services: ApiServices, identity: IdentityHttp, *, show_docs: bool = False
+    services: ApiServices, identity: IdentityHttp, access: AccessHttp, *, show_docs: bool = False
 ) -> FastAPI:
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
@@ -54,9 +57,12 @@ def create_app(
     install_http(app)
     app.state.services = services
     app.state.identity = identity
+    app.state.access = access
 
     app.include_router(auth_router)
     app.include_router(me_router)
+    app.include_router(my_societies_router)
+    app.include_router(access_router)
     app.include_router(audit_router)
     app.include_router(system_router)
 
@@ -88,7 +94,6 @@ def build_identity(
 
 def build(
     settings: ApiSettings | None = None,
-    access: AccessPolicy | None = None,
     providers: Mapping[Channel, Sequence[MessageProvider]] | None = None,
     breached: BreachedPasswords | None = None,
 ) -> FastAPI:
@@ -112,11 +117,11 @@ def build(
         providers or {},
         breached or PwnedPasswords(),
     )
+    access = AccessHttp(build_access(clock), build_vault(settings))
     services = ApiServices(
         database=connect(settings.database_url.get_secret_value(), "api"),
         authenticator=SessionAuthenticator(identity.services.tokens, clock),
-        # The access module will replace this. Until then nobody gets into a society.
-        access=access or DenyAll(),
+        access=access.control,
         clock=clock,
     )
-    return create_app(services, identity, show_docs=settings.environment == "local")
+    return create_app(services, identity, access, show_docs=settings.environment == "local")

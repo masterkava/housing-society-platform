@@ -19,14 +19,20 @@ class Settings(BaseSettings):
     database_pool_timeout_seconds: float = 5.0
 
 
-class ApiSettings(Settings):
+class ContactSettings(Settings):
+    """Keys for phone numbers and addresses, the same in every process that handles them."""
+
+    # The first key encrypts. The others still decrypt, which allows a rotation.
+    field_encryption_keys: list[SecretStr] = Field(min_length=1)
+    lookup_hash_key: SecretStr
+
+
+class ApiSettings(ContactSettings):
     """What only the society API needs. No key has a default, so a missing one stops the start."""
 
     identity_database_url: SecretStr
-    # The first key signs or encrypts. The others are still accepted, which allows a rotation.
+    # The first key signs. The others are still accepted.
     access_token_keys: list[SecretStr] = Field(min_length=1)
-    field_encryption_keys: list[SecretStr] = Field(min_length=1)
-    lookup_hash_key: SecretStr
     # Browser addresses that may use the refresh cookie, for example https://app.example.in
     web_origins: list[str] = []
     # Codes cost money. The first number raises an alarm, the second stops sending for the hour.
@@ -34,7 +40,7 @@ class ApiSettings(Settings):
     codes_per_hour_stop: int = 5000
 
 
-class PlatformApiSettings(Settings):
+class PlatformApiSettings(ContactSettings):
     """What only the platform API needs. Our own staff sign in at the company identity provider."""
 
     staff_issuer: str

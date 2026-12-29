@@ -144,6 +144,9 @@ def _add_dispatch(
             queue=queue.value,
             created_at=now,
             next_attempt_at=now,
+            # Given here, so that nothing has to be read back. The platform may write a row for a
+            # society but not see it.
+            attempts=0,
         )
     )
 

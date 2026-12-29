@@ -1,14 +1,33 @@
 """The one place where modules are put together. Both the API and the workers use it."""
 
 # Each of these registers its tables.
+import app.modules.access.infrastructure.tables
 import app.modules.audit.infrastructure.tables
 import app.modules.identity.infrastructure.tables
 import app.modules.notifications.infrastructure.tables
 import app.modules.platform.infrastructure.tables  # noqa: F401
 from app.core.clock import Clock
+from app.core.config import ContactSettings
+from app.core.crypto import FieldCipher, KeyedHash
 from app.core.events import EventCatalogue
 from app.core.jobs import JobRunner
+from app.modules.access.application.invitations import FirstAdministratorInviter
+from app.modules.access.public import AccessControl, AppointedRoles
+from app.modules.identity.public import ContactVault
+from app.modules.platform.public import ADMINISTRATOR_INVITED
 from app.modules.system.public import system_check_job
+
+
+def build_access(clock: Clock) -> AccessControl:
+    """F2 adds the sources for owners, tenants, representatives and office holders."""
+    return AccessControl([AppointedRoles(clock)])
+
+
+def build_vault(settings: ContactSettings) -> ContactVault:
+    return ContactVault(
+        FieldCipher([key.get_secret_value() for key in settings.field_encryption_keys]),
+        KeyedHash(settings.lookup_hash_key.get_secret_value()),
+    )
 
 
 def build_catalogue(clock: Clock) -> EventCatalogue:
@@ -16,4 +35,6 @@ def build_catalogue(clock: Clock) -> EventCatalogue:
     jobs = JobRunner(clock)
     jobs.add(system_check_job)
     jobs.register(catalogue)
+    inviter = FirstAdministratorInviter(clock)
+    catalogue.add(ADMINISTRATOR_INVITED, ("access.first_administrator", inviter.handle, None))
     return catalogue

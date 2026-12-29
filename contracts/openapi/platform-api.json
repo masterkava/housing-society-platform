@@ -494,6 +494,134 @@
         }
       }
     },
+    "/platform/v1/societies/{society_id}/invite-administrator": {
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "summary": "Invite the first administrator, or correct an earlier invitation",
+        "operationId": "inviteAdministrator",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "society_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Society Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdministratorInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SocietyView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not visible to the caller",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not possible in the current state",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Not valid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Temporarily unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/platform/v1/societies/{society_id}/activate": {
       "post": {
         "tags": [
@@ -753,6 +881,40 @@
   },
   "components": {
     "schemas": {
+      "AdministratorInput": {
+        "properties": {
+          "display_name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 2,
+            "title": "Display Name"
+          },
+          "contact_kind": {
+            "$ref": "#/components/schemas/ContactKind"
+          },
+          "contact": {
+            "type": "string",
+            "maxLength": 254,
+            "title": "Contact"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "display_name",
+          "contact_kind",
+          "contact"
+        ],
+        "title": "AdministratorInput"
+      },
+      "ContactKind": {
+        "type": "string",
+        "enum": [
+          "phone",
+          "email"
+        ],
+        "title": "ContactKind"
+      },
       "NewSocietyInput": {
         "properties": {
           "name": {
@@ -810,7 +972,6 @@
             "title": "Next Cursor"
           }
         },
-        "additionalProperties": false,
         "type": "object",
         "required": [
           "items",
@@ -867,7 +1028,6 @@
             "title": "Activated At"
           }
         },
-        "additionalProperties": false,
         "type": "object",
         "required": [
           "society_id",
@@ -894,7 +1054,6 @@
             "title": "Permissions"
           }
         },
-        "additionalProperties": false,
         "type": "object",
         "required": [
           "display_name",
@@ -919,7 +1078,6 @@
         "title": "StatusReason"
       },
       "ProblemField": {
-        "additionalProperties": false,
         "properties": {
           "field": {
             "title": "Field",
@@ -943,7 +1101,6 @@
         "type": "object"
       },
       "Problem": {
-        "additionalProperties": false,
         "properties": {
           "type": {
             "title": "Type",

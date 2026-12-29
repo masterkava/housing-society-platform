@@ -25,11 +25,11 @@ Societies are small and numerous, users cross societies, and the team is small. 
 | Class | Examples | Key | Protection |
 |---|---|---|---|
 | Platform | plans, jurisdiction profiles, platform audit and events | none | Written by the platform role only. Reference data is readable by the application |
-| Platform about a society | registry entry, subscription, overrides, support grants, gateway routes, event dispatch | `society_id`, may be null only in the dispatch table | Forced RLS. The application reads only the current society's rows. Named platform roles have their own policies |
+| Platform about a society | registry entry, subscription, overrides, support grants, gateway routes, event dispatch | `society_id`, may be null only in the dispatch table | Forced RLS. The application reads only the current society's rows, and in the registry also the societies that the signed-in person belongs or is invited to. Named platform roles have their own policies |
 | User | account, sessions, devices, sign-in audit, OTP deliveries | `user_account_id` | RLS on the current user, plus the identity role |
 | Society | almost everything | `society_id` | RLS on the current society |
 | Property | invoices, visitors, delegations of a unit | `society_id`, with the receivable account or occupancy | RLS on society, application authorisation on account, occupancy or unit |
-| Bridge | society membership | both | Visible to the society, or to the user it names |
+| Bridge | society membership, invitation | both | Visible to the society, or to the user it names. An invitation names a proven phone number or address. Only the society can write |
 
 Property-level access is deliberately **not** an RLS rule. It depends on dates, delegation and role, and belongs in one testable authorisation service. RLS keeps to one simple rule that is easy to prove.
 
@@ -147,6 +147,8 @@ Suspension follows from an unpaid subscription or a dispute with the platform. I
 | Gateway events, incoming payments, receipts, refunds already approved | New vendors, budgets and manual journals |
 | Gate entries, passes, incidents, complaints | Amenity bookings, community posts |
 | Emergency and safety notices | Other notices, new users and roles, except replacing an administrator |
+
+Each permission says in code whether it works during a suspension, so a new one stops unless somebody decides otherwise. While a society is suspended, an existing member can still be made administrator.
 
 A closed society accepts only late gateway events, which alert the platform team.
 

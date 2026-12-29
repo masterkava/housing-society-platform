@@ -97,7 +97,7 @@ R read, W create and update, A approve, P post, V reverse, X export, – none. "
 | Property register | RW | R | RWA | R | R | R | – | Own R | – | – | – | – |
 | Resident register | RW | R | RWA | R | R | names | names | Own RW | Own RW | Own R | – | – |
 | Identity documents | R | – | RA | – | – | – | – | Own | Own | Own | – | – |
-| Roles and access | RW | RA | R | R | – | – | – | delegate | – | – | – | – |
+| Roles and access | RW | RA | RWA | RA | – | – | – | delegate | – | – | – | – |
 | Member invoices | – | R | R | RAX | – | RWX | – | Own R | if delegated | – | – | – |
 | Journals and periods | – | R | – | RAPX | – | RWX, prepares V | – | – | – | – | – | – |
 | Published statements | R | R | R | R | R | R | – | R | – | – | – | – |
@@ -136,7 +136,10 @@ Delegation serves owners to tenants, and primary occupants to family members. An
 | Accountant | Society Admin | Treasurer |
 | Society Admin | Existing Society Admin | Chairman or Secretary |
 | Custom role | Society Admin | Chairman or Secretary, and the Treasurer if it has finance permissions |
-- A society must always have at least one active administrator.
+
+- The approver must be another person than the proposer, and neither may be the person appointed. The database refuses the first case too.
+- A society must always have at least one active administrator without an end date.
+- **The first people.** The platform names the first administrator, who joins by accepting an invitation. The platform has no such power once the society has an administrator. While a society is being set up, its administrator may appoint to an office as long as nobody holds a role that could approve it. The platform activates a society only after its offices are filled.
 - Granting finance or administrator roles needs a second approval and notifies the committee.
 - **Vacant offices.** The committee can name an acting holder for a limited time, recorded with its resolution. Where an authority appoints an administrator in place of the committee, the platform records that person and the order, after checking the document with two staff members. The person whose documents await approval cannot be the acting approver for them.
 - An access review is prompted every six months and at each committee change.

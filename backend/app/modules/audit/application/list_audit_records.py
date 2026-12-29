@@ -3,9 +3,9 @@ import uuid
 from sqlalchemy import select
 
 from app.core.database import SocietyUnitOfWork
-from app.core.errors import FieldError, Invalid
+from app.core.paging import id_from_cursor
 from app.modules.audit.infrastructure.tables import AuditRecord
-from app.shared.pagination import InvalidCursor, Page, decode_cursor, encode_cursor
+from app.shared.pagination import Page, encode_cursor
 
 READ_AUDIT = "audit.record.read"
 
@@ -26,12 +26,7 @@ def list_audit_records(
     if object_id is not None:
         query = query.where(AuditRecord.object_id == object_id)
     if cursor is not None:
-        try:
-            query = query.where(AuditRecord.id < decode_cursor(cursor))
-        except InvalidCursor as error:
-            raise Invalid(
-                fields=[FieldError("query.cursor", "cursor_invalid", "Unknown cursor")]
-            ) from error
+        query = query.where(AuditRecord.id < id_from_cursor(cursor))
     rows = uow.session.scalars(query.order_by(AuditRecord.id.desc()).limit(limit + 1)).all()
     page = rows[:limit]
     return Page(page, encode_cursor(page[-1].id) if len(rows) > limit else None)

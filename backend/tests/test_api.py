@@ -2,7 +2,7 @@
 
 import json
 import uuid
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from datetime import timedelta
@@ -20,10 +20,14 @@ from app.core.database import Database
 from app.core.http import ApiServices, StrictRoute, declared_permission, in_society
 from app.core.tables import Job, OutboxDispatch
 from app.entrypoints.api import create_app
+from app.modules.access.api.society_routes import AccessHttp
+from app.modules.access.domain.catalogue import PERMISSIONS
+from app.modules.access.infrastructure.tables import RoleAssignment
 from app.modules.audit.infrastructure.tables import AuditRecord
 from app.modules.audit.public import Change, record_audit
 from app.modules.identity.api.dependencies import IdentityHttp
-from tests.conftest import FakeAccess, FakeClock, context_for
+from app.modules.identity.infrastructure.tables import UserAccount, UserSession
+from tests.conftest import FakeAccess, FakeClock, add_member, context_for, session_id_of
 
 USER = uuid.uuid7()
 STRANGER = uuid.uuid7()
@@ -35,8 +39,8 @@ def services(app_db: Database, access: FakeAccess, clock: FakeClock) -> ApiServi
 
 
 @pytest.fixture
-def api(services: ApiServices, identity: IdentityHttp) -> FastAPI:
-    return create_app(services, identity)
+def api(services: ApiServices, identity: IdentityHttp, access_http: AccessHttp) -> FastAPI:
+    return create_app(services, identity, access_http)
 
 
 @pytest.fixture
@@ -101,16 +105,17 @@ def operations(api: FastAPI) -> Iterator[tuple[str, str, dict[str, Any]]]:
 
 
 def test_every_operation_outside_a_society_needs_sign_in_or_is_listed(
-    api: FastAPI, client: TestClient
+    api: FastAPI, client: TestClient, access: FakeAccess
 ) -> None:
+    # A known user whose session has ended.
+    access.signed_out.add(USER)
     for method, path, operation in all_operations(api):
         if path.startswith(SOCIETY_PREFIX) or operation["operationId"] in OPEN_OPERATIONS:
             continue
         assert path.startswith("/api/v1/me"), path
         for token in ("", "Bearer x", f"Bearer {USER}"):
-            # A real session is needed here, so even a known user of the fake access is refused.
             response = client.request(
-                method, path.format(session_id=uuid.uuid7()), headers={"Authorization": token}
+                method, path.format_map(AnyId()), headers={"Authorization": token}
             )
             assert response.status_code == 401, path
     listed = {operation["operationId"] for _, _, operation in all_operations(api)}
@@ -128,9 +133,101 @@ def test_a_signed_out_person_is_refused_at_once(
 
 # For each operation that takes the id of an object: how to create such an object.
 # A new operation without an entry fails test_every_operation_hides_objects_of_other_societies.
-OBJECT_FACTORIES = {
-    "getJob": lambda client, society: {"job_id": start_check(client, society).json()["id"]},
+Factory = Callable[[TestClient, uuid.UUID, Database], Any]
+
+
+def an_invitation(client: TestClient, society: uuid.UUID, _: Database) -> Any:
+    body = BODIES["createInvitation"]
+    return client.post(f"{base(society)}/invitations", json=body).json()["id"]
+
+
+def an_appointment(client: TestClient, society: uuid.UUID, database: Database) -> Any:
+    member = add_member(database, society, uuid.uuid7())
+    body = BODIES["proposeRoleAssignment"] | {"membership_id": str(member)}
+    return client.post(f"{base(society)}/role-assignments", json=body).json()["id"]
+
+
+def a_proposal(client: TestClient, society: uuid.UUID, database: Database) -> Any:
+    """Made by somebody else, so that the caller may decide."""
+    member, assignment_id = add_member(database, society, uuid.uuid7()), uuid.uuid7()
+    with database.society_transaction(context_for(society), FakeAccess()) as uow:
+        uow.session.add(
+            RoleAssignment(
+                id=assignment_id,
+                society_id=society,
+                membership_id=member,
+                role="facility_manager",
+                status="proposed",
+                reason="test",
+                proposed_by=uuid.uuid7(),
+                proposed_at=FakeClock().now(),
+            )
+        )
+    return assignment_id
+
+
+OBJECT_FACTORIES: dict[str, Factory] = {
+    "getJob": lambda client, society, _: start_check(client, society).json()["id"],
+    "cancelInvitation": an_invitation,
+    "endMembership": lambda _, society, database: add_member(database, society, uuid.uuid7()),
+    "approveRoleAssignment": a_proposal,
+    "rejectRoleAssignment": a_proposal,
+    "endRoleAssignment": an_appointment,
 }
+
+# A valid body for each operation inside a society that takes one.
+REASON = {"reason": "as decided"}
+BODIES: dict[str, dict[str, Any]] = {
+    "createInvitation": {
+        "display_name": "Asha",
+        "contact_kind": "phone",
+        "contact": "9000000001",
+    },
+    "proposeRoleAssignment": {
+        "membership_id": str(uuid.uuid7()),
+        "role": "security_guard",
+        **REASON,
+    },
+    "endMembership": REASON,
+    "approveRoleAssignment": REASON,
+    "rejectRoleAssignment": REASON,
+    "endRoleAssignment": REASON,
+}
+
+
+class AnyId(dict[str, uuid.UUID]):
+    """Fills every id in a path that was not given."""
+
+    def __missing__(self, _: str) -> uuid.UUID:
+        return uuid.uuid7()
+
+
+def add_recent_second_factor(database: Database, user: uuid.UUID) -> None:
+    """The session that the fake access gives to everybody."""
+    now = FakeClock().now()
+    with database.transaction() as session:
+        session.add(
+            UserAccount(
+                id=user,
+                status="active",
+                phone_hash=str(user),
+                phone_encrypted="x",
+                created_at=now,
+                updated_at=now,
+            )
+        )
+        session.flush()
+        session.add(
+            UserSession(
+                id=session_id_of(user),
+                user_account_id=user,
+                client="mobile",
+                created_at=now,
+                second_factor_at=now,
+                last_used_at=now,
+                expires_at=now + timedelta(days=1),
+            )
+        )
 
 
 def test_every_operation_declares_a_permission(api: FastAPI) -> None:
@@ -145,14 +242,14 @@ def test_every_operation_declares_a_permission(api: FastAPI) -> None:
         permission = declared_permission(route.dependant)
         assert permission is not None, f"{route.path} declares no permission"
         assert len(permission.split(".")) == 3
+        assert permission in PERMISSIONS
 
 
 def test_every_operation_refuses_strangers_and_unknown_parameters(
     api: FastAPI, client: TestClient, society_a: uuid.UUID, society_b: uuid.UUID
 ) -> None:
     for method, path, _ in operations(api):
-        ids = {"job_id": uuid.uuid7()}
-        own, other = (path.format(society_id=s, **ids) for s in (society_a, society_b))
+        own, other = (path.format_map(AnyId(society_id=s)) for s in (society_a, society_b))
         headers = {"Idempotency-Key": "key-00000001"}
 
         no_token = client.request(method, own, headers={**headers, "Authorization": ""})
@@ -163,7 +260,7 @@ def test_every_operation_refuses_strangers_and_unknown_parameters(
         not_mine = assert_problem(
             client.request(method, other, headers=headers), 404, "resource.not_found"
         )
-        missing = path.format(society_id=uuid.uuid7(), **ids)
+        missing = path.format_map(AnyId())
         unknown = assert_problem(
             client.request(method, missing, headers=headers), 404, "resource.not_found"
         )
@@ -176,18 +273,32 @@ def test_every_operation_refuses_strangers_and_unknown_parameters(
 
 
 def test_every_operation_hides_objects_of_other_societies(
-    api: FastAPI, client: TestClient, society_a: uuid.UUID, society_b: uuid.UUID
+    api: FastAPI,
+    client: TestClient,
+    app_db: Database,
+    databases: dict[str, Database],
+    society_a: uuid.UUID,
+    society_b: uuid.UUID,
 ) -> None:
+    for user, society in ((USER, society_a), (STRANGER, society_b)):
+        add_member(app_db, society, user, "society_admin", "secretary")
+        add_recent_second_factor(databases["identity"], user)
     stranger = TestClient(api, headers={"Authorization": f"Bearer {STRANGER}"})
     for method, path, operation in operations(api):
         own_ids = [p["name"] for p in operation["parameters"] if p["in"] == "path"]
         if own_ids == ["society_id"]:
             continue
-        ids = OBJECT_FACTORIES[operation["operationId"]](stranger, society_b)
-        assert set(ids) == set(own_ids) - {"society_id"}
-        visible = stranger.request(method, path.format(society_id=society_b, **ids))
-        assert visible.is_success
-        hidden = client.request(method, path.format(society_id=society_a, **ids))
+        name = operation["operationId"]
+        (id_name,) = set(own_ids) - {"society_id"}
+        ids = {id_name: OBJECT_FACTORIES[name](stranger, society_b, app_db)}
+        # The person who may not see it is tried first, before the object is used up.
+        hidden = client.request(
+            method, path.format(society_id=society_a, **ids), json=BODIES.get(name)
+        )
+        visible = stranger.request(
+            method, path.format(society_id=society_b, **ids), json=BODIES.get(name)
+        )
+        assert visible.is_success, visible.text
         assert_problem(hidden, 404, "resource.not_found")
 
 
@@ -199,20 +310,26 @@ def test_every_operation_checks_its_permission(
         for route in iter_route_contexts(api.routes)
         if (route.path or "").startswith("/api/v1/societies/")
     }
-    for method, path, _ in operations(api):
+    for method, path, operation in operations(api):
         response = client.request(
             method,
-            path.format(society_id=society_a, job_id=uuid.uuid7()),
+            path.format_map(AnyId(society_id=society_a)),
+            json=BODIES.get(operation["operationId"]),
             headers={"Idempotency-Key": "key-00000001"},
         )
         assert_problem(response, 403, "access.denied")
 
 
 def test_the_shipped_default_refuses_everybody(
-    services: ApiServices, identity: IdentityHttp, client: TestClient, society_a: uuid.UUID
+    services: ApiServices,
+    identity: IdentityHttp,
+    access_http: AccessHttp,
+    client: TestClient,
+    society_a: uuid.UUID,
 ) -> None:
     deny = DenyAll()
-    locked = TestClient(create_app(replace(services, authenticator=deny, access=deny), identity))
+    closed = replace(services, authenticator=deny, access=deny)
+    locked = TestClient(create_app(closed, identity, access_http))
     response = locked.get(
         f"{base(society_a)}/audit-records", headers={"Authorization": f"Bearer {USER}"}
     )
@@ -375,9 +492,11 @@ def test_health(client: TestClient) -> None:
     assert client.get("/health/ready").status_code == 204
 
 
-def test_an_unreachable_database_gives_503(services: ApiServices, identity: IdentityHttp) -> None:
+def test_an_unreachable_database_gives_503(
+    services: ApiServices, identity: IdentityHttp, access_http: AccessHttp
+) -> None:
     broken = Database("postgresql+psycopg://app:x@127.0.0.1:1/none", process="test-broken")
-    client = TestClient(create_app(replace(services, database=broken), identity))
+    client = TestClient(create_app(replace(services, database=broken), identity, access_http))
     assert_problem(client.get("/health/ready"), 503, "service.unavailable")
 
 

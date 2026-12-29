@@ -8,7 +8,7 @@ import urllib.request
 import uuid
 from typing import Any
 
-from devtools.local_access import GREEN_PARK, LAKE_VIEW
+from devtools.local_seed import GREEN_PARK, LAKE_VIEW
 
 BASE = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8000"
 

@@ -102,12 +102,23 @@ def add_optional_parameter(api: dict[str, Any]) -> None:
     operation["parameters"].append({"name": "actor", "in": "query", "schema": {"type": "string"}})
 
 
+def add_response_field(api: dict[str, Any]) -> None:
+    job = api["components"]["schemas"]["JobView"]
+    job["properties"]["added"] = {"type": "string"}
+    job["required"].append("added")
+
+
 @pytest.mark.skipif(
     shutil.which("oasdiff") is None and "CI" not in os.environ, reason="oasdiff is not installed"
 )
 @pytest.mark.parametrize(
     ("change", "breaking"),
-    [(remove_operation, True), (remove_response_field, True), (add_optional_parameter, False)],
+    [
+        (remove_operation, True),
+        (remove_response_field, True),
+        (add_optional_parameter, False),
+        (add_response_field, False),
+    ],
 )
 def test_a_breaking_api_change_is_refused(
     tmp_path: Path, change: Callable[[dict[str, Any]], None], breaking: bool
@@ -118,7 +129,10 @@ def test_a_breaking_api_change_is_refused(
     after = tmp_path / "after.json"
     after.write_text(json.dumps(api))
     result = subprocess.run(
-        ["oasdiff", "breaking", "--fail-on", "ERR", str(before), str(after)],
+        [
+            *("oasdiff", "breaking", "--fail-on", "ERR"),
+            *("--severity-levels", str(ROOT / "oasdiff-levels.txt"), str(before), str(after)),
+        ],
         capture_output=True,
         text=True,
         check=False,

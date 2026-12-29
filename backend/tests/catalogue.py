@@ -11,6 +11,12 @@ OUR_SCHEMAS = "n.nspname !~ '^(pg_|information_schema$|migration$)'"
 OWN_USER = "({0} = ( SELECT core.current_user_id() AS current_user_id))"
 ISOLATED = "(society_id = ( SELECT core.current_society_id() AS current_society_id))"
 
+NAMED_PERSON = {
+    OWN_USER.format("user_account_id"),
+    "(contact_hash = ANY (( SELECT core.current_contact_hashes() AS current_contact_hashes)::text[]))",
+}
+PERSON_COLUMNS = {"user_account_id", "contact_hash"}
+
 
 def problems(connection: Connection, metadata: MetaData) -> list[str]:
     found: list[str] = []
@@ -27,7 +33,7 @@ def problems(connection: Connection, metadata: MetaData) -> list[str]:
     society_tables = {
         name
         for name, table in registered.items()
-        if table.info.get("data_class") is DataClass.SOCIETY
+        if table.info.get("data_class") in (DataClass.SOCIETY, DataClass.BRIDGE)
     }
     found += [f"{name}: registered but missing" for name in registered.keys() - _names(tables)]
     for table in tables:
@@ -68,7 +74,9 @@ def problems(connection: Connection, metadata: MetaData) -> list[str]:
             found.append(f"{name}: a platform table must not have society_id")
         if kind is DataClass.USER:
             found += _user_problems(name, columns, policies)
-        if kind is not DataClass.SOCIETY:
+        if kind is DataClass.BRIDGE:
+            found += _bridge_problems(name, policies)
+        if kind not in (DataClass.SOCIETY, DataClass.BRIDGE):
             found += [
                 f"{name}: policy {policy['polname']} applies to every role"
                 for policy in policies
@@ -77,12 +85,29 @@ def problems(connection: Connection, metadata: MetaData) -> list[str]:
             continue
         if columns.get("society_id") is not True:
             found.append(f"{name}: society_id is missing or can be null")
-        if [
+        if kind is DataClass.SOCIETY and [
             (p["command"], p["permissive"], p["using_rule"], p["check_rule"]) for p in policies
         ] != [("*", True, ISOLATED, ISOLATED)]:
             found.append(f"{name}: does not have exactly the standard isolation policy")
-        found += _key_problems(connection, table["oid"], name, columns, society_tables)
+        found += _key_problems(connection, table["oid"], name, columns, society_tables, kind)
     return found + _role_problems(connection)
+
+
+def _bridge_problems(name: str, policies: list[dict[str, Any]]) -> list[str]:
+    """The application only: the current society, and for reading the person whom a row names."""
+    found: list[str] = []
+    isolated = 0
+    for policy in policies:
+        rules = (policy["using_rule"], policy["check_rule"])
+        if policy["command"] == "*" and rules == (ISOLATED, ISOLATED):
+            isolated += 1
+        elif policy["command"] != "r" or policy["using_rule"] not in NAMED_PERSON:
+            found.append(f"{name}: policy {policy['polname']} shows more than the named person")
+        if policy["roles"] != ["app"]:
+            found.append(f"{name}: policy {policy['polname']} is not only for the application")
+    if isolated != 1:
+        found.append(f"{name}: does not have the isolation policy")
+    return found
 
 
 def _user_problems(
@@ -103,7 +128,12 @@ def _user_problems(
 
 
 def _key_problems(
-    connection: Connection, oid: int, name: str, columns: dict[str, bool], society_tables: set[str]
+    connection: Connection,
+    oid: int,
+    name: str,
+    columns: dict[str, bool],
+    society_tables: set[str],
+    kind: DataClass,
 ) -> list[str]:
     found: list[str] = []
     indexes = _rows(
@@ -123,7 +153,8 @@ def _key_problems(
         found.append(f"{name}: no unique key on (society_id, id)")
     for index in indexes:
         only_id = index["indisprimary"] and index["columns"] == ["id"]
-        if not only_id and index["columns"][:1] != ["society_id"]:
+        by_person = kind is DataClass.BRIDGE and index["columns"][0] in PERSON_COLUMNS
+        if not only_id and not by_person and index["columns"][:1] != ["society_id"]:
             found.append(f"{name}: index {index['name']} does not start with society_id")
     for key in _rows(
         connection,

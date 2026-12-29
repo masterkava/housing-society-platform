@@ -35,7 +35,7 @@ Class: P platform, A platform data about one society, U user, S society, B bridg
 | `identity.otp_challenge` | U | Code hash, purpose, contact (encrypted), attempts, expiry |
 | `identity.attempt` | U | Rate limits: kind, hashes of the subject and the address, time, succeeded |
 | `platform.staff_member` | P | Subject at the company identity provider, name, role, ended at |
-| `platform.society_registry` | A | Society id, name, organisation type, state, status, activated at. Later cell and billing customer |
+| `platform.society_registry` | A | Society id, name, organisation type, state, status, activated at, name and contact (encrypted) of the first administrator. Later cell and billing customer |
 | `platform.jurisdiction_profile` | P | State, organisation type, version, effective from, rules |
 | `platform.customer` | P | The party that buys. One customer may pay for many societies, for example a managing agent |
 | `platform.plan`, `plan_version`, `plan_entitlement` | P | Feature keys and limits per version. A version never changes after use |
@@ -43,10 +43,10 @@ Class: P platform, A platform data about one society, U user, S society, B bridg
 | `platform.entitlement_override` | A | Society, feature key, value, reason, period |
 | `platform.support_access_grant` | A | Staff member, society, reason, approver, access level, expiry |
 | `platform.gateway_route` | A | Public key in webhook URL to society and gateway account |
-| `access.society_membership` | B | Unique (society, user account). Status |
-| `access.role`, `role_permission` | S | System roles are templates copied from the platform catalogue |
-| `access.role_grant_rule` | S | Which role may appoint which other role, and whether a second approval is needed |
-| `access.role_assignment` | S | Membership, role, scope type, scope id, valid period, source |
+| `access.society_membership` | B | Unique (society, user account). Name in this society, started, ended at and why |
+| `access.invitation` | B | Contact (encrypted, with a keyed hash), name, whether it is for the first administrator, status, expiry. One open invitation per contact and society |
+| `access.role_assignment` | S | Membership, role, status, reason, who proposed and who decided, valid until. A check constraint refuses a decision by the proposer. Scopes come with units |
+| `access.role`, `role_permission`, `role_grant_rule` | S | Custom roles of a society, later. Standard roles and their grant rules are in code (ADR-032) |
 | `access.unit_delegation` | S | Unit, grantor party, grantee party, permission, occupancy, valid period. Also holds what a primary occupant allows each family member |
 
 ### Administration

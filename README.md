@@ -2,8 +2,9 @@
 
 Software for running Indian housing societies: accounts, billing, residents, gate and community.
 
-**Status: phase F1, sign-in, societies and roles.** Sign-in works through the API. There is no screen yet. The order of
-work is in [docs/architecture/IMPLEMENTATION_ROADMAP.md](docs/architecture/IMPLEMENTATION_ROADMAP.md).
+**Status: phase F1, sign-in, societies and roles.** Sign-in, invitations and roles work
+through the API. There is no screen yet. The order of work is in
+[docs/architecture/IMPLEMENTATION_ROADMAP.md](docs/architecture/IMPLEMENTATION_ROADMAP.md).
 
 | Folder | Holds |
 |---|---|
@@ -29,6 +30,6 @@ make stop            # stop and delete the local data
 ```
 
 With the stack running, http://127.0.0.1:8000/docs lets you try the API. Nothing is really sent:
-messages with sign-in codes appear at http://127.0.0.1:8000/local/messages. Two invented people,
-`asha@example.com` and `bimal@example.com`, belong to two invented societies. They live in
-`backend/devtools`, which is not part of the image.
+messages with sign-in codes appear at http://127.0.0.1:8000/local/messages. Three invented people
+with different roles in two invented societies are listed in `backend/devtools/local_seed.py`, which
+is not part of the image.

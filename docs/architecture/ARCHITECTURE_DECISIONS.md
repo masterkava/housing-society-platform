@@ -248,6 +248,14 @@ All records have status **Proposed** until the product owner approves the bluepr
 - **Rationale**: a readable code is never stored or queued. A failure is visible at once, instead of a code that arrives after it has expired.
 - **Trade-offs**: a slow provider holds a request thread, so each adapter must have a timeout of a few seconds. A crash between commit and call loses the message, and the person asks again. An alert that fails is logged and not repeated.
 
+## ADR-032 Standard roles are code, not rows
+
+- **Context**: every module brings permissions. The first design copied standard roles into rows of each society.
+- **Options**: rows copied for each society; shared rows of the platform; constants in code.
+- **Decision**: permissions, standard roles and grant rules are constants in `access/domain/catalogue.py`. A society's rows hold only who has which role. Custom roles, when they come, are rows that combine the same permissions.
+- **Rationale**: a new permission works in every society with the release that brings it, without a data migration for each. A change to a role is reviewed like any code, and one test shows the whole matrix.
+- **Trade-offs**: a society cannot change a standard role. It will copy it into a custom role. Nothing is cached, so each request reads the person's roles, which is one indexed query.
+
 ## Open decisions
 
 Product-owner decisions are listed in [RISKS_AND_ASSUMPTIONS.md](RISKS_AND_ASSUMPTIONS.md). Technical choices that can wait:

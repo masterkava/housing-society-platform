@@ -21,6 +21,7 @@ from app.core.crypto import FieldCipher, KeyedHash
 from app.core.database import Base, Database, enter_user
 from app.core.http import ApiServices
 from app.entrypoints.api import create_app
+from app.modules.access.api.society_routes import AccessHttp
 from app.modules.audit.infrastructure.tables import AccountAuditRecord
 from app.modules.identity.api.auth_routes import COOKIE
 from app.modules.identity.api.dependencies import IdentityHttp
@@ -108,12 +109,16 @@ class World:
 
 @pytest.fixture
 def world(
-    app_db: Database, clock: FakeClock, mailbox: LocalMailbox, identity: IdentityHttp
+    app_db: Database,
+    clock: FakeClock,
+    mailbox: LocalMailbox,
+    identity: IdentityHttp,
+    access_http: AccessHttp,
 ) -> World:
     services = ApiServices(
         app_db, SessionAuthenticator(identity.services.tokens, clock), FakeAccess(), clock
     )
-    client = TestClient(create_app(services, identity), base_url="https://testserver")
+    client = TestClient(create_app(services, identity, access_http), base_url="https://testserver")
     return World(client, clock, mailbox, identity)
 
 

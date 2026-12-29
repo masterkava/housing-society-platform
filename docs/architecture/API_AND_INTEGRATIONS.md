@@ -42,7 +42,7 @@ Responses follow RFC 9457 problem details with a stable `code`, a `request_id` a
 
 ## 3. Versioning
 
-- The major version is in the path. Adding optional fields or endpoints is not a breaking change, and clients must ignore fields they do not know.
+- The major version is in the path. Adding optional fields or endpoints is not a breaking change, and clients must ignore fields they do not know. Response schemas are therefore open, while request schemas are closed.
 - A breaking change creates a new version of the affected endpoints. The old one is supported for at least six months, because phones update slowly.
 - CI compares the committed specification with the previous one and fails on a breaking change without a version change.
 - Old app versions are measured before anything is removed.

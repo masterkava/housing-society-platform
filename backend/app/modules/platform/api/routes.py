@@ -3,13 +3,16 @@ from datetime import datetime
 from typing import Annotated
 
 from fastapi import Header, Query
-from pydantic import StringConstraints
+from pydantic import Field, StringConstraints
 
+from app.core.errors import FieldError, Invalid
 from app.core.http import ApiModel
+from app.modules.identity.public import Contact, ContactKind, NotAContact
 from app.modules.platform.api.dependencies import PlatformDep, as_staff, platform_router
 from app.modules.platform.application.societies import (
     NewSociety,
     change_status,
+    invite_administrator,
     list_societies,
     read_society,
     register_society,
@@ -33,6 +36,22 @@ Text200 = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, 
 class StaffView(ApiModel):
     display_name: str
     permissions: list[str]
+
+
+class AdministratorInput(ApiModel):
+    display_name: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=2, max_length=100)
+    ] = Field(repr=False)
+    contact_kind: ContactKind
+    contact: str = Field(max_length=254, repr=False)
+
+    def parsed(self) -> Contact:
+        try:
+            return Contact.parse(self.contact_kind, self.contact)
+        except NotAContact as error:
+            raise Invalid(
+                fields=[FieldError("body.contact", f"{self.contact_kind}_invalid", str(error))]
+            ) from error
 
 
 class NewSocietyInput(ApiModel):
@@ -99,6 +118,23 @@ def get_society(
     uow: Annotated[StaffUnitOfWork, as_staff(READ_SOCIETIES)], society_id: uuid.UUID
 ) -> SocietyView:
     return SocietyView.model_validate(read_society(uow, society_id))
+
+
+@router.post(
+    "/societies/{society_id}/invite-administrator",
+    operation_id="inviteAdministrator",
+    summary="Invite the first administrator, or correct an earlier invitation",
+)
+def post_invite_administrator(
+    uow: Annotated[StaffUnitOfWork, as_staff(CREATE_SOCIETY)],
+    services: PlatformDep,
+    society_id: uuid.UUID,
+    body: AdministratorInput,
+) -> SocietyView:
+    contact = services.vault.protect(body.parsed())
+    return SocietyView.model_validate(
+        invite_administrator(uow, services.clock, society_id, body.display_name, contact)
+    )
 
 
 @router.post(

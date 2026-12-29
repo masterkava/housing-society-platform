@@ -7,6 +7,8 @@ class Actor:
     """Who caused an action. No user id means the system itself, for example a scheduled job."""
 
     user_id: uuid.UUID | None
+    # Known only while the person's own request runs, not later in a job.
+    session_id: uuid.UUID | None = None
 
     @property
     def is_system(self) -> bool:
