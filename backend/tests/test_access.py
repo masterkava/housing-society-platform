@@ -35,10 +35,16 @@ MATRIX = {
     "access.invitation.create": "society_admin",
     "access.invitation.cancel": "society_admin",
     "access.assignment.read": "society_admin chairman secretary treasurer facility_manager",
-    "access.assignment.create": "society_admin secretary facility_manager",
+    "access.assignment.create": "society_admin facility_manager",
     "access.assignment.approve": "chairman secretary treasurer",
     "access.assignment.cancel": "society_admin",
     "audit.record.read": "society_admin chairman secretary",
+    "committee.holding.approve": "chairman secretary treasurer",
+    "committee.holding.cancel": "society_admin",
+    "committee.holding.confirm": "chairman",
+    "committee.holding.create": "society_admin secretary",
+    "committee.holding.read": f"society_admin {COMMITTEE}",
+    "committee.term.manage": "society_admin secretary",
     "people.contact.read": "society_admin secretary",
     "people.document.record": "secretary",
     "people.name.read": f"society_admin {COMMITTEE} accountant facility_manager",
@@ -143,7 +149,7 @@ def test_one_person_has_different_roles_in_two_societies(town: Town) -> None:
 def test_a_removed_role_and_a_removed_member_are_refused_on_the_next_request(town: Town) -> None:
     society = town.society()
     asha = town.person(ASHA, society, "society_admin")
-    bimal = town.person(BIMAL, society, "chairman")
+    bimal = town.person(BIMAL, society, "society_admin")
     ok(bimal.inside(society, "GET", "/audit-records"))
     listed = asha.inside(society, "GET", "/role-assignments").json()["items"]
     (his,) = [row for row in listed if row["membership_id"] == str(bimal.membership)]
@@ -203,35 +209,31 @@ def test_a_rejected_proposal_gives_nothing_and_may_be_made_again(town: Town) -> 
 def test_nobody_decides_about_themselves(town: Town) -> None:
     society = town.society()
     asha = town.person(ASHA, society, "society_admin", "secretary")
-    bimal = town.person(BIMAL, society, "society_admin", "secretary")
+    bimal = town.person(BIMAL, society, "chairman")
     refused(asha.propose(society, asha, "security_guard"), 403, "access.own_role")
-    about_bimal = ok(asha.propose(society, bimal, "facility_manager"))
+    about_bimal = ok(asha.propose(society, bimal, "society_admin"))
     refused(asha.decide(society, about_bimal, "approve"), 403, "access.second_person_needed")
     refused(bimal.decide(society, about_bimal, "approve"), 403, "access.own_role")
     end = f"/memberships/{asha.membership}/end"
     refused(asha.inside(society, "POST", end, WHY), 403, "access.own_role")
 
 
-def test_a_role_from_the_property_register_cannot_be_given(town: Town) -> None:
+def test_a_role_from_a_register_cannot_be_given(town: Town) -> None:
     society = town.society()
     asha = town.person(ASHA, society, "society_admin")
     bimal = town.person(BIMAL, society, "facility_manager")
     chitra = town.person(CHITRA, society)
-    refused(asha.propose(society, chitra, "owner"), 403, "access.appointment_not_allowed")
+    for role in ("owner", "chairman"):
+        refused(asha.propose(society, chitra, role), 403, "access.appointment_not_allowed")
     refused(bimal.propose(society, chitra, "accountant"), 403, "access.appointment_not_allowed")
     assert ok(bimal.propose(society, chitra, "security_guard")).json()["status"] == "active"
 
 
-def test_an_office_has_one_holder_and_a_society_always_an_administrator(town: Town) -> None:
+def test_a_society_always_has_an_administrator(town: Town) -> None:
     society = town.society()
     asha = town.person(ASHA, society, "society_admin")
     bimal = town.person(BIMAL, society, "chairman")
     chitra = town.person(CHITRA, society, "treasurer")
-    devan = town.person(DEVAN, society)
-    ok(bimal.decide(society, ok(asha.propose(society, devan, "secretary")), "approve"))
-    second = ok(asha.propose(society, chitra, "secretary"))
-    refused(bimal.decide(society, second, "approve"), 409, "access.seat_taken")
-
     # A second administrator with an end date does not allow the first one to be removed.
     until = (town.clock.now() + timedelta(days=30)).isoformat()
     temporary = ok(asha.propose(society, chitra, "society_admin", valid_until=until))
@@ -323,7 +325,7 @@ def test_an_invitation_can_be_declined_cancelled_or_run_out(town: Town) -> None:
 def test_a_returning_member_starts_without_the_old_roles(town: Town) -> None:
     society = town.society()
     asha = town.person(ASHA, society, "society_admin")
-    bimal = town.person(BIMAL, society, "chairman")
+    bimal = town.person(BIMAL, society, "facility_manager")
     ok(asha.inside(society, "POST", f"/memberships/{bimal.membership}/end", WHY))
     ok(asha.invite(society, BIMAL))
     ok(bimal.accept(bimal.offers()[0]["id"]))
@@ -343,7 +345,7 @@ def test_the_first_administrator_sets_the_society_up(town: Town) -> None:
     ok(asha.accept(asha.offers()[0]["id"]))
     assert asha.permissions(society) >= {"access.invitation.create", "access.assignment.create"}
 
-    # The first offices need no second person, because nobody could be one.
+    # How the first offices are filled is in test_committee.
     for phone in (BIMAL, CHITRA):
         ok(asha.invite(society, phone))
     bimal, chitra = town.person(BIMAL), town.person(CHITRA)
@@ -351,9 +353,7 @@ def test_the_first_administrator_sets_the_society_up(town: Town) -> None:
         ok(person.accept(person.offers()[0]["id"]))
     people = asha.inside(society, "GET", "/memberships").json()["items"]
     chitra.membership, bimal.membership = (uuid.UUID(person["id"]) for person in people[:2])
-    assert ok(asha.propose(society, bimal, "chairman")).json()["status"] == "active"
-    assert ok(asha.propose(society, chitra, "treasurer")).json()["status"] == "proposed"
-    # Only offices are exempt.
+    assert ok(asha.propose(society, bimal, "security_guard")).json()["status"] == "active"
     assert ok(asha.propose(society, chitra, "accountant")).json()["status"] == "proposed"
 
 

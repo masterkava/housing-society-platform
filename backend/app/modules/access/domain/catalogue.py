@@ -30,6 +30,13 @@ PERMISSIONS: Mapping[str, Permission] = {
     "access.assignment.approve": ALWAYS,
     "access.assignment.cancel": ALWAYS,
     "audit.record.read": ALWAYS,
+    "committee.directory.read": ALWAYS,
+    "committee.holding.approve": Permission(),
+    "committee.holding.cancel": ALWAYS,
+    "committee.holding.confirm": Permission(),
+    "committee.holding.create": Permission(),
+    "committee.holding.read": ALWAYS,
+    "committee.term.manage": Permission(),
     "people.contact.read": ALWAYS,
     "people.document.record": Permission(),
     "people.name.read": ALWAYS,
@@ -62,7 +69,12 @@ PERMISSIONS: Mapping[str, Permission] = {
 
 # What every member of a society may do, whatever their role.
 MEMBER_PERMISSIONS = frozenset(
-    {"access.capability.read", "people.own.update", "property.home.read"}
+    {
+        "access.capability.read",
+        "committee.directory.read",
+        "people.own.update",
+        "property.home.read",
+    }
 )
 
 
@@ -88,6 +100,7 @@ _READ_ACCESS = frozenset(
 _READ_SOCIETY = frozenset({"society.profile.read", "society.structure.read", "people.name.read"})
 # What the whole committee and the administrator see.
 _READ_REGISTERS = _READ_SOCIETY | {
+    "committee.holding.read",
     "people.party.read",
     "property.member.read",
     "property.register.read",
@@ -107,6 +120,9 @@ ROLE_PERMISSIONS: Mapping[RoleKey, frozenset[str]] = {
     | _READ_REGISTERS
     | _KEEP_REGISTERS
     | {
+        "committee.holding.cancel",
+        "committee.holding.create",
+        "committee.term.manage",
         "people.representation.create",
         "property.register.import",
         "people.representation.read",
@@ -123,21 +139,31 @@ ROLE_PERMISSIONS: Mapping[RoleKey, frozenset[str]] = {
     },
     RoleKey.CHAIRMAN: _READ_ACCESS
     | _READ_REGISTERS
-    | {"access.assignment.approve", "audit.record.read", "people.representation.read"},
+    | {
+        "access.assignment.approve",
+        "audit.record.read",
+        "committee.holding.approve",
+        "committee.holding.confirm",
+        "people.representation.read",
+    },
     RoleKey.SECRETARY: _READ_ACCESS
     | _READ_REGISTERS
     | _KEEP_REGISTERS
     | {
-        "access.assignment.create",
         "access.assignment.approve",
         "audit.record.read",
+        "committee.holding.approve",
+        "committee.holding.create",
+        "committee.term.manage",
         "people.document.record",
         "people.representation.approve",
         "property.member.manage",
         "property.register.approve",
         "people.representation.read",
     },
-    RoleKey.TREASURER: _READ_ACCESS | _READ_REGISTERS | {"access.assignment.approve"},
+    RoleKey.TREASURER: _READ_ACCESS
+    | _READ_REGISTERS
+    | {"access.assignment.approve", "committee.holding.approve"},
     RoleKey.COMMITTEE_MEMBER: _READ_REGISTERS,
     RoleKey.ACCOUNTANT: _READ_SOCIETY | {"property.register.read"},
     RoleKey.FACILITY_MANAGER: _READ_SOCIETY
@@ -150,6 +176,7 @@ ROLE_PERMISSIONS: Mapping[RoleKey, frozenset[str]] = {
     RoleKey.FAMILY_MEMBER: _HOUSEHOLD,
 }
 
+# These come from the committee register, never from an appointment.
 OFFICES = frozenset(
     {RoleKey.CHAIRMAN, RoleKey.SECRETARY, RoleKey.TREASURER, RoleKey.COMMITTEE_MEMBER}
 )
@@ -157,8 +184,6 @@ OFFICES = frozenset(
 FOR_ONE_BUILDING = frozenset(
     {RoleKey.FACILITY_MANAGER, RoleKey.SOCIETY_STAFF, RoleKey.SECURITY_GUARD}
 )
-# Offices that one person holds at a time.
-SINGLE_SEAT = OFFICES - {RoleKey.COMMITTEE_MEMBER}
 
 
 @dataclass(frozen=True)
@@ -170,18 +195,11 @@ class GrantRule:
 
 
 _ADMIN = frozenset({RoleKey.SOCIETY_ADMIN})
-_OFFICE_PROPOSERS = frozenset({RoleKey.SOCIETY_ADMIN, RoleKey.SECRETARY})
-_CHAIRMAN = frozenset({RoleKey.CHAIRMAN})
 
 GRANT_RULES: Mapping[RoleKey, GrantRule] = {
     RoleKey.SECURITY_GUARD: GrantRule(_ADMIN | {RoleKey.FACILITY_MANAGER}),
     RoleKey.SOCIETY_STAFF: GrantRule(_ADMIN | {RoleKey.FACILITY_MANAGER}),
     RoleKey.FACILITY_MANAGER: GrantRule(_ADMIN, frozenset({RoleKey.SECRETARY})),
     RoleKey.ACCOUNTANT: GrantRule(_ADMIN, frozenset({RoleKey.TREASURER})),
-    RoleKey.SOCIETY_ADMIN: GrantRule(_ADMIN, _CHAIRMAN | {RoleKey.SECRETARY}),
-    # The other office holders agree to a new chairman, so that a vacant chair can be filled.
-    RoleKey.CHAIRMAN: GrantRule(_OFFICE_PROPOSERS, SINGLE_SEAT),
-    RoleKey.SECRETARY: GrantRule(_OFFICE_PROPOSERS, _CHAIRMAN),
-    RoleKey.TREASURER: GrantRule(_OFFICE_PROPOSERS, _CHAIRMAN),
-    RoleKey.COMMITTEE_MEMBER: GrantRule(_OFFICE_PROPOSERS, _CHAIRMAN),
+    RoleKey.SOCIETY_ADMIN: GrantRule(_ADMIN, frozenset({RoleKey.CHAIRMAN, RoleKey.SECRETARY})),
 }

@@ -281,6 +281,13 @@ All records have status **Proposed** until the product owner approves the bluepr
 - **Decision**: one transaction of at most 2,000 rows, one row for each person in each flat. A dry run does all the work and rolls back. Every problem names its row. Only flats without records can be filled, so running a file twice cannot change anything. The society then confirms owners, residents, members and parking separately, and the count at that moment is kept.
 - **Trade-offs**: one bad row stops the file, which is why the dry run comes first. A larger society brings one building at a time.
 
+## ADR-036 Offices come only from the committee register
+
+- **Context**: in F1 an office was an appointment to a role. A society also keeps its committee as a register with terms, elections and people who may not use the app.
+- **Options**: keep both and copy from one to the other; one register from which access follows.
+- **Decision**: `committee` records terms and office holders with their own proposal and approval, and implements `access.RoleSource`. `access` no longer appoints to offices and ignores such rows. A successor's first day ends the predecessor's time. The planned end of a term takes no rights away, because committees stay until the next one starts.
+- **Trade-offs**: an office holder needs an entry in the people register first. An administrator appointed by an authority is recorded by the platform, which is not built yet.
+
 ## Open decisions
 
 Product-owner decisions are listed in [RISKS_AND_ASSUMPTIONS.md](RISKS_AND_ASSUMPTIONS.md). Technical choices that can wait:

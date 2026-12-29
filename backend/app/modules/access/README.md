@@ -13,14 +13,15 @@ Who belongs to a society, and what each person may do there.
 - Nothing is allowed unless a role allows it now. Nothing is cached, so a change counts on the next
   request.
 - Nobody changes their own roles, and nobody approves their own proposal.
-- A society always has an administrator without an end date. Three offices have one holder each.
+- A society always has an administrator without an end date.
+- Offices, owners, tenants and families are never appointed here. Their registers say who they are.
 - All changes of roles in a society happen one after another, under one lock.
 
 ## How a decision is made
 
 `AccessControl` collects `HeldRole`s from its `RoleSource`s. One reads
 appointments. `property.RegisterRoles` reads who owns or lives in a flat, what they were allowed,
-and whom they represent. Office holders follow with `committee`. A role can be limited to one flat or to some of its permissions. The use case says
+and whom they represent. `committee.OfficeRoles` reads who holds an office. A role can be limited to one flat or to some of its permissions. The use case says
 what it is about: `uow.authorise("module.resource.action", Scope("unit", unit_id))`.
 
 ## Not here yet

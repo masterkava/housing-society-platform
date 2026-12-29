@@ -5,21 +5,26 @@ This package is not copied into the container image, so it cannot reach staging 
 """
 
 import uuid
+from datetime import date, datetime
 
 from pydantic import SecretStr
 from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import Range
 
 from app.core.access import DenyAll
 from app.core.clock import SystemClock
 from app.core.config import ApiSettings
 from app.core.context import SYSTEM, SocietyContext
-from app.core.database import Database
+from app.core.database import Database, SocietyUnitOfWork
 from app.entrypoints.api import build_identity
+from app.modules.access.domain.catalogue import OFFICES
 from app.modules.access.infrastructure.tables import RoleAssignment, SocietyMembership
 from app.modules.access.public import RoleKey
+from app.modules.committee.infrastructure.tables import OfficeHolding, Term
 from app.modules.identity.application.sign_in import set_contact
 from app.modules.identity.domain.contact import Contact, ContactKind
 from app.modules.identity.infrastructure.tables import UserAccount
+from app.modules.people.infrastructure.tables import Party
 from app.modules.platform.application.staff import add_staff
 from app.modules.platform.application.staff_access import find_staff
 from app.modules.platform.infrastructure.tables import SocietyRegistration
@@ -110,6 +115,9 @@ def seed(settings: ApiSettings, platform_database_url: str) -> None:
                 )
                 uow.session.add(membership)
                 uow.session.flush()
+                if role in OFFICES:
+                    _put_in_office(uow, membership, role, now)
+                    continue
                 uow.session.add(
                     RoleAssignment(
                         id=uuid.uuid7(),
@@ -123,6 +131,42 @@ def seed(settings: ApiSettings, platform_database_url: str) -> None:
                 )
     for database in (platform, society_side, identity_side):
         database.close()
+
+
+def _put_in_office(
+    uow: SocietyUnitOfWork, membership: SocietyMembership, role: RoleKey, now: datetime
+) -> None:
+    edited = {"society_id": uow.society_id, "version": 1, "created_at": now, "updated_at": now}
+    starts = date(2026, 4, 1)
+    term_id = uow.session.scalar(select(Term.id).where(Term.society_id == uow.society_id))
+    if term_id is None:
+        term_id = uuid.uuid7()
+        uow.session.add(Term(id=term_id, starts_on=starts, basis="election", **edited))
+        uow.session.flush()
+    party = Party(
+        id=uuid.uuid7(),
+        kind="person",
+        display_name=membership.display_name,
+        sort_key=membership.display_name.lower(),
+        membership_id=membership.id,
+        **edited,
+    )
+    uow.session.add(party)
+    uow.session.flush()
+    uow.session.add(
+        OfficeHolding(
+            id=uuid.uuid7(),
+            society_id=uow.society_id,
+            term_id=term_id,
+            party_id=party.id,
+            office=role,
+            kind="elected",
+            status="approved",
+            reason="local seed",
+            period=Range(starts, None),
+            created_at=now,
+        )
+    )
 
 
 class _NoBreaches:

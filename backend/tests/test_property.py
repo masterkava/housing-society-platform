@@ -520,7 +520,7 @@ def test_a_list_is_tried_and_then_saved_once(office: Office) -> None:
     tried = ok(bring_in(office, *rows, dry_run=True)).json()
     assert not tried["saved"]
     assert office.get("/register")["items"] == []
-    assert office.get("/parties")["items"] == []
+    assert names(office.get("/parties")["items"]) == ["Somebody"]  # the secretary
     saved = ok(bring_in(office, *rows, key="key-00000002")).json()
     assert saved == {**tried, "saved": True}
     assert saved == {

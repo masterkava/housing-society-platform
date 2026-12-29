@@ -16,6 +16,7 @@ from app.modules.access.api.dependencies import AccessHttp
 from app.modules.access.api.me_routes import router as my_societies_router
 from app.modules.access.api.society_routes import router as access_router
 from app.modules.audit.api.routes import router as audit_router
+from app.modules.committee.api.routes import router as committee_router
 from app.modules.identity.api.auth_routes import router as auth_router
 from app.modules.identity.api.dependencies import IdentityHttp
 from app.modules.identity.api.me_routes import router as me_router
@@ -70,6 +71,7 @@ def create_app(
     app.include_router(society_router)
     app.include_router(people_router)
     app.include_router(property_router)
+    app.include_router(committee_router)
     app.include_router(audit_router)
     app.include_router(system_router)
 

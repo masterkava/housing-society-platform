@@ -12,6 +12,7 @@ from app.modules.people.application.parties import (
     my_party_ids,
     party_ids_of,
     require_parties,
+    who_sign_in,
 )
 from app.modules.people.application.representations import represented_by
 from app.modules.people.domain.people import PartyKind, Power
@@ -31,4 +32,5 @@ __all__ = [
     "party_ids_of",
     "represented_by",
     "require_parties",
+    "who_sign_in",
 ]

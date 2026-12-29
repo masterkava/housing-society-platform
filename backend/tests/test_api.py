@@ -26,6 +26,7 @@ from app.modules.access.domain.catalogue import PERMISSIONS
 from app.modules.access.infrastructure.tables import RoleAssignment, SocietyMembership
 from app.modules.audit.infrastructure.tables import AuditRecord
 from app.modules.audit.public import Change, record_audit
+from app.modules.committee.infrastructure.tables import OfficeHolding
 from app.modules.identity.api.dependencies import IdentityHttp
 from app.modules.identity.infrastructure.tables import UserAccount, UserSession
 from app.modules.people.infrastructure.tables import ContactPoint, Party, Representation
@@ -219,6 +220,10 @@ def my_contact(client: TestClient, society: uuid.UUID, database: Database) -> An
         member = uow.session.scalar(
             select(SocietyMembership.id).where(SocietyMembership.user_account_id == STRANGER)
         )
+        # Instead of the entry that the stranger's office needed.
+        uow.session.execute(
+            update(Party).where(Party.membership_id == member).values(membership_id=None)
+        )
         party = select(ContactPoint.party_id).where(ContactPoint.id == uuid.UUID(contact))
         uow.session.execute(
             update(Party).where(Party.id == party.scalar_subquery()).values(membership_id=member)
@@ -285,7 +290,41 @@ def about(action: str, person: Any) -> dict[str, Any]:
     return json.loads(text)  # type: ignore[no-any-return]
 
 
+def a_term(client: TestClient, society: uuid.UUID, _: Database) -> Any:
+    starts = date(2000, 1, 1) + timedelta(days=uuid.uuid4().int % 9000)
+    body = {"starts_on": str(starts), "basis": "election"}
+    return client.post(f"{base(society)}/committee-terms", json=body).json()["id"]
+
+
+def an_office(client: TestClient, society: uuid.UUID, database: Database) -> Any:
+    """Proposed by somebody else, so that the caller may decide."""
+    row_id = uuid.uuid7()
+    party = uuid.UUID(a_party(client, society, database))
+    term = uuid.UUID(a_term(client, society, database))
+    with database.society_transaction(context_for(society), FakeAccess()) as uow:
+        uow.session.add(
+            OfficeHolding(
+                id=row_id,
+                society_id=society,
+                term_id=term,
+                party_id=party,
+                office="committee_member",
+                kind="elected",
+                status="proposed",
+                reason="test",
+                period=Range(date(2027, 1, 1), None),
+                created_at=FakeClock().now(),
+                created_by=uuid.uuid7(),
+            )
+        )
+    return row_id
+
+
 OBJECT_FACTORIES: dict[str, Factory] = {
+    "updateCommitteeTerm": a_term,
+    "approveOfficeHolder": an_office,
+    "rejectOfficeHolder": an_office,
+    "endOfficeHolding": an_office,
     "getUnitRegister": a_unit,
     "transferOwnership": a_unit,
     "correctOwnership": in_register("transferOwnership", "ownership", "ownership"),
@@ -357,6 +396,18 @@ OWNERSHIP = {
 }
 ENDS = {"on": "2027-02-01", **REASON}
 BODIES: dict[str, dict[str, Any]] = {
+    "createCommitteeTerm": {"starts_on": "2027-01-01", "basis": "election"},
+    "updateCommitteeTerm": {"version": 1, "starts_on": "1999-01-01", "basis": "election"},
+    "proposeOfficeHolder": {
+        "term_id": str(uuid.uuid7()),
+        "party_id": str(uuid.uuid7()),
+        "office": "treasurer",
+        "since": "2027-01-01",
+        **REASON,
+    },
+    "approveOfficeHolder": REASON,
+    "rejectOfficeHolder": REASON,
+    "endOfficeHolding": REASON,
     "transferOwnership": OWNERSHIP,
     "correctOwnership": {**OWNERSHIP, **REASON},
     "startOccupancy": {"kind": "let", "primary_party_id": SOMEBODY, "since": "2026-01-01"},
