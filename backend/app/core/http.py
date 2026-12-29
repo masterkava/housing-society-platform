@@ -1,0 +1,402 @@
+"""Shared HTTP behaviour: request ids, the problem format, and the verified society of a request."""
+
+import re
+import time
+import uuid
+from collections.abc import Callable, Iterator
+from dataclasses import dataclass
+from typing import Annotated, Any
+
+from fastapi import APIRouter, Depends, FastAPI, Header, Path, Request, Response
+from fastapi.dependencies.models import Dependant
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from fastapi.routing import APIRoute
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from pydantic import BaseModel, ConfigDict
+from sqlalchemy.exc import OperationalError
+from sqlalchemy.exc import TimeoutError as PoolTimeout
+from starlette.exceptions import HTTPException
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
+
+from app.core.access import AccessPolicy, Authenticator
+from app.core.clock import Clock
+from app.core.context import Actor, SocietyContext
+from app.core.database import Database, SocietyUnitOfWork, enter_society, enter_user
+from app.core.errors import (
+    Conflict,
+    DomainError,
+    FieldError,
+    Invalid,
+    NotFound,
+    PermissionDenied,
+    Unauthenticated,
+)
+from app.core.idempotency import IdempotencyKeyReused, fingerprint, run_once
+from app.core.logging import add_to_log_context, get_logger, start_log_context
+from app.shared.identifiers import new_id
+
+log = get_logger(__name__)
+
+REQUEST_ID_HEADER = "X-Request-ID"
+_ACCEPTABLE_REQUEST_ID = re.compile(r"^[A-Za-z0-9-]{8,64}$")
+
+
+@dataclass(frozen=True)
+class ApiServices:
+    database: Database
+    authenticator: Authenticator
+    access: AccessPolicy
+    clock: Clock
+
+
+class ApiModel(BaseModel):
+    """Base for request and response bodies. Unknown fields are refused."""
+
+    model_config = ConfigDict(extra="forbid", from_attributes=True)
+
+
+# Problem details (RFC 9457)
+
+
+class ProblemField(ApiModel):
+    field: str
+    code: str
+    message: str
+
+
+class Problem(ApiModel):
+    type: str
+    title: str
+    status: int
+    code: str
+    request_id: str
+    detail: str | None = None
+    errors: list[ProblemField] = []
+
+
+_STATUS: tuple[tuple[type[DomainError], int], ...] = (
+    (Unauthenticated, 401),
+    (PermissionDenied, 403),
+    (NotFound, 404),
+    (Conflict, 409),
+    (Invalid, 422),
+    (IdempotencyKeyReused, 422),
+)
+
+PROBLEM_RESPONSES: dict[int | str, dict[str, Any]] = {
+    status: {
+        "description": description,
+        "content": {
+            "application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}
+        },
+    }
+    for status, description in {
+        400: "Malformed request",
+        401: "Not signed in",
+        403: "Not allowed",
+        404: "Not found, or not visible to the caller",
+        422: "Not valid",
+        500: "Unexpected error",
+        503: "Temporarily unavailable",
+    }.items()
+}
+
+
+def problem_response(
+    request: Request,
+    *,
+    status: int,
+    code: str,
+    title: str,
+    detail: str | None = None,
+    fields: tuple[FieldError, ...] = (),
+) -> JSONResponse:
+    problem = Problem(
+        type=f"urn:hsp:problem:{code}",
+        title=title,
+        status=status,
+        code=code,
+        detail=detail,
+        request_id=request.state.request_id,
+        errors=[ProblemField(field=f.field, code=f.code, message=f.message) for f in fields],
+    )
+    headers = {"WWW-Authenticate": "Bearer"} if status == 401 else None
+    return JSONResponse(
+        problem.model_dump(exclude_none=True),
+        status_code=status,
+        media_type="application/problem+json",
+        headers=headers,
+    )
+
+
+def _domain_error(request: Request, error: Exception) -> Response:
+    assert isinstance(error, DomainError)
+    status = next((status for kind, status in _STATUS if isinstance(error, kind)), 422)
+    return problem_response(
+        request,
+        status=status,
+        code=error.code,
+        title=error.title,
+        detail=error.detail,
+        fields=error.fields,
+    )
+
+
+def _validation_error(request: Request, error: Exception) -> Response:
+    assert isinstance(error, RequestValidationError)
+    problems = error.errors()
+    malformed = any(item["type"] == "json_invalid" for item in problems)
+    # The submitted value is left out: it may be personal data or a secret.
+    fields = tuple(
+        FieldError(
+            field=".".join(str(part) for part in item["loc"]),
+            code=item["type"],
+            message=item["msg"],
+        )
+        for item in problems
+    )
+    return problem_response(
+        request,
+        status=400 if malformed else 422,
+        code="request.malformed" if malformed else Invalid.code,
+        title="The request could not be read" if malformed else Invalid.title,
+        fields=fields,
+    )
+
+
+def _http_error(request: Request, error: Exception) -> Response:
+    assert isinstance(error, HTTPException)
+    known = {404: (NotFound.code, NotFound.title), 405: ("request.method", "Method not allowed")}
+    code, title = known.get(error.status_code, ("request.refused", "The request was refused"))
+    return problem_response(request, status=error.status_code, code=code, title=title)
+
+
+def _unavailable(request: Request, error: Exception) -> Response:
+    log.error("database_unavailable", exc_info=error)
+    return problem_response(
+        request,
+        status=503,
+        code="service.unavailable",
+        title="The service is temporarily unavailable",
+    )
+
+
+def _unexpected(request: Request, error: Exception) -> JSONResponse:
+    log.error("unhandled_error", exc_info=error)
+    return problem_response(
+        request, status=500, code="service.error", title="Something went wrong on our side"
+    )
+
+
+# Middleware
+
+
+class RequestContextMiddleware:
+    """Outermost layer: request id, access log, and the last catch for unexpected errors."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self._app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self._app(scope, receive, send)
+            return
+        request = Request(scope)
+        offered = request.headers.get(REQUEST_ID_HEADER, "")
+        request_id = offered if _ACCEPTABLE_REQUEST_ID.match(offered) else str(new_id())
+        request.state.request_id = request_id
+        start_log_context(request_id=request_id)
+        started = time.perf_counter()
+        status = 500
+        response_started = False
+
+        async def send_with_headers(message: Message) -> None:
+            nonlocal status, response_started
+            if message["type"] == "http.response.start":
+                response_started = True
+                status = message["status"]
+                message["headers"] = [
+                    *message.get("headers", []),
+                    (REQUEST_ID_HEADER.lower().encode(), request_id.encode()),
+                    (b"cache-control", b"no-store"),
+                    (b"x-content-type-options", b"nosniff"),
+                ]
+            await send(message)
+
+        try:
+            await self._app(scope, receive, send_with_headers)
+        except Exception as error:
+            if response_started:
+                raise
+            await _unexpected(request, error)(scope, receive, send_with_headers)
+        finally:
+            route = scope.get("route")
+            log.info(
+                "request",
+                method=scope["method"],
+                # The template, not the address: addresses can contain tokens.
+                route=getattr(route, "path_format", None),
+                status=status,
+                duration_ms=round((time.perf_counter() - started) * 1000, 1),
+            )
+
+
+def _all_dependants(dependant: Dependant) -> Iterator[Dependant]:
+    yield dependant
+    for child in dependant.dependencies:
+        yield from _all_dependants(child)
+
+
+class StrictRoute(APIRoute):
+    """Refuses query parameters the operation does not declare, `society_id` among them."""
+
+    def get_route_handler(self) -> Callable[[Request], Any]:
+        handler = super().get_route_handler()
+        allowed = {
+            parameter.alias
+            for dependant in _all_dependants(self.dependant)
+            for parameter in dependant.query_params
+        }
+
+        async def strict_handler(request: Request) -> Response:
+            unknown = sorted(set(request.query_params) - allowed)
+            if unknown:
+                raise Invalid(
+                    fields=[
+                        FieldError(f"query.{name[:50]}", "extra_forbidden", "Unknown parameter")
+                        for name in unknown
+                    ]
+                )
+            response: Response = await handler(request)
+            return response
+
+        return strict_handler
+
+
+def install_http(app: FastAPI, services: ApiServices) -> None:
+    app.state.services = services
+    app.add_exception_handler(DomainError, _domain_error)
+    app.add_exception_handler(RequestValidationError, _validation_error)
+    app.add_exception_handler(HTTPException, _http_error)
+    app.add_exception_handler(OperationalError, _unavailable)
+    app.add_exception_handler(PoolTimeout, _unavailable)
+    app.add_middleware(RequestContextMiddleware)
+
+
+# The society of a request
+
+_bearer = HTTPBearer(auto_error=False, description="Access token of a signed-in user")
+
+
+def _services(request: Request) -> ApiServices:
+    services: ApiServices = request.app.state.services
+    return services
+
+
+class SocietyTransaction:
+    """Dependency that turns the society in the path into a verified transaction.
+
+    The path value is only a request. Membership is checked first, and an unknown society and a
+    society the user does not belong to give the same 404.
+
+    `permission` is what the use case must check. If it finishes without doing so, the
+    transaction is rolled back, so a forgotten check can never succeed.
+    """
+
+    def __init__(self, permission: str) -> None:
+        self.permission = permission
+
+    def __call__(
+        self,
+        # Declared as a path value, so a route without it in its path fails at start-up.
+        society_id: Annotated[uuid.UUID, Path()],
+        request: Request,
+        credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
+    ) -> Iterator[SocietyUnitOfWork]:
+        services = _services(request)
+        principal = (
+            services.authenticator.authenticate(credentials.credentials) if credentials else None
+        )
+        if principal is None:
+            raise Unauthenticated
+        add_to_log_context(user_id=principal.user_id)
+        with services.database.transaction() as session:
+            enter_user(session, principal.user_id)
+            if not services.access.has_active_membership(session, principal.user_id, society_id):
+                raise NotFound
+            add_to_log_context(society_id=society_id)
+            context = SocietyContext(
+                society_id=society_id,
+                actor=Actor(principal.user_id),
+                request_id=request.state.request_id,
+            )
+            uow = enter_society(session, context, services.access)
+            yield uow
+            uow.require_checked(self.permission)
+
+
+def society_router(tag: str) -> APIRouter:
+    """Router for operations inside one society. The prefix is complete here, not added when the
+    router is included, because `StrictRoute` must know which values belong to the path."""
+    return APIRouter(
+        prefix="/api/v1/societies/{society_id}",
+        tags=[tag],
+        route_class=StrictRoute,
+        responses=PROBLEM_RESPONSES,
+    )
+
+
+def in_society(permission: str) -> Any:
+    # "function" scope commits before the response is sent, so a failed commit is reported.
+    return Depends(SocietyTransaction(permission), scope="function")
+
+
+def declared_permission(dependant: Dependant) -> str | None:
+    """The permission an operation declares through `in_society`, or None."""
+    for child in _all_dependants(dependant):
+        if isinstance(child.call, SocietyTransaction):
+            return child.call.permission
+    return None
+
+
+def get_clock(request: Request) -> Clock:
+    return _services(request).clock
+
+
+ClockDep = Annotated[Clock, Depends(get_clock)]
+
+
+class IdempotentCommand:
+    """Dependency for commands that must not act twice."""
+
+    def __init__(
+        self,
+        request: Request,
+        idempotency_key: Annotated[
+            str, Header(min_length=8, max_length=100, pattern=r"^[A-Za-z0-9_-]+$")
+        ],
+    ) -> None:
+        self._key = idempotency_key
+        self._target = f"{request.method} {request.url.path}"
+        self._clock = _services(request).clock
+
+    def run[R: BaseModel](
+        self,
+        uow: SocietyUnitOfWork,
+        permission: str,
+        body: BaseModel | None,
+        response_model: type[R],
+        command: Callable[[], R],
+    ) -> R:
+        # Checked here as well, because a repeat does not reach the use case.
+        uow.authorise(permission)
+        return run_once(
+            uow,
+            key=self._key,
+            request_fingerprint=fingerprint(self._target, jsonable_encoder(body)),
+            response_model=response_model,
+            command=command,
+            clock=self._clock,
+        )

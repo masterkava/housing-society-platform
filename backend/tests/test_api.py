@@ -1,0 +1,350 @@
+"""HTTP behaviour: errors, request ids, access, isolation, idempotency and pagination."""
+
+import json
+import uuid
+from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
+from datetime import timedelta
+from typing import Annotated, Any
+
+import pytest
+from fastapi import FastAPI
+from fastapi.routing import iter_route_contexts
+from fastapi.testclient import TestClient
+from httpx2 import Response
+from sqlalchemy import func, select
+
+from app.core.access import DenyAll
+from app.core.database import Database
+from app.core.http import ApiServices, StrictRoute, declared_permission, in_society
+from app.core.tables import Job, OutboxDispatch
+from app.entrypoints.api import create_app
+from app.modules.audit.infrastructure.tables import AuditRecord
+from app.modules.audit.public import Change, record_audit
+from tests.conftest import FakeAccess, FakeClock, context_for
+
+USER = uuid.uuid7()
+STRANGER = uuid.uuid7()
+
+
+@pytest.fixture
+def services(app_db: Database, access: FakeAccess, clock: FakeClock) -> ApiServices:
+    return ApiServices(app_db, access, access, clock)
+
+
+@pytest.fixture
+def api(services: ApiServices) -> FastAPI:
+    return create_app(services)
+
+
+@pytest.fixture
+def client(
+    api: FastAPI, access: FakeAccess, society_a: uuid.UUID, society_b: uuid.UUID
+) -> TestClient:
+    """Signed in as a member of society A only."""
+    access.memberships |= {(USER, society_a), (STRANGER, society_b)}
+    # Not used as a context manager: that would close the shared pool at the end.
+    return TestClient(api, headers={"Authorization": f"Bearer {USER}"})
+
+
+def base(society_id: uuid.UUID) -> str:
+    return f"/api/v1/societies/{society_id}"
+
+
+def start_check(client: TestClient, society_id: uuid.UUID, key: str = "key-00000001") -> Response:
+    response: Response = client.post(
+        f"{base(society_id)}/system-checks", headers={"Idempotency-Key": key}
+    )
+    return response
+
+
+def assert_problem(response: Response, status: int, code: str) -> dict[str, Any]:
+    assert response.status_code == status, response.text
+    assert response.headers["content-type"] == "application/problem+json"
+    body: dict[str, Any] = response.json()
+    assert (body["status"], body["code"]) == (status, code)
+    assert body["request_id"] == response.headers["x-request-id"]
+    return body
+
+
+def count(database: Database, society_id: uuid.UUID, table: Any) -> int:
+    with database.society_transaction(context_for(society_id), FakeAccess()) as uow:
+        return uow.session.execute(select(func.count()).select_from(table)).scalar_one()
+
+
+# Rules that hold for every operation, taken from the application itself
+
+
+def operations(api: FastAPI) -> Iterator[tuple[str, str, dict[str, Any]]]:
+    for path, methods in api.openapi()["paths"].items():
+        for method, operation in methods.items():
+            yield method.upper(), path, operation
+
+
+# For each operation that takes the id of an object: how to create such an object.
+# A new operation without an entry fails test_every_operation_hides_objects_of_other_societies.
+OBJECT_FACTORIES = {
+    "getJob": lambda client, society: {"job_id": start_check(client, society).json()["id"]},
+}
+
+
+def test_every_operation_declares_a_permission(api: FastAPI) -> None:
+    routes = [
+        route for route in iter_route_contexts(api.routes) if (route.path or "").startswith("/api/")
+    ]
+    assert len(routes) == len(list(operations(api))) > 0
+    for route in routes:
+        assert isinstance(route.original_route, StrictRoute), route.path
+        permission = declared_permission(route.dependant)
+        assert permission is not None, f"{route.path} declares no permission"
+        assert len(permission.split(".")) == 3
+
+
+def test_every_operation_refuses_strangers_and_unknown_parameters(
+    api: FastAPI, client: TestClient, society_a: uuid.UUID, society_b: uuid.UUID
+) -> None:
+    for method, path, _ in operations(api):
+        ids = {"job_id": uuid.uuid7()}
+        own, other = (path.format(society_id=s, **ids) for s in (society_a, society_b))
+        headers = {"Idempotency-Key": "key-00000001"}
+
+        no_token = client.request(method, own, headers={**headers, "Authorization": ""})
+        assert_problem(no_token, 401, "auth.not_signed_in")
+        bad_token = client.request(method, own, headers={**headers, "Authorization": "Bearer x"})
+        assert_problem(bad_token, 401, "auth.not_signed_in")
+
+        not_mine = assert_problem(
+            client.request(method, other, headers=headers), 404, "resource.not_found"
+        )
+        missing = path.format(society_id=uuid.uuid7(), **ids)
+        unknown = assert_problem(
+            client.request(method, missing, headers=headers), 404, "resource.not_found"
+        )
+        # A society that exists must look exactly like one that does not.
+        assert {**not_mine, "request_id": ""} == {**unknown, "request_id": ""}
+
+        extra = client.request(method, own, params={"society_id": str(society_b)}, headers=headers)
+        body = assert_problem(extra, 422, "request.invalid")
+        assert body["errors"][0]["field"] == "query.society_id"
+
+
+def test_every_operation_hides_objects_of_other_societies(
+    api: FastAPI, client: TestClient, society_a: uuid.UUID, society_b: uuid.UUID
+) -> None:
+    stranger = TestClient(api, headers={"Authorization": f"Bearer {STRANGER}"})
+    for method, path, operation in operations(api):
+        own_ids = [p["name"] for p in operation["parameters"] if p["in"] == "path"]
+        if own_ids == ["society_id"]:
+            continue
+        ids = OBJECT_FACTORIES[operation["operationId"]](stranger, society_b)
+        assert set(ids) == set(own_ids) - {"society_id"}
+        visible = stranger.request(method, path.format(society_id=society_b, **ids))
+        assert visible.is_success
+        hidden = client.request(method, path.format(society_id=society_a, **ids))
+        assert_problem(hidden, 404, "resource.not_found")
+
+
+def test_every_operation_checks_its_permission(
+    api: FastAPI, client: TestClient, access: FakeAccess, society_a: uuid.UUID
+) -> None:
+    access.denied = {
+        declared_permission(route.dependant) or ""
+        for route in iter_route_contexts(api.routes)
+        if (route.path or "").startswith("/api/")
+    }
+    for method, path, _ in operations(api):
+        response = client.request(
+            method,
+            path.format(society_id=society_a, job_id=uuid.uuid7()),
+            headers={"Idempotency-Key": "key-00000001"},
+        )
+        assert_problem(response, 403, "access.denied")
+
+
+def test_the_shipped_default_refuses_everybody(
+    services: ApiServices, client: TestClient, society_a: uuid.UUID
+) -> None:
+    deny = DenyAll()
+    locked = TestClient(create_app(replace(services, authenticator=deny, access=deny)))
+    response = locked.get(
+        f"{base(society_a)}/audit-records", headers={"Authorization": f"Bearer {USER}"}
+    )
+    assert_problem(response, 401, "auth.not_signed_in")
+
+
+def test_a_forgotten_permission_check_rolls_the_change_back(
+    api: FastAPI, client: TestClient, app_db: Database, clock: FakeClock, society_a: uuid.UUID
+) -> None:
+    @api.post("/api/v1/societies/{society_id}/careless")
+    def careless(uow: Annotated[Any, in_society("test.thing.create")]) -> dict[str, str]:
+        record_audit(uow, clock, action="a", object_type="o", object_id=uuid.uuid7())
+        uow.session.flush()
+        return {"result": "looks fine"}
+
+    response = TestClient(api, raise_server_exceptions=False).post(
+        f"{base(society_a)}/careless", headers=client.headers
+    )
+    assert_problem(response, 500, "service.error")
+    assert count(app_db, society_a, AuditRecord) == 0
+
+
+def test_a_failure_at_commit_is_reported(
+    api: FastAPI, client: TestClient, society_a: uuid.UUID, clock: FakeClock
+) -> None:
+    @api.post("/api/v1/societies/{society_id}/late-failure")
+    def late(uow: Annotated[Any, in_society("test.thing.create")]) -> dict[str, str]:
+        uow.authorise("test.thing.create")
+        # Not flushed here, so the missing columns are refused only when the request commits.
+        uow.session.add(Job(id=uuid.uuid7(), society_id=society_a))
+        return {"result": "looks fine"}
+
+    response = client.post(f"{base(society_a)}/late-failure")
+    assert_problem(response, 500, "service.error")
+
+
+# The sample operations
+
+
+def test_a_check_is_started_audited_and_queued(
+    client: TestClient, app_db: Database, society_a: uuid.UUID
+) -> None:
+    response = start_check(client, society_a)
+    assert response.status_code == 202
+    job = response.json()
+    assert (job["status"], job["type"]) == ("queued", "system.check")
+    assert client.get(f"{base(society_a)}/jobs/{job['id']}").json() == job
+
+    records = client.get(f"{base(society_a)}/audit-records").json()["items"]
+    assert [(r["action"], r["object_id"], r["actor_user_id"]) for r in records] == [
+        ("system.check.requested", job["id"], str(USER))
+    ]
+    assert records[0]["request_id"] == response.headers["x-request-id"]
+    assert count(app_db, society_a, OutboxDispatch) == 1
+
+
+def test_a_repeated_command_returns_the_first_result(
+    client: TestClient, app_db: Database, clock: FakeClock, society_a: uuid.UUID
+) -> None:
+    first = start_check(client, society_a)
+    clock.advance(timedelta(hours=1))
+    assert start_check(client, society_a).json() == first.json()
+    assert start_check(client, society_a, "another-key").json()["id"] != first.json()["id"]
+    assert count(app_db, society_a, Job) == 2
+    clock.advance(timedelta(hours=24))
+    assert start_check(client, society_a).json()["id"] != first.json()["id"]
+
+
+def test_simultaneous_repeats_act_once(
+    client: TestClient, app_db: Database, society_a: uuid.UUID
+) -> None:
+    with ThreadPoolExecutor(8) as threads:
+        responses = list(threads.map(lambda _: start_check(client, society_a), range(16)))
+    assert {r.status_code for r in responses} == {202}
+    assert len({r.json()["id"] for r in responses}) == 1
+    assert count(app_db, society_a, Job) == 1
+
+
+def test_a_key_cannot_be_reused_for_another_request(
+    api: FastAPI, client: TestClient, app_db: Database, access: FakeAccess, society_a: uuid.UUID
+) -> None:
+    from app.core.idempotency import IdempotencyKeyReused, run_once
+    from app.modules.audit.api.routes import AuditChange
+
+    def attempt(fingerprint: str) -> None:
+        with app_db.society_transaction(context_for(society_a, USER), access) as uow:
+            run_once(
+                uow,
+                key="key-00000001",
+                request_fingerprint=fingerprint,
+                response_model=AuditChange,
+                command=lambda: AuditChange(old=None, new=None),
+                clock=FakeClock(),
+            )
+
+    attempt("first body")
+    with pytest.raises(IdempotencyKeyReused):
+        attempt("second body")
+
+
+def test_a_command_needs_an_idempotency_key(client: TestClient, society_a: uuid.UUID) -> None:
+    body = assert_problem(client.post(f"{base(society_a)}/system-checks"), 422, "request.invalid")
+    assert body["errors"][0]["field"] == "header.idempotency-key"
+
+
+def test_audit_records_are_paged_and_filtered(
+    client: TestClient, app_db: Database, clock: FakeClock, society_a: uuid.UUID
+) -> None:
+    target = uuid.uuid7()
+    with app_db.society_transaction(context_for(society_a), FakeAccess()) as uow:
+        for number in range(5):
+            record_audit(
+                uow,
+                clock,
+                action=f"n{number}",
+                object_type="thing",
+                object_id=target if number == 3 else uuid.uuid7(),
+                changes={
+                    "label": Change("A-1", "A-2"),
+                    "phone": Change("9876543210", None, sensitive=True),
+                },
+            )
+            uow.session.flush()
+    url, seen, cursor = f"{base(society_a)}/audit-records", [], None
+    while True:
+        page = client.get(url, params={"limit": 2, **({"cursor": cursor} if cursor else {})})
+        seen += [item["action"] for item in page.json()["items"]]
+        cursor = page.json()["next_cursor"]
+        if cursor is None:
+            break
+    assert seen == ["n4", "n3", "n2", "n1", "n0"]
+
+    (only,) = client.get(url, params={"object_id": str(target)}).json()["items"]
+    assert only["changes"] == {
+        "label": {"old": "A-1", "new": "A-2"},
+        "phone": {"old": "***", "new": None},
+    }
+    assert_problem(client.get(url, params={"limit": 101}), 422, "request.invalid")
+    assert_problem(client.get(url, params={"cursor": "nonsense!"}), 422, "request.invalid")
+
+
+# Envelope
+
+
+def test_request_ids_are_kept_or_created(client: TestClient) -> None:
+    kept = client.get("/health/live", headers={"X-Request-ID": "abc-12345"})
+    assert kept.headers["x-request-id"] == "abc-12345"
+    for bad in ("short", "x" * 65, 'inject"ed-value'):
+        created = client.get("/health/live", headers={"X-Request-ID": bad})
+        assert uuid.UUID(created.headers["x-request-id"])
+
+
+def test_unknown_addresses_and_methods_use_the_problem_format(client: TestClient) -> None:
+    assert_problem(client.get("/nowhere"), 404, "resource.not_found")
+    assert_problem(client.delete("/health/live"), 405, "request.method")
+
+
+def test_health(client: TestClient) -> None:
+    assert client.get("/health/live").status_code == 204
+    assert client.get("/health/ready").status_code == 204
+
+
+def test_an_unreachable_database_gives_503(services: ApiServices) -> None:
+    broken = Database("postgresql+psycopg://app:x@127.0.0.1:1/none", process="test-broken")
+    client = TestClient(create_app(replace(services, database=broken)))
+    assert_problem(client.get("/health/ready"), 503, "service.unavailable")
+
+
+def test_the_access_log_names_the_route_and_society_but_not_the_address(
+    client: TestClient, society_a: uuid.UUID, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from app.core.logging import configure_logging
+
+    configure_logging("INFO")
+    job_id = uuid.uuid7()
+    client.get(f"{base(society_a)}/jobs/{job_id}")
+    lines = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    (line,) = [line for line in lines if line["event"] == "request"]
+    assert line["route"] == "/api/v1/societies/{society_id}/jobs/{job_id}"
+    assert (line["society_id"], line["user_id"]) == (str(society_a), str(USER))
+    assert str(job_id) not in json.dumps(line)
