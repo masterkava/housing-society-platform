@@ -1,0 +1,254 @@
+# Architecture Decisions
+
+All records have status **Proposed** until the product owner approves the blueprint. A decision is changed by adding a new record that replaces the old one.
+
+| ADR | Decision |
+|---|---|
+| 001 | Modular monolith |
+| 002 | FastAPI with synchronous domain and data access |
+| 003 | PostgreSQL 18 |
+| 004 | Shared database and schema with Row-Level Security |
+| 005 | Society in the path as a selector, verified on every request |
+| 006 | Party separate from user account |
+| 007 | Ownership and occupancy as separate dated records |
+| 008 | Synchronous ledger posting, events for the rest |
+| 009 | Celery with a PostgreSQL outbox |
+| 010 | Decimal money |
+| 011 | Ledger immutability enforced by the database |
+| 012 | Money settles directly to each society |
+| 013 | Permission catalogue, scoped and derived grants |
+| 014 | Own identity module with short-lived tokens |
+| 015 | Platform console as a separate app in one workspace |
+| 016 | One mobile app with modes |
+| 017 | Revised monorepo layout |
+| 018 | OpenAPI contract with generated clients |
+| 019 | Jurisdiction profiles |
+| 020 | Push first, WebSockets from Release 2 |
+| 021 | AWS Mumbai with managed services |
+| 022 | UUIDv7 identifiers |
+| 023 | PostgreSQL search |
+| 024 | Providers behind module-owned ports |
+| 025 | Receivable accounts independent of ownership tenure |
+| 026 | Open items with components, and payments separate from receipts |
+| 027 | Fund as a mandatory, balancing dimension |
+| 028 | One data class per table and narrow database roles |
+| 029 | Legal member register separate from ownership |
+| 030 | The outbox is the only retry mechanism |
+
+## ADR-001 Modular monolith
+
+- **Context**: small team, one pilot, finance that needs transactions across modules.
+- **Options**: microservices; unstructured monolith; modular monolith.
+- **Decision**: one codebase and database, strict modules checked in CI, several process types.
+- **Trade-offs**: modules share a release and a database. Discipline must be enforced by tools.
+- **Reconsider when**: a module needs independent scaling or its own team. Notification delivery and IoT ingestion are the first candidates.
+
+## ADR-002 FastAPI with synchronous domain and data access
+
+- **Context**: the brief fixes FastAPI. Celery workers are synchronous, while FastAPI supports both styles.
+- **Options**: async everywhere; both styles; synchronous domain with async only at the edge.
+- **Decision**: ordinary (synchronous) handlers, services and SQLAlchemy sessions. Async only in the realtime gateway.
+- **Rationale**: the same service code runs in API and workers. No accidental blocking of the event loop, simpler tests, simpler transaction handling. The load is short queries, not many idle connections.
+- **Trade-offs**: concurrency is limited by threads and database connections, so more processes are needed at high load. Thread-pool and connection-pool sizes must be set together.
+- **Reconsider when**: load tests show threads, not the database, as the limit.
+- **Alternative frameworks**: Django would bring an admin and mature authentication, and is the strongest alternative. FastAPI is kept because it is a stated decision and its typed schemas suit contract-first clients.
+
+## ADR-003 PostgreSQL 18
+
+- **Decision**: version 18 on RDS.
+- **Rationale**: RLS, exact decimals, constraint triggers, native UUIDv7 and temporal constraints. Version 19 was released on 19 November 2026, but it was not on the RDS release calendar when checked.
+- **Reconsider when**: version 19 has been on RDS for a few minor releases.
+
+## ADR-004 Shared database and schema with Row-Level Security
+
+- **Options and comparison**: [MULTI_TENANCY.md](MULTI_TENANCY.md) section 1.
+- **Decision**: `society_id` everywhere, forced RLS, composite keys, restricted roles.
+- **Trade-offs**: restoring one society needs tooling. Policies add a small query cost. Developers must understand context.
+- **Reconsider when**: a customer requires physical separation. The answer is a dedicated cell, not a different model.
+
+## ADR-005 Society in the path as a selector
+
+- **Options**: society in the token; in a header; in the path.
+- **Decision**: path, with a live membership check. The value is a request, never proof.
+- **Rationale**: links and logs are explicit, several societies can be open at once, and removal is immediate. A token would be stale, and a header is easy to forget.
+- **Trade-offs**: one extra lookup per request, cached for a short time with invalidation.
+
+## ADR-006 Party separate from user account
+
+- **Decision**: accounts are platform-wide, parties belong to one society, membership links them.
+- **Rationale**: people without phones, companies as owners, and privacy between societies.
+- **Trade-offs**: a person in two societies updates details in each. The app can offer to copy them.
+
+## ADR-007 Ownership and occupancy as separate dated records
+
+- **Options**: columns on the unit; one "resident" table with a type; two timelines.
+- **Decision**: two timelines, with no overwriting.
+- **Trade-offs**: more joins, and "current" must be defined carefully. Views provide it.
+
+## ADR-008 Synchronous ledger posting, events for the rest
+
+- **Options**: post from events; post in the same transaction.
+- **Decision**: the source document and journal entry commit together. Everything else uses the outbox.
+- **Rationale**: eventual consistency would allow an invoice without an entry, and every report would need a warning.
+- **Trade-offs**: finance modules depend directly on `accounting`. This is intended.
+
+## ADR-009 Celery with a PostgreSQL outbox
+
+- **Context**: writing to a database and a broker is not atomic. A job may run for a change that was rolled back, or be lost.
+- **Options**: Celery alone; Celery with an outbox; Procrastinate, a PostgreSQL queue that can add a job in the same transaction; a workflow engine such as Temporal.
+- **Decision**: Celery with an outbox.
+- **Rationale**: Celery is in the brief, widely known, and has mature monitoring. Procrastinate is attractive because it would remove Redis as a broker, but its own documentation describes use in small production systems and tooling that is not yet built. Temporal is more than we need.
+- **Trade-offs**: we own a small relay, and handlers must be idempotent, which is needed anyway.
+- **Reconsider when**: long workflows with many human steps become common.
+
+## ADR-010 Decimal money
+
+- **Options**: floating point (not acceptable); integer paise; exact decimal.
+- **Decision**: `NUMERIC(18,2)`, Python `Decimal`, strings in JSON. One rounding function.
+- **Rationale**: rates and shares need decimals, and accountants can read the values directly.
+- **Trade-offs**: clients must not convert to numbers for arithmetic.
+
+## ADR-011 Ledger immutability enforced by the database
+
+- **Decision**: triggers, privileges and constraints protect posted data, in addition to application rules.
+- **Also covered**: no line can be added to a posted entry, and each closed period has a digest in write-once storage.
+- **Trade-offs**: logic in the database needs its own tests and documentation. Lawful purges need a controlled procedure. Corrections always need a visible entry, which is the purpose.
+- **Not chosen**: a blockchain or ledger database. Write-once audit exports are enough.
+
+## ADR-012 Money settles directly to each society
+
+- **Options**: the platform collects and pays out; split settlement through a marketplace product; each society is its own merchant.
+- **Decision**: each society is its own merchant at a licensed aggregator.
+- **Rationale**: the RBI's 2025 directions require authorisation, with a minimum net worth of ₹15 crore, for a non-bank that aggregates and settles funds for merchants. It also keeps society money away from our insolvency or fraud risk.
+- **Trade-offs**: onboarding is slower, credentials are held per society, and platform fees are invoiced separately instead of deducted.
+- **To confirm**: which partner programme allows assisted onboarding, and legal confirmation of our position.
+
+## ADR-013 Permission catalogue, scoped and derived grants
+
+- **Options**: fixed roles in code; a policy language or engine; a catalogue with data-driven roles.
+- **Decision**: permissions in code, roles as data, scopes on assignments, and owner, occupant and office grants derived from registers.
+- **Rationale**: flexible enough for committees, and simple to test exhaustively.
+- **Trade-offs**: unusual conditions need code. This is preferred to rules that nobody can review.
+
+## ADR-014 Own identity module with short-lived tokens
+
+- **Options**: Keycloak; a hosted service such as Cognito or Firebase Authentication; own module using established libraries.
+- **Decision**: own module, narrowly scoped, behind an interface that would allow replacement.
+- **Rationale**: Indian OTP needs our registered templates, provider failover and fraud controls. Shared gate devices with PINs and people in many societies fit poorly in general products. Keycloak is another critical service for a small team to run.
+- **Trade-offs**: we carry the security responsibility. Mitigated by standard libraries, no home-made cryptography, focused tests and an external review.
+- **Platform staff** use the company identity provider, not this module.
+
+## ADR-015 Platform console as a separate app
+
+- **Decision and rationale**: [APPLICATION_ARCHITECTURE.md](APPLICATION_ARCHITECTURE.md) section 1.
+
+## ADR-016 One mobile app with modes
+
+- **Options**: separate resident and guard apps; one app.
+- **Decision**: one app, with gate mode on enrolled devices.
+- **Rationale**: matches the brief, one release process, shared code.
+- **Trade-offs**: guards download a larger app. If gate devices need kiosk management or a separate release rhythm, the same project can produce a second build.
+
+## ADR-017 Revised monorepo layout
+
+- **Decision and rationale**: [SYSTEM_ARCHITECTURE.md](SYSTEM_ARCHITECTURE.md) section 8.
+
+## ADR-018 OpenAPI contract with generated clients
+
+- **Options**: hand-written clients; GraphQL; tRPC; generated from OpenAPI.
+- **Decision**: generated, with snapshots committed.
+- **Rationale**: works across Python and TypeScript, and makes breaking changes visible.
+
+## ADR-019 Jurisdiction profiles
+
+- **Context**: Maharashtra and Karnataka both changed their rules in 2026, in different directions on how to share costs.
+- **Options**: ignore the law and let societies configure anything; code per state; versioned data.
+- **Decision**: versioned profiles with defaults and limits, reviewed by professionals.
+- **Trade-offs**: content must be maintained. Only states with customers are covered.
+
+## ADR-020 Push first, WebSockets from Release 2
+
+- **Rationale**: Release 1 has no need for sub-second updates. Connections add operational work.
+- **Decision**: messages are hints, and data is always fetched through the API.
+
+## ADR-021 AWS Mumbai with managed services
+
+- **Options**: Kubernetes; a single server; other clouds; managed containers.
+- **Decision**: ECS Fargate and RDS.
+- **Trade-offs**: higher unit cost than servers we manage. Some dependence on AWS, limited by standard interfaces.
+- **Reconsider when**: the number of services or cost justifies Kubernetes.
+
+## ADR-022 UUIDv7 identifiers
+
+- **Options**: sequences; UUIDv4; UUIDv7.
+- **Decision**: UUIDv7. Unique across cells and kind to indexes.
+- **Trade-offs**: creation time can be read from the id. Public tokens, such as visitor passes, therefore use separate random values.
+
+## ADR-023 PostgreSQL search
+
+- **Decision**: full-text and trigram search inside PostgreSQL, under the same RLS.
+- **Reconsider when**: relevance or language needs exceed it. A separate engine would need its own isolation design.
+
+## ADR-024 Providers behind module-owned ports
+
+- **Decision**: see [API_AND_INTEGRATIONS.md](API_AND_INTEGRATIONS.md) section 5.
+- **Trade-offs**: a little more code per provider. We avoid a general "integration framework".
+
+## ADR-025 Receivable accounts independent of ownership tenure
+
+- **Context**: billing only an ownership tenure excludes tenants and outside customers, and splits dues whenever a co-owner changes.
+- **Options**: one account per tenure; one account per unit for ever; a general account with dated links to tenures.
+- **Decision**: the general account, typed as member, occupant or customer.
+- **Rationale**: an account for ever would mix the debts and privacy of buyer and seller. A dated link keeps one account while any owner continues.
+- **Trade-offs**: opening and closing rules must be explicit (FINANCIAL_ARCHITECTURE section 8.1).
+
+## ADR-026 Open items with components, and payments separate from receipts
+
+- **Context**: rules on principal, interest, tax and funds need finer detail than "this receipt paid this invoice". One payment often covers several flats.
+- **Options**: allocate to invoices and derive the rest by rule; allocate to invoice lines; one open-item record with components.
+- **Decision**: open items with components for everything owed. One incoming payment can lead to several receipts.
+- **Rationale**: deriving the split later fails once a policy changes or a payer directs a payment. Invoice lines alone cannot hold opening dues or transferred arrears.
+- **Trade-offs**: more allocation rows, perhaps five to ten per bill. Users see totals, and the detail on request.
+
+## ADR-027 Fund as a mandatory, balancing dimension
+
+- **Options**: fund accounts only; an optional dimension; a mandatory dimension that balances within each fund.
+- **Decision**: the last, with one fund-balance account per fund and an inter-fund account.
+- **Rationale**: it answers how much was billed, collected, invested and spent for each fund, from the ledger alone.
+- **Trade-offs**: entries have more lines. The system creates them, so accountants work with ordinary vouchers. **The chartered accountant must approve the worked examples before 1A.**
+- **Reconsider when**: the accountant shows that a simpler presentation meets the audit need. Removing detail later is easy, and adding it is not.
+
+## ADR-028 One data class per table and narrow database roles
+
+- **Context**: event relay, scheduling, sign-in audit and OTP delivery either span societies or have none. Without a defined path, a bypass role is the likely shortcut.
+- **Options**: a worker role that bypasses RLS; an empty society id in shared tables; separate tables and narrow roles.
+- **Decision**: separate tables, a payload-free dispatch table for the relay, and separate `webhook`, `relay`, `scheduler`, `support` and `maintenance` roles.
+- **Trade-offs**: a few twin tables and more credentials.
+
+## ADR-029 Legal member register separate from ownership
+
+- **Context**: votes, committee eligibility and statutory registers depend on legal membership, not only on title.
+- **Decision**: a member register with class, holder order, dates and share certificates.
+- **Trade-offs**: more onboarding data. It must be collected at import, because gathering it later means asking every owner again. Associations without share certificates leave those fields unused.
+
+## ADR-030 The outbox is the only retry mechanism
+
+- **Context**: Celery can retry a failed task, and the relay re-sends unacknowledged events. Two mechanisms multiply attempts and are hard to reason about.
+- **Options**: Celery retries; relay redelivery; both.
+- **Decision**: relay redelivery only, with growing pauses from two minutes to one hour and ten attempts. A worker records its result in PostgreSQL and never asks Celery to retry.
+- **Rationale**: a crash, a lost queue and a failed handler all follow one path. The state is visible in one table.
+- **Trade-offs**: the first retry comes after two minutes. Anything that needs a faster retry, such as an OTP, needs its own short retry around the provider call.
+
+## Open decisions
+
+Product-owner decisions are listed in [RISKS_AND_ASSUMPTIONS.md](RISKS_AND_ASSUMPTIONS.md). Technical choices that can wait:
+
+| Topic | Decide by |
+|---|---|
+| Masked-calling provider | Release 2 |
+| Error monitoring vendor and data location. F0 writes structured, scrubbed error logs, which stay in Mumbai. Choose a vendor before real data is used | Shadow pilot |
+| OTP provider pair | F1 |
+| PDF rendering tool, including Indian scripts | 1B |
+| Gate device model and management | Release 2 |
+| Secret ballot method | Release 4 |
+| Whether RDS permits every role in ADR-028 as designed. F0 tests set-up with an administrator that is not a superuser, as on RDS. Confirm on RDS itself | Staging |

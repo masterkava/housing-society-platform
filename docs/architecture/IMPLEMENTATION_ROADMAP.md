@@ -1,0 +1,200 @@
+# Implementation Roadmap
+
+Implementation starts only after the product owner approves this blueprint. Sizes are relative (S, M, L, XL). Calendar dates are not given, because the team size is not known and a date without it would be a guess.
+
+## 1. Changes to the proposed phases
+
+The brief's order is sound. Six adjustments are recommended:
+
+1. **Split Release 1 into five steps.** As written, it is by far the largest release and would delay feedback for too long.
+2. **Build the ledger before billing.** Billing without a ledger creates data that must be converted later.
+3. **Offline receipts before online payments.** It proves the accounting, and gateway onboarding takes time anyway.
+4. **Move prerequisites forward**: committee offices, parking allotment, notification delivery, society onboarding (see [PRODUCT_OVERVIEW.md](PRODUCT_OVERVIEW.md) section 6).
+5. **Shadow pilot after 1B.** The pilot's accountant runs bills and offline receipts beside the existing books, without residents. Mistakes in the model appear before online payments depend on it.
+6. **Gate before community, as planned.** Visitor management creates daily use, which community features depend on.
+
+## 2. Module dependencies
+
+```mermaid
+flowchart LR
+  F0["F0 Engineering base"] --> F1["F1 Identity, tenancy, access"]
+  F1 --> F2["F2 Property, people, residency, committee"]
+  F2 --> R1A["1A Accounting core"]
+  F2 --> R1E["1E Notices, complaints, documents"]
+  R1A --> R1B["1B Billing and offline receipts"]
+  R1B --> SHADOW["Shadow pilot"]
+  R1B --> R1C["1C Online payments and reconciliation"]
+  SHADOW --> PILOT
+  R1A --> R1D["1D Expenses and vendors"]
+  R1C --> PILOT["Pilot goes live"]
+  R1D --> PILOT
+  R1E --> PILOT
+  PILOT --> SAAS["SaaS readiness, society two"]
+  PILOT --> R2["Release 2 Gate, staff"]
+  R2 --> R3["Release 3 Community"]
+  R2 --> R4["Release 4 Amenities, governance, assets"]
+  R4 --> R5["Release 5 IoT and AI"]
+```
+
+| Module | Needs first | Why |
+|---|---|---|
+| Billing | Property, accounting | Bills are calculated from units and posted to the ledger |
+| Payments | Billing, accounting | Receipts are allocated to open items |
+| Expenses | Accounting, documents, committee | Approval by office, proof attached |
+| Visitors | Property, access, push delivery | Approval by current occupants |
+| Directory, community | People, consent, moderation | Privacy and safety |
+| Amenities | Billing, payments | Charges for bookings |
+| Governance voting | Property, committee | Eligibility from the member register |
+| Assets | Expenses, vendors, staff | Work orders and costs |
+
+## 3. Start these now
+
+They do not depend on code and have long lead times.
+
+| Item | Needed by |
+|---|---|
+| Chartered accountant review of [FINANCIAL_ARCHITECTURE.md](FINANCIAL_ARCHITECTURE.md): fund model and worked examples first, then the posting matrix | Before 1A, and before 1B |
+| Legal review of the privacy roles, retention, children's data, terms and state rules | Before the pilot uses real data |
+| Society lawyer confirms membership classes and voting | F2 |
+| Make the GitHub repository private | Before the first push |
+| Business entity, domain, and SMS DLT registration | F1, for OTP |
+| Apple and Google developer accounts | F1 |
+| Payment gateway choice and pilot society's merchant onboarding | 1C |
+| WhatsApp business verification and templates | 1C |
+| Copy of the pilot society's bye-laws, chart of accounts, last audited statements, a sample bill, flat list, member register and share certificate list | F2 and 1A |
+
+## 4. Phases and acceptance
+
+### Foundation
+
+**F0 Engineering base (M).** Repository, CI, local environment, staging, request context, error format, outbox, job base, audit, logging.
+Accepted when:
+- a sample endpoint and job run through CI to staging;
+- module boundary, isolation catalogue and contract checks fail a deliberately bad change;
+- a database restore has been performed;
+- every table has a data class, and each database role is refused what it should not see;
+- a cross-society event is relayed without any role that bypasses RLS.
+
+*Outstanding: staging.* It needs the cloud account and budget (PO-12). Until then the same sample endpoint, job and restore run against the container image in CI. Items that wait for their first use: the scheduler and its role, retention of old events and keys, and the platform audit table (F1), object storage and the mail catcher (when `documents` and `notifications` arrive), per-society job limits (first bulk job), and traces and metrics (staging).
+
+**F1 Identity, tenancy, access (L).** OTP and email sign-in, sessions, second factor, society registry, minimal console, membership, roles, delegation, notification delivery.
+Accepted when:
+- one user works in two societies with different roles;
+- removing a role takes effect on the next request;
+- the isolation suite passes for every endpoint;
+- reuse of an old refresh token ends the session family;
+- a Society Admin can appoint an accountant with second approval, and cannot use finance permissions;
+- a representative can act for a company owner;
+- a suspended society still accepts the commands listed in [MULTI_TENANCY.md](MULTI_TENANCY.md) section 9.
+
+**F2 Property, people, residency, committee (L).** Structure, unit import, tenures, occupancies, leases, parking allotments, applications, offices. First mobile and web screens.
+Accepted when:
+- the pilot's register is imported, with errors reported by row, and confirmed by the society;
+- co-ownership, letting, sale while let, and move-out behave as in [DOMAIN_MODEL.md](DOMAIN_MODEL.md);
+- contact details are private until shared;
+- the member register, with joint-holder order and share certificates, is confirmed by the society;
+- successive owners and tenants cannot see each other's records;
+- three equal owners are stored as exact thirds.
+
+### Release 1: society and finance
+
+**1A Accounting core (L).** Chart templates, periods, journals, funds, opening balances, trial balance, ledgers, statements.
+Accepted when:
+- the golden scenario matches the accountant's statements to the paisa;
+- the pilot's opening balances are loaded and agree with its audited statements;
+- direct SQL cannot unbalance, change or add to a posted entry;
+- the accountant has approved the fund examples, and the fund report agrees with the ledger;
+- opening dues exist as open items with their original dates.
+
+**1B Billing and offline receipts (L).** Charge policies, jurisdiction check, bill run, interest, credit notes, cheque, cash and bank transfer receipts, allocation, advances, statements.
+Accepted when:
+- the system reproduces a past billing cycle of the pilot, and every difference is explained;
+- an interrupted bill run resumes without duplicates;
+- partial and excess payments behave as documented;
+- one cheque settles dues on three flats with three receipts;
+- adding a co-owner leaves the account and ageing unchanged;
+- every row of the posting matrix that applies to billing and offline receipts passes;
+- outstanding principal on any past date can be reproduced.
+
+**Shadow pilot.** One billing cycle run beside the existing books. Differences are explained before 1C is accepted. It uses real data, so the legal review must come first.
+
+**1C Online payments and reconciliation (L).** Gateway adapter, webhooks, refunds, settlements, statement import, matching, reminders.
+Accepted when:
+- the duplicate-webhook test passes;
+- a payment with its webhook suppressed is still recorded by the scheduled check;
+- one month's bank statement is fully reconciled;
+- disputes, failed refunds and late captures post as in the matrix;
+- an old payment link shows the current amount.
+
+**1D Expenses and vendors (M).** Vendors, invoices, approvals, vouchers, budgets, fund spending, tax registers.
+Accepted when:
+- nobody can approve their own document, except under the approved low-value rule;
+- vendor ageing equals the payables control account;
+- TDS is recorded on a vendor advance and not deducted again on the invoice.
+
+**1E Notices, complaints, documents (M).** Can run in parallel after F2. It gives residents something useful early.
+Accepted when:
+- a notice reaches exactly its audience, with delivery status;
+- a complaint escalates on time;
+- a restricted document cannot be opened with an expired or copied link.
+
+**Pilot go-live gate**
+- Two billing cycles in parallel with existing books, reconciled. The shadow cycle may count as the first.
+- Accountant sign-off on statements. Legal sign-off on notices and terms.
+- Restore test passed. Incident runbook rehearsed.
+- No open tier 1 defect.
+
+**SaaS readiness (M), before society two.** Plan versions, entitlements, overrides, billing customers, usage, subscription invoices, downgrade rules, automatic suspension, purge procedure, self-service setup checklist, support access, single-society restore, external penetration test.
+Accepted when a second society of a different type or state goes live without a code change specific to it.
+
+### Release 2: gate and staff (L)
+
+Passes, recurring helpers, approvals, deliveries, incidents, gate mode with offline entry, vehicles, staff, shifts, attendance, realtime gateway.
+Accepted when:
+- a gate works through a full offline shift and syncs without loss or duplicates;
+- the guard field list test passes;
+- approval reaches the resident within the target;
+- round-the-clock support is in place.
+
+### Release 3: community (L)
+
+Directory, groups, messaging, listings, events, polls, moderation.
+Accepted when:
+- withdrawing consent removes a profile from search at once;
+- every item can be reported, and a report is handled in the console;
+- legal review of the platform's duties for user content is complete.
+
+### Release 4: amenities, governance, assets, vendor access (XL)
+
+Bookings with payment, meetings, resolutions, ballots, compliance calendar, assets, work orders, meters, vendor sign-in. Governance may be brought forward if the pilot's annual meeting date makes it valuable.
+Accepted when:
+- two people cannot book the same slot;
+- quorum and eligibility follow the jurisdiction profile;
+- a secret ballot cannot be linked to a voter by any ordinary role;
+- booking income reconciles with the ledger.
+
+### Release 5: IoT and AI (to be scoped)
+
+Meter ingestion, leak and tank alerts, assistant for notices and documents, complaint triage, anomaly hints in expenses. AI suggests and people decide. It never posts to the ledger or grants access. A privacy assessment comes first.
+
+## 5. Priorities if time is short
+
+| Keep | Can wait |
+|---|---|
+| Ledger, billing, receipts, reconciliation | Budgets, extra bank formats |
+| Isolation, access, audit | Custom roles editor (ship standard roles first) |
+| Opening balances, member statements | WhatsApp (start with push, SMS and email) |
+| Complaints, notices | Escalation rules beyond one level |
+
+Not negotiable for speed: the invariants, isolation tests, restore tests and second factor for finance approvers.
+
+## 6. Definition of done
+
+Code, tests for allowed and refused cases, permissions in the matrix, audit entries, contract snapshot, translations, documentation updated, metrics or alerts where failure matters, and a demonstration on staging.
+
+## 7. Proposed next prompts
+
+1. Approve or change the decisions in [RISKS_AND_ASSUMPTIONS.md](RISKS_AND_ASSUMPTIONS.md) section 1.
+2. F0 Engineering base.
+3. F1 in three parts: identity, tenancy and membership, access.
+4. F2 in three parts: structure and units, people and property, residency and committee.
