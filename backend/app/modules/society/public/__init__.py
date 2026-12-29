@@ -1,6 +1,6 @@
 """Public interface of the society module."""
 
-from app.modules.society.application.profile import current_jurisdiction
+from app.modules.society.application.profile import current_jurisdiction, financial_year_start_month
 from app.modules.society.application.structure import (
     MANAGE_STRUCTURE,
     NewNode,
@@ -34,6 +34,7 @@ __all__ = [
     "current_jurisdiction",
     "current_unit",
     "end_unit",
+    "financial_year_start_month",
     "find_units",
     "insert_node",
     "insert_units",

@@ -48,6 +48,9 @@ def sample_rows(society_id: uuid.UUID, clock: FakeClock) -> dict[str, Any]:
     tenure_id, occupancy_id, slot_id, certificate_id = (uuid.uuid7() for _ in range(4))
 
     term_id, application_id = uuid.uuid7(), uuid.uuid7()
+    year_id, period_id, snapshot_id, entry_id = (uuid.uuid7() for _ in range(4))
+    bank_id, surplus_id, fund_id = (uuid.uuid7() for _ in range(3))
+    of_january = {"starts_on": date(2027, 1, 1), "ends_on": date(2027, 1, 31)}
 
     def dated(**values: Any) -> dict[str, Any]:
         return {
@@ -183,6 +186,67 @@ def sample_rows(society_id: uuid.UUID, clock: FakeClock) -> dict[str, Any]:
         "residency.application_step": {
             "id": uuid.uuid7(), "society_id": society_id, "application_id": application_id,
             "status": "draft", "at": now,
+        },
+        "accounting.financial_year": {
+            "id": year_id, "society_id": society_id, "label": "2026-27", "status": "open",
+            "starts_on": date(2026, 4, 1), "ends_on": date(2027, 3, 31), "created_at": now,
+        },
+        "accounting.period": {
+            "id": period_id, "society_id": society_id, "year_id": year_id, "number": 10,
+            "kind": "month", "status": "open", **of_january,
+        },
+        "accounting.account": [
+            {
+                **edited, "id": one, "code": code, "name": "n", "type": type_, "heading": False,
+                "active": True,
+            }
+            for one, code, type_ in ((bank_id, "1", "asset"), (surplus_id, "3", "equity"))
+        ],
+        "accounting.fund": {
+            **edited, "id": fund_id, "name": "n", "purpose": "p", "general": True,
+            "restricted": False, "treatment": "through_statement", "active": True,
+            "balance_account_id": surplus_id,
+        },
+        "accounting.investment": {
+            **edited, "id": uuid.uuid7(), "fund_id": fund_id, "account_id": bank_id, "bank": "b",
+            "reference": "r", "principal": 1, "rate": 7, "interest": "paid_out",
+            "starts_on": date(2027, 1, 1), "matures_on": date(2028, 1, 1),
+        },
+        "accounting.number_series": {
+            "id": uuid.uuid7(), "society_id": society_id, "year_id": year_id, "kind": "journal",
+            "last_number": 1,
+        },
+        "accounting.journal_entry": {
+            "id": entry_id, "society_id": society_id, "year_id": year_id, "period_id": period_id,
+            "serial": 1, "number": "1", "entry_type": "ordinary", "entry_date": date(2027, 1, 5),
+            "narration": "n", "source_type": "s", "source_id": uuid.uuid7(), "posting_key": "k",
+            "fingerprint": "f", "line_count": 2, "total": 10, "prepared_by": uuid.uuid7(),
+            "posted_at": now,
+        },
+        "accounting.journal_line": [
+            {
+                "id": uuid.uuid7(), "society_id": society_id, "entry_id": entry_id,
+                "entry_date": date(2027, 1, 5), "position": position, "account_id": account,
+                "fund_id": fund_id, "debit": debit, "credit": 10 - debit,
+            }
+            for position, account, debit in ((1, bank_id, 10), (2, surplus_id, 0))
+        ],
+        "accounting.voucher": {
+            **edited, "id": uuid.uuid7(), "entry_type": "ordinary", "status": "draft",
+            "entry_date": date(2027, 1, 5), "narration": "n", "lines": [],
+        },
+        "accounting.close_request": {
+            "id": uuid.uuid7(), "society_id": society_id, "kind": "close_period",
+            "year_id": year_id, "period_id": period_id, "status": "proposed", "reason": "r",
+            "created_at": now,
+        },
+        "accounting.period_snapshot": {
+            "id": snapshot_id, "society_id": society_id, "period_id": period_id, "entry_count": 1,
+            "digest": "d", "closed_at": now,
+        },
+        "accounting.period_snapshot_balance": {
+            "id": uuid.uuid7(), "society_id": society_id, "snapshot_id": snapshot_id,
+            "account_id": bank_id, "fund_id": fund_id, "debit": 10, "credit": 0,
         },
         "audit.audit_record": {
             "id": uuid.uuid7(), "society_id": society_id, "occurred_at": now,

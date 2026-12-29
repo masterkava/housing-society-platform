@@ -28,7 +28,7 @@ Accounts have a type (asset, liability, equity and funds, income, expense), a co
 
 | Range | Type | Examples |
 |---|---|---|
-| 1000 | Assets | Bank accounts, cash, cheques in hand, gateway clearing, gateway disputes, member receivables (control), other receivables (control), vendor advances (control), staff advances (control), fixed deposits, prepaid expenses, GST input credit, fixed assets, inter-fund balances |
+| 1000 | Assets | Bank accounts, cash, cheques in hand, gateway clearing, gateway disputes, member receivables (control), other receivables (control), vendor advances (control), staff advances (control), fixed deposits (control), prepaid expenses, GST input credit, fixed assets, inter-fund balances |
 | 2000 | Liabilities | Advances received (control), vendor payables (control), retention payable (control), security deposits (control), refunds payable, unidentified receipts, GST and TDS payable |
 | 3000 | Equity and funds | Share capital, reserve fund, sinking fund, repair and maintenance fund, major repair fund, accumulated surplus |
 | 4000 | Income | Service charges, water, parking, non-occupancy, interest on arrears, hall hire, bank interest |
@@ -38,7 +38,7 @@ Accounts have a type (asset, liability, equity and funds, income, expense), a co
 
 Journal lines carry dimensions instead of multiplying accounts:
 
-- **Sub-ledger**: receivable account, vendor, staff member, or party for deposits. Required on control accounts and forbidden elsewhere.
+- **Sub-ledger**: receivable account, party (a vendor, a staff member, or who gave a deposit), or investment. Required on control accounts and forbidden elsewhere.
 - **Fund**: which fund the line belongs to. Mandatory on every line, with "General" as the default.
 - **Cost centre**: a structure node (phase, tower or wing) for ring-fenced costs. Optional.
 
@@ -51,6 +51,7 @@ A fund has a purpose, a balance and usually earmarked investments. **The fund di
 - **Every entry balances within each fund**, not only in total. The database checks this at posting.
 - When an entry moves value between funds, the posting service adds matching lines to the inter-fund balances account. That account always totals zero for the society, and shows what one fund owes another.
 - Contributions are credited to the fund-balance account and not to income, unless the society's auditor instructs otherwise (**CA**).
+- **Treatment**: each fund is either *direct*, which is the default above, or *through the statement*, where contributions and spending are income and expenses of the fund and the closing entry carries the difference to its balance. The fund statement is the same either way. The accountant can switch it per fund (ADR-039).
 - Receivables, clearing and bank lines carry the fund of the component they settle. The accountant does not type this. It comes from the allocation.
 - Spending from a fund needs an approval that names it.
 
@@ -72,18 +73,19 @@ Money can carry a fund while it still sits in the general bank account. The fund
 stateDiagram-v2
   [*] --> Draft
   Draft --> Submitted
-  Submitted --> Approved
-  Submitted --> Draft : rejected
-  Approved --> Posted
+  Submitted --> Draft : rejected or taken back
+  Submitted --> Posted : approved
+  Draft --> [*] : withdrawn
   Posted --> [*]
 ```
 
-Manual entries follow this path. System entries from invoices, receipts and vouchers are created directly as posted, because the source document was approved.
+Manual entries follow this path as **vouchers**, and approving one posts it. The journal holds only what is posted (ADR-038). System entries from invoices, receipts and vouchers are created directly as posted, because the source document was approved.
 
 A posted entry has a voucher number, an entry date, a posting date and time, a period, a narration, a source, a posting key and at least two lines.
 
 - **Balance**: total debits equal total credits, in the entry and within each fund. The database checks this at commit.
 - **Posting key**: society + source type + source id + purpose, for example `receipt / <id> / capture`. A repeated request returns the existing entry. The same key with different amounts is refused and raises an alert.
+- **What a voucher may not touch**: inter-fund balances, which the program adds, and what members owe, which only bills and receipts change.
 - **Reversal**: a new entry with the sides swapped, linked to the original and dated in an open period. An entry can be reversed once. "Reversed" is worked out from that link, so the original row is never changed.
 - **Entry type**: ordinary, opening, audit adjustment, closing, appropriation or reversal. Income statements exclude closing entries by type.
 - **Sealing**: once an entry is posted, no line can be added, changed or removed. Adding a balanced pair of lines to an old entry is refused like any other change.
@@ -109,7 +111,7 @@ The financial year defaults to April to March. Each year has twelve monthly peri
 2. *Audit adjustments.* Approved entries of that type post to the adjustment period only.
 3. *Final close.* The closing entry is generated once, after the last adjustment, and the year is then closed for good.
 
-**The closing entry** is system-generated and transfers income and expense balances to accumulated surplus. Appropriations to statutory funds are separate entries that reference the general body resolution (**CA**). Errors found after closure are corrected in the current year as prior-period adjustments.
+**The closing entry** is system-generated and transfers income and expense balances to the balance account of the fund they belong to. For the general fund that is accumulated surplus. Appropriations to statutory funds are separate entries that reference the general body resolution (**CA**). Errors found after closure are corrected in the current year as prior-period adjustments.
 
 Posting takes a shared lock on the period and closing takes an exclusive lock, so an entry cannot slip into a period while it closes.
 

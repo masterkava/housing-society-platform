@@ -2,6 +2,7 @@
 
 # Each of these registers its tables.
 import app.modules.access.infrastructure.tables
+import app.modules.accounting.infrastructure.tables
 import app.modules.audit.infrastructure.tables
 import app.modules.committee.infrastructure.tables
 import app.modules.identity.infrastructure.tables

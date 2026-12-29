@@ -79,7 +79,7 @@ type = "layers"
 layers = [
     "app.entrypoints",
     "app.modules.system",
-    "app.modules.residency",
+    "app.modules.accounting : app.modules.residency",
     "app.modules.committee : app.modules.property",
     "app.modules.people",
     "app.modules.access",
@@ -186,6 +186,17 @@ protected_modules = [
 allowed_importers = ["app.modules.committee", "app.entrypoints"]
 
 [[tool.importlinter.contracts]]
+name = "Only the public part of accounting is used by others"
+type = "protected"
+protected_modules = [
+    "app.modules.accounting.domain",
+    "app.modules.accounting.application",
+    "app.modules.accounting.infrastructure",
+    "app.modules.accounting.api",
+]
+allowed_importers = ["app.modules.accounting", "app.entrypoints"]
+
+[[tool.importlinter.contracts]]
 name = "Only the public part of notifications is used by others"
 type = "protected"
 protected_modules = [
@@ -200,6 +211,7 @@ name = "Domain code has no framework imports"
 type = "forbidden"
 source_modules = [
     "app.shared",
+    "app.modules.accounting.domain",
     "app.modules.identity.domain",
     "app.modules.notifications.domain",
     "app.modules.people.domain",

@@ -2,6 +2,7 @@
 
 import re
 from datetime import date
+from decimal import Decimal
 from typing import Annotated
 
 from fastapi import Query
@@ -14,6 +15,9 @@ Reason = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, m
 Label = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=40)]
 ShortText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
 Version = Annotated[int, Field(ge=1, description="The version this change is based on")]
+
+# Rupees. JSON carries it as text, because it is never a floating-point number.
+Money = Annotated[Decimal, Field(ge=0, max_digits=18, decimal_places=2)]
 
 Limit = Annotated[int, Query(ge=1, le=MAX_PAGE_SIZE)]
 Cursor = Annotated[str | None, Query(max_length=300)]

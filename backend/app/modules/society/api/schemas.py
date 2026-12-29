@@ -5,7 +5,7 @@ from typing import Annotated
 
 from pydantic import AfterValidator, BeforeValidator, Field, PlainSerializer, StringConstraints
 
-from app.core.fields import Day, Label, ShortText, Version
+from app.core.fields import Day, Label, Money, ShortText, Version
 from app.core.http import ApiModel
 from app.modules.platform.public import MemberClass, OrganisationType
 from app.modules.society.domain.structure import MeasurementKind, NodeKind, UnitKind
@@ -24,7 +24,6 @@ Gstin = Annotated[
     StringConstraints(pattern=r"^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][0-9A-Z]Z[0-9A-Z]$"),
 ]
 PinCode = Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^[1-9][0-9]{5}$")]
-Money = Annotated[Decimal, Field(ge=0, max_digits=18, decimal_places=2)]
 
 
 def _whole_or_short(value: Decimal) -> str:

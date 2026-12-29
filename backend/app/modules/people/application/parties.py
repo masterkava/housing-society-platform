@@ -407,6 +407,17 @@ def require_parties(uow: SocietyUnitOfWork, ids: Collection[uuid.UUID]) -> None:
         raise AlreadyMerged
 
 
+def known_party_ids(uow: SocietyUnitOfWork, ids: Collection[uuid.UUID]) -> set[uuid.UUID]:
+    """Those among them that are in the register and in use."""
+    return set(
+        uow.session.scalars(
+            select(Party.id).where(
+                Party.society_id == uow.society_id, Party.id.in_(ids), Party.merged_into.is_(None)
+            )
+        )
+    )
+
+
 @dataclass(frozen=True)
 class KnownParty:
     """`id` is the record in use now, which differs from the one asked for after a merge."""
@@ -420,6 +431,7 @@ class KnownParty:
 def known_parties(
     uow: SocietyUnitOfWork, ids: Collection[uuid.UUID]
 ) -> dict[uuid.UUID, KnownParty]:
+    """An id that nobody has is left out."""
     if not ids:
         return {}
     rows = {
@@ -439,7 +451,7 @@ def known_parties(
         )
     }
     found = {}
-    for party_id in ids:
+    for party_id in rows.keys() & set(ids):
         row = rows[rows[party_id].merged_into or party_id]
         found[party_id] = KnownParty(row.id, row.display_name, row.kind, row.membership_id)
     return found
