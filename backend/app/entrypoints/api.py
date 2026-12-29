@@ -11,13 +11,13 @@ from app.core.crypto import FieldCipher, KeyedHash
 from app.core.database import Database
 from app.core.http import ApiServices, add_health, describe_problems, install_http
 from app.core.logging import configure_logging
-from app.entrypoints.composition import build_access, build_vault
+from app.entrypoints.composition import build_access, build_accounting, build_vault
 from app.modules.access.api.dependencies import AccessHttp
 from app.modules.access.api.me_routes import router as my_societies_router
 from app.modules.access.api.society_routes import router as access_router
-from app.modules.accounting.api.dependencies import AccountingHttp
 from app.modules.accounting.api.routes import router as accounting_router
 from app.modules.audit.api.routes import router as audit_router
+from app.modules.billing.api.routes import router as billing_router
 from app.modules.committee.api.routes import router as committee_router
 from app.modules.identity.api.auth_routes import router as auth_router
 from app.modules.identity.api.dependencies import IdentityHttp
@@ -66,7 +66,7 @@ def create_app(
     app.state.services = services
     app.state.identity = identity
     app.state.access = access
-    app.state.accounting = AccountingHttp()
+    app.state.accounting = build_accounting()
 
     app.include_router(auth_router)
     app.include_router(me_router)
@@ -78,6 +78,7 @@ def create_app(
     app.include_router(committee_router)
     app.include_router(residency_router)
     app.include_router(accounting_router)
+    app.include_router(billing_router)
     app.include_router(audit_router)
     app.include_router(system_router)
 

@@ -41,6 +41,9 @@ PERMISSIONS: Mapping[str, Permission] = {
     "accounting.period.read": ALWAYS,
     "audit.record.read": ALWAYS,
     "committee.directory.read": ALWAYS,
+    "billing.account.read": ALWAYS,
+    "billing.opening.approve": Permission(),
+    "billing.opening.prepare": Permission(),
     "committee.holding.approve": Permission(),
     "committee.holding.cancel": ALWAYS,
     "committee.holding.confirm": Permission(),
@@ -136,7 +139,9 @@ _KEEP_REGISTERS = _HOUSEHOLD | {
     "residency.application.process",
 }
 
-_READ_BOOKS = frozenset({"accounting.journal.read", "accounting.period.read"})
+_READ_BOOKS = frozenset(
+    {"accounting.journal.read", "accounting.period.read", "billing.account.read"}
+)
 
 ROLE_PERMISSIONS: Mapping[RoleKey, frozenset[str]] = {
     RoleKey.SOCIETY_ADMIN: _READ_ACCESS
@@ -181,6 +186,7 @@ ROLE_PERMISSIONS: Mapping[RoleKey, frozenset[str]] = {
         # To agree to the reopening of a month. The books themselves stay closed to them.
         "accounting.period.confirm",
         "accounting.period.read",
+        "billing.account.read",
         "audit.record.read",
         "committee.holding.approve",
         "committee.holding.create",
@@ -200,6 +206,7 @@ ROLE_PERMISSIONS: Mapping[RoleKey, frozenset[str]] = {
         "accounting.journal.adjust",
         "accounting.journal.post",
         "accounting.period.close",
+        "billing.opening.approve",
         "committee.holding.approve",
     },
     RoleKey.COMMITTEE_MEMBER: _READ_REGISTERS,
@@ -211,6 +218,7 @@ ROLE_PERMISSIONS: Mapping[RoleKey, frozenset[str]] = {
         "accounting.journal.create",
         "accounting.journal.reverse",
         "accounting.period.prepare",
+        "billing.opening.prepare",
         "property.register.read",
     },
     RoleKey.FACILITY_MANAGER: _READ_SOCIETY

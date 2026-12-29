@@ -42,6 +42,7 @@ from app.modules.accounting.domain.ledger import EntryType, Line
 from app.modules.accounting.infrastructure.tables import CloseRequest, Period
 from app.modules.audit.infrastructure.tables import AuditRecord
 from app.modules.audit.public import Change, record_audit
+from app.modules.billing.infrastructure.tables import ReceivableAccount
 from app.modules.committee.infrastructure.tables import OfficeHolding
 from app.modules.identity.api.dependencies import IdentityHttp
 from app.modules.identity.infrastructure.tables import UserAccount, UserSession
@@ -466,6 +467,25 @@ def a_voucher(*, submit: bool) -> Any:
     return make
 
 
+def a_receivable_account(client: TestClient, society: uuid.UUID, database: Database) -> Any:
+    unit = uuid.UUID(a_unit(client, society, database))
+    party = uuid.UUID(a_party(client, society, database))
+    row_id = uuid.uuid7()
+    with database.society_transaction(context_for(society), FakeAccess()) as uow:
+        uow.session.add(
+            ReceivableAccount(
+                id=row_id,
+                society_id=society,
+                kind="member",
+                party_id=party,
+                unit_id=unit,
+                opened_on=date(2027, 1, 1),
+                created_at=FakeClock().now(),
+            )
+        )
+    return row_id
+
+
 def an_entry(client: TestClient, society: uuid.UUID, database: Database) -> Any:
     voucher = in_books(a_voucher(submit=True))(client, society, database)
     return client.post(f"{base(society)}/vouchers/{voucher}/post").json()["entry_id"]
@@ -474,6 +494,7 @@ def an_entry(client: TestClient, society: uuid.UUID, database: Database) -> Any:
 LATEST_OPEN_DAY = select(func.max(Period.ends_on)).where(Period.status == "open")
 
 OBJECT_FACTORIES: dict[str, Factory] = {
+    "getReceivableAccount": a_receivable_account,
     "openPeriod": in_books(a_period("future")),
     "softClosePeriod": in_books(a_period("open")),
     "resumePeriod": in_books(a_period("soft_closed")),
@@ -602,6 +623,8 @@ DEPOSIT = {
     "interest": "cumulative",
 }
 BODIES: dict[str, dict[str, Any]] = {
+    "saveOpeningBalance": {"version": 0, "lines": [], "dues": [], "advances": []},
+    "rejectOpeningBalance": REASON,
     "startBooks": {"chart": "cooperative", "from_month": "2026-04-01"},
     "requestPeriodClose": REASON,
     "requestPeriodReopen": REASON,

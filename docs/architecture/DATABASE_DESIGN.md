@@ -102,7 +102,8 @@ Class: P platform, A platform data about one society, U user, S society, B bridg
 | `billing.bill_run` | Billing period, policy versions, status, totals |
 | `billing.invoice`, `invoice_line` | Number, type (regular, supplementary, replacement), replaces, dates, receivable account, line calculation inputs, journal entry |
 | `billing.debit_note` | Number, reason (interest, bounce, tax, refund recovery), receivable account, journal entry |
-| `billing.open_item` | Receivable account, source type and id, due date, original due date, journal entry |
+| `billing.opening_balance` | One per society: the old trial balance, dues and advances as typed (JSON), status, who prepared and who decided, the entry it became |
+| `billing.open_item` | Receivable account, source type and id, due date, original due date, whether interest was kept apart, number and total of its components, journal entry. Immutable |
 | `billing.open_item_component` | Open item, charge head, kind (principal, interest, tax), fund, amount. Immutable |
 | `billing.item_liability` | Open item, liable party, basis, period |
 | `billing.interest_period` | Component, days covered, principal, rate, amount, debit note or invoice line. No overlap per component |

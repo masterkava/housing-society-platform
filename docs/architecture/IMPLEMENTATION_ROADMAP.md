@@ -114,6 +114,12 @@ Accepted when:
 - the accountant has approved the fund examples, and the fund report agrees with the ledger;
 - opening dues exist as open items with their original dates.
 
+*Built and tested with invented data*: all points on the server. An invented society's year, with statements added up by hand, agrees to the paisa (`tests/test_example_year.py`). The figures were worked out by the developer, so this **does not replace** the accountant's.
+
+*Outstanding, because they need people outside the project*: the accountant's approval of the chart of accounts, the fund examples and the example year, and the pilot's audited statements and real opening balances.
+
+*Moved*: single uncleared cheques and bank items (1B, 1C), keeping accounts in step with sales of flats (1B), dues of former owners (1B), a register of vendors (1D, until then a vendor is an entry in the people register), published statements as documents, and export to PDF and spreadsheet (1E), the nightly check with an alert and the write-once copy of digests (staging).
+
 **1B Billing and offline receipts (L).** Charge policies, jurisdiction check, bill run, interest, credit notes, cheque, cash and bank transfer receipts, allocation, advances, statements.
 Accepted when:
 - the system reproduces a past billing cycle of the pilot, and every difference is explained;

@@ -1,6 +1,6 @@
 """Public interface of the accounting module. Other modules post through `post` and no other way."""
 
-from app.modules.accounting.application.balances import balances
+from app.modules.accounting.application.balances import balances, balances_of_control
 from app.modules.accounting.application.common import (
     Books,
     BooksNotStarted,
@@ -20,6 +20,7 @@ from app.modules.accounting.application.vouchers import (
 from app.modules.accounting.domain.charts import SystemKey
 from app.modules.accounting.domain.ledger import (
     ZERO,
+    AccountType,
     EntryType,
     Line,
     SubLedger,
@@ -29,6 +30,7 @@ from app.modules.accounting.domain.ledger import (
 
 __all__ = [
     "ZERO",
+    "AccountType",
     "Books",
     "BooksNotStarted",
     "CheckResult",
@@ -42,6 +44,7 @@ __all__ = [
     "SubLedgerNames",
     "SystemKey",
     "balances",
+    "balances_of_control",
     "line_problems",
     "periods_of",
     "post",

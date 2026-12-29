@@ -126,6 +126,13 @@ Onboarding (PO-05) imports, as of a cut-over date:
 
 The import is a draft that must balance. Sub-ledger totals must equal the control accounts. The accountant prepares it, the treasurer approves it, and it is posted as one opening entry in the first period. Each unpaid due also becomes an **opening open item** with its original due date and its principal, interest, tax and fund components, all pointing at that entry. Payments can then settle opening dues like any other. Where the old books cannot split an amount, it is imported as principal and flagged. Loading several years of old transactions is not recommended. Old books are attached as documents.
 
+What the program asks for:
+
+- What all flats owe is typed once for each fund, as in the old trial balance, and listed once more flat by flat. It cannot be handed in while the two differ.
+- A due belongs to the present owner of the flat. The dues of a former owner need an agreement first, because nobody else can be billed for them (1B).
+- Income and expenses come along only if the books start in the middle of a year.
+- Money that is on its way, such as an uncleared cheque, is brought as a balance of *cheques in hand* or the bank. Single cheques and bank items follow with receipts (1B) and reconciliation (1C).
+
 ## 7. Billing engine
 
 ### 7.1 Charge policies

@@ -4,6 +4,7 @@
 import app.modules.access.infrastructure.tables
 import app.modules.accounting.infrastructure.tables
 import app.modules.audit.infrastructure.tables
+import app.modules.billing.infrastructure.tables
 import app.modules.committee.infrastructure.tables
 import app.modules.identity.infrastructure.tables
 import app.modules.notifications.infrastructure.tables
@@ -19,6 +20,8 @@ from app.core.events import EventCatalogue
 from app.core.jobs import JobRunner
 from app.modules.access.application.invitations import FirstAdministratorInviter
 from app.modules.access.public import AccessControl, AppointedRoles
+from app.modules.accounting.api.dependencies import AccountingHttp
+from app.modules.billing.public import ReceivableNames, open_items_agree
 from app.modules.committee.public import OfficeRoles
 from app.modules.identity.public import ContactVault
 from app.modules.platform.public import ADMINISTRATOR_INVITED
@@ -28,6 +31,11 @@ from app.modules.system.public import system_check_job
 
 def build_access(clock: Clock) -> AccessControl:
     return AccessControl([AppointedRoles(clock), RegisterRoles(clock), OfficeRoles(clock)])
+
+
+def build_accounting() -> AccountingHttp:
+    """What members owe has names and a check of its own."""
+    return AccountingHttp(names=(ReceivableNames(),), checks=(open_items_agree,))
 
 
 def build_vault(settings: ContactSettings) -> ContactVault:

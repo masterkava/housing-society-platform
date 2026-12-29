@@ -49,6 +49,9 @@ MATRIX = {
     "accounting.period.prepare": "accountant",
     "accounting.period.read": "chairman secretary treasurer accountant",
     "audit.record.read": "society_admin chairman secretary",
+    "billing.account.read": "chairman secretary treasurer accountant",
+    "billing.opening.approve": "treasurer",
+    "billing.opening.prepare": "accountant",
     "committee.holding.approve": "chairman secretary treasurer",
     "committee.holding.cancel": "society_admin",
     "committee.holding.confirm": "chairman",
@@ -103,11 +106,12 @@ def test_a_society_administrator_has_no_permission_over_money() -> None:
 
 def test_nobody_both_prepares_and_approves_in_the_books() -> None:
     for prepare, approve in (
-        ("journal.create", "journal.post"),
-        ("period.prepare", "period.close"),
+        ("accounting.journal.create", "accounting.journal.post"),
+        ("accounting.period.prepare", "accounting.period.close"),
+        ("billing.opening.prepare", "billing.opening.approve"),
     ):
         for role, granted in ROLE_PERMISSIONS.items():
-            assert not {f"accounting.{prepare}", f"accounting.{approve}"} <= granted, role
+            assert not {prepare, approve} <= granted, role
 
 
 def test_the_grant_rules_can_be_carried_out() -> None:

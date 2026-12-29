@@ -50,6 +50,7 @@ def sample_rows(society_id: uuid.UUID, clock: FakeClock) -> dict[str, Any]:
     term_id, application_id = uuid.uuid7(), uuid.uuid7()
     year_id, period_id, snapshot_id, entry_id = (uuid.uuid7() for _ in range(4))
     bank_id, surplus_id, fund_id = (uuid.uuid7() for _ in range(3))
+    account_id, item_id = uuid.uuid7(), uuid.uuid7()
     of_january = {"starts_on": date(2027, 1, 1), "ends_on": date(2027, 1, 31)}
 
     def dated(**values: Any) -> dict[str, Any]:
@@ -247,6 +248,29 @@ def sample_rows(society_id: uuid.UUID, clock: FakeClock) -> dict[str, Any]:
         "accounting.period_snapshot_balance": {
             "id": uuid.uuid7(), "society_id": society_id, "snapshot_id": snapshot_id,
             "account_id": bank_id, "fund_id": fund_id, "debit": 10, "credit": 0,
+        },
+        "billing.opening_balance": {
+            **edited, "id": uuid.uuid7(), "status": "draft", "interest_known": True, "lines": [],
+            "dues": [], "advances": [],
+        },
+        "billing.receivable_account": {
+            "id": account_id, "society_id": society_id, "kind": "member", "party_id": party_id,
+            "unit_id": unit_id, "opened_on": date(2027, 1, 1), "created_at": now,
+        },
+        "billing.open_item": {
+            "id": item_id, "society_id": society_id, "account_id": account_id,
+            "source_type": "opening", "source_id": uuid.uuid7(), "due_on": date(2026, 1, 1),
+            "original_due_on": date(2026, 1, 1), "interest_known": True, "component_count": 1,
+            "total": 5, "entry_id": entry_id, "created_at": now,
+        },
+        "billing.open_item_component": {
+            "id": uuid.uuid7(), "society_id": society_id, "item_id": item_id, "kind": "principal",
+            "fund_id": fund_id, "amount": 5,
+        },
+        "billing.advance": {
+            "id": uuid.uuid7(), "society_id": society_id, "account_id": account_id,
+            "source_type": "opening", "source_id": uuid.uuid7(), "fund_id": fund_id, "amount": 5,
+            "entry_id": entry_id, "created_at": now,
         },
         "audit.audit_record": {
             "id": uuid.uuid7(), "society_id": society_id, "occurred_at": now,
