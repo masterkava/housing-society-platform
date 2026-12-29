@@ -5,7 +5,7 @@ import uuid
 from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
-from datetime import timedelta
+from datetime import date, timedelta
 from typing import Annotated, Any
 
 import pytest
@@ -13,20 +13,22 @@ from fastapi import FastAPI
 from fastapi.routing import iter_route_contexts
 from fastapi.testclient import TestClient
 from httpx2 import Response
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
+from sqlalchemy.dialects.postgresql import Range
 
 from app.core.access import DenyAll
 from app.core.database import Database
 from app.core.http import ApiServices, StrictRoute, declared_permission, in_society
 from app.core.tables import Job, OutboxDispatch
 from app.entrypoints.api import create_app
-from app.modules.access.api.society_routes import AccessHttp
+from app.modules.access.api.dependencies import AccessHttp
 from app.modules.access.domain.catalogue import PERMISSIONS
-from app.modules.access.infrastructure.tables import RoleAssignment
+from app.modules.access.infrastructure.tables import RoleAssignment, SocietyMembership
 from app.modules.audit.infrastructure.tables import AuditRecord
 from app.modules.audit.public import Change, record_audit
 from app.modules.identity.api.dependencies import IdentityHttp
 from app.modules.identity.infrastructure.tables import UserAccount, UserSession
+from app.modules.people.infrastructure.tables import ContactPoint, Party, Representation
 from tests.conftest import FakeAccess, FakeClock, add_member, context_for, session_id_of
 
 USER = uuid.uuid7()
@@ -176,7 +178,65 @@ def a_unit(client: TestClient, society: uuid.UUID, _: Database) -> Any:
     return client.post(f"{base(society)}/units", json=body).json()["items"][0]["id"]
 
 
+def a_party(client: TestClient, society: uuid.UUID, _: Database) -> Any:
+    return client.post(f"{base(society)}/parties", json=BODIES["createParty"]).json()["id"]
+
+
+def a_contact(client: TestClient, society: uuid.UUID, _: Database) -> Any:
+    party = client.post(f"{base(society)}/parties", json=BODIES["createParty"]).json()
+    return party["contacts"][0]["id"]
+
+
+def a_representation(client: TestClient, society: uuid.UUID, database: Database) -> Any:
+    """Proposed by somebody else, so that the caller may decide."""
+    row_id = uuid.uuid7()
+    parties = [uuid.UUID(a_party(client, society, database)) for _ in range(2)]
+    with database.society_transaction(context_for(society), FakeAccess()) as uow:
+        uow.session.add(
+            Representation(
+                id=row_id,
+                society_id=society,
+                representative_id=parties[0],
+                represented_id=parties[1],
+                basis="guardian",
+                powers=["manage_household"],
+                document="order",
+                period=Range(date(2027, 1, 1), None),
+                status="proposed",
+                proposed_by=uuid.uuid7(),
+                proposed_at=FakeClock().now(),
+            )
+        )
+    return row_id
+
+
+def my_contact(client: TestClient, society: uuid.UUID, database: Database) -> Any:
+    """Of the stranger, who asks for it in the test below."""
+    contact = a_contact(client, society, database)
+    with database.society_transaction(context_for(society), FakeAccess()) as uow:
+        member = uow.session.scalar(
+            select(SocietyMembership.id).where(SocietyMembership.user_account_id == STRANGER)
+        )
+        party = select(ContactPoint.party_id).where(ContactPoint.id == uuid.UUID(contact))
+        uow.session.execute(
+            update(Party).where(Party.id == party.scalar_subquery()).values(membership_id=member)
+        )
+    return contact
+
+
 OBJECT_FACTORIES: dict[str, Factory] = {
+    "getParty": a_party,
+    "updateParty": a_party,
+    "mergeParty": a_party,
+    "addContactPoint": a_party,
+    "recordIdentityDocument": a_party,
+    "removeContactPoint": a_contact,
+    "revealContactPoint": a_contact,
+    "inviteParty": a_contact,
+    "shareContactPoint": my_contact,
+    "approveRepresentation": a_representation,
+    "rejectRepresentation": a_representation,
+    "endRepresentation": a_representation,
     "updateStructureNode": a_node,
     "removeStructureNode": a_node,
     "getUnit": a_unit,
@@ -190,9 +250,31 @@ OBJECT_FACTORIES: dict[str, Factory] = {
     "endRoleAssignment": an_appointment,
 }
 
+# Operations whose body names another object of the same society.
+SECOND_OBJECT: dict[str, tuple[str, Factory]] = {"mergeParty": ("into", a_party)}
+
 # A valid body for each operation inside a society that takes one.
 REASON = {"reason": "as decided"}
 BODIES: dict[str, dict[str, Any]] = {
+    "createParty": {
+        "display_name": "Asha",
+        "contacts": [{"kind": "phone", "value": "9000000001"}],
+    },
+    "updateParty": {"version": 1, "kind": "person", "display_name": "Asha K"},
+    "addContactPoint": {"kind": "email", "value": "asha@example.com"},
+    "recordIdentityDocument": {"kind": "pan", "last_four": "234f"},
+    "shareContactPoint": {"visibility": "committee"},
+    "proposeRepresentation": {
+        "representative_id": str(uuid.uuid7()),
+        "represented_id": str(uuid.uuid7()),
+        "basis": "guardian",
+        "powers": ["manage_household"],
+        "document": "court order",
+        "valid_from": "2027-01-01",
+    },
+    "approveRepresentation": REASON,
+    "rejectRepresentation": REASON,
+    "endRepresentation": REASON,
     "createInvitation": {
         "display_name": "Asha",
         "contact_kind": "phone",
@@ -226,6 +308,7 @@ BODIES: dict[str, dict[str, Any]] = {
         "source": "agreement",
         "valid_from": "2027-01-01",
     },
+    "mergeParty": {"into": str(uuid.uuid7()), **REASON},
     "endMembership": REASON,
     "approveRoleAssignment": REASON,
     "rejectRoleAssignment": REASON,
@@ -329,13 +412,13 @@ def test_every_operation_hides_objects_of_other_societies(
         name = operation["operationId"]
         (id_name,) = set(own_ids) - {"society_id"}
         ids = {id_name: OBJECT_FACTORIES[name](stranger, society_b, app_db)}
+        body = BODIES.get(name)
+        if name in SECOND_OBJECT:
+            field, factory = SECOND_OBJECT[name]
+            body = {**(body or {}), field: str(factory(stranger, society_b, app_db))}
         # The person who may not see it is tried first, before the object is used up.
-        hidden = client.request(
-            method, path.format(society_id=society_a, **ids), json=BODIES.get(name)
-        )
-        visible = stranger.request(
-            method, path.format(society_id=society_b, **ids), json=BODIES.get(name)
-        )
+        hidden = client.request(method, path.format(society_id=society_a, **ids), json=body)
+        visible = stranger.request(method, path.format(society_id=society_b, **ids), json=body)
         assert visible.is_success, visible.text
         assert_problem(hidden, 404, "resource.not_found")
 

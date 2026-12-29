@@ -16,7 +16,8 @@ from app.core.http import ApiServices
 from app.entrypoints import platform_api
 from app.entrypoints.api import build_identity, create_app
 from app.entrypoints.composition import build_access, build_catalogue, build_vault
-from app.modules.access.api.society_routes import AccessHttp
+from app.modules.access.api.dependencies import AccessHttp
+from app.modules.people.public import link_joined_person
 from app.modules.platform.api.dependencies import PlatformServices
 from app.modules.platform.application.staff_tokens import StaffTokens
 from devtools.local import NoBreaches
@@ -34,7 +35,7 @@ def current() -> dict[str, dict[str, Any]]:
     app = create_app(
         ApiServices(database, deny, deny, clock),
         identity,
-        AccessHttp(build_access(clock), build_vault(settings)),
+        AccessHttp(build_access(clock), build_vault(settings), link_joined_person),
     )
     tokens = StaffTokens(issuer="", audience="", find_key=lambda _: "")
     platform = platform_api.create_app(

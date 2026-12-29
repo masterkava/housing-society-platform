@@ -21,9 +21,10 @@ from app.core.errors import DomainError, PermissionDenied
 from app.entrypoints.api import build_identity
 from app.entrypoints.composition import build_access, build_vault
 from app.entrypoints.provision_database import ROLES, provision
-from app.modules.access.api.society_routes import AccessHttp
+from app.modules.access.api.dependencies import AccessHttp
 from app.modules.access.infrastructure.tables import RoleAssignment, SocietyMembership
 from app.modules.identity.api.dependencies import IdentityHttp
+from app.modules.people.public import link_joined_person
 from devtools.local_messages import LocalMailbox
 from devtools.local_settings import local_settings
 
@@ -195,7 +196,9 @@ def identity(
 
 @pytest.fixture
 def access_http(clock: FakeClock) -> AccessHttp:
-    return AccessHttp(build_access(clock), build_vault(local_settings("ci", "", "")))
+    return AccessHttp(
+        build_access(clock), build_vault(local_settings("ci", "", "")), link_joined_person
+    )
 
 
 def add_member(

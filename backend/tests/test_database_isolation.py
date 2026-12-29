@@ -40,10 +40,11 @@ def names(tables: list[Table]) -> list[str]:
     return [table.fullname for table in tables]
 
 
-def sample_rows(society_id: uuid.UUID, clock: FakeClock) -> dict[str, dict[str, Any]]:
-    """One valid row for every society table. A new table without an entry fails the tests."""
+def sample_rows(society_id: uuid.UUID, clock: FakeClock) -> dict[str, Any]:
+    """A valid row, or a list of them, for every society table. A new table needs an entry."""
     now, event_id, membership_id = clock.now(), uuid.uuid7(), uuid.uuid7()
     node_id, unit_id = uuid.uuid7(), uuid.uuid7()
+    party_id, other_party = uuid.uuid7(), uuid.uuid7()
     edited = {"society_id": society_id, "version": 1, "created_at": now, "updated_at": now}
     return {
         "core.outbox_event": {
@@ -91,6 +92,24 @@ def sample_rows(society_id: uuid.UUID, clock: FakeClock) -> dict[str, dict[str, 
             "value": 500, "source": "s", "period": Range(date(2027, 1, 1), None),
             "created_at": now,
         },
+        "people.party": [
+            {**edited, "id": one, "kind": "person", "display_name": "n", "sort_key": "n"}
+            for one in (party_id, other_party)
+        ],
+        "people.contact_point": {
+            "id": uuid.uuid7(), "society_id": society_id, "party_id": party_id, "kind": "phone",
+            "value_hash": "h", "value_encrypted": "e", "visibility": "private", "created_at": now,
+        },
+        "people.identity_document_ref": {
+            "id": uuid.uuid7(), "society_id": society_id, "party_id": party_id, "kind": "pan",
+            "last_four": "234F", "verified_at": now,
+        },
+        "people.representation": {
+            "id": uuid.uuid7(), "society_id": society_id, "representative_id": party_id,
+            "represented_id": other_party, "basis": "guardian", "powers": ["manage_household"],
+            "document": "d", "period": Range(date(2027, 1, 1), None), "status": "proposed",
+            "proposed_at": now,
+        },
         "audit.audit_record": {
             "id": uuid.uuid7(), "society_id": society_id, "occurred_at": now,
             "actor_kind": "system", "action": "a", "object_type": "o", "object_id": uuid.uuid7(),
@@ -99,7 +118,7 @@ def sample_rows(society_id: uuid.UUID, clock: FakeClock) -> dict[str, dict[str, 
     }  # fmt: skip
 
 
-def fill(database: Database, society_id: uuid.UUID, clock: FakeClock) -> dict[str, dict[str, Any]]:
+def fill(database: Database, society_id: uuid.UUID, clock: FakeClock) -> dict[str, Any]:
     rows = sample_rows(society_id, clock)
     with database.society_transaction(context_for(society_id), FakeAccess()) as uow:
         for table in SOCIETY_TABLES:
@@ -115,13 +134,13 @@ def count(session: Session, table: Table) -> int:
 def test_a_society_table_shows_only_the_current_society(
     app_db: Database, clock: FakeClock, society_a: uuid.UUID, society_b: uuid.UUID, table: Table
 ) -> None:
-    fill(app_db, society_a, clock)
+    rows = fill(app_db, society_a, clock)[table.fullname]
     with app_db.transaction() as session:
         assert count(session, table) == 0
     with app_db.society_transaction(context_for(society_b), FakeAccess()) as uow:
         assert count(uow.session, table) == 0
     with app_db.society_transaction(context_for(society_a), FakeAccess()) as uow:
-        assert count(uow.session, table) == 1
+        assert count(uow.session, table) == (len(rows) if isinstance(rows, list) else 1)
 
 
 @pytest.mark.parametrize("table", SOCIETY_TABLES, ids=names(SOCIETY_TABLES))

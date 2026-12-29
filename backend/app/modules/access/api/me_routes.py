@@ -7,6 +7,7 @@ from fastapi import APIRouter
 
 from app.core.database import UserUnitOfWork
 from app.core.http import ClockDep, StrictRoute, as_user, problem_responses
+from app.modules.access.api.dependencies import AccessDep
 from app.modules.access.api.schemas import (
     AcceptedInvitation,
     MySocieties,
@@ -48,8 +49,12 @@ def get_invitations(user: UserDep, clock: ClockDep) -> OfferedInvitations:
     operation_id="acceptInvitation",
     summary="Join the society",
 )
-def post_accept(user: UserDep, clock: ClockDep, invitation_id: uuid.UUID) -> AcceptedInvitation:
-    return AcceptedInvitation(society_id=answer_invitation(user, clock, invitation_id, accept=True))
+def post_accept(
+    user: UserDep, access: AccessDep, clock: ClockDep, invitation_id: uuid.UUID
+) -> AcceptedInvitation:
+    return AcceptedInvitation(
+        society_id=answer_invitation(user, clock, invitation_id, accept=True, joined=access.joined)
+    )
 
 
 @router.post(
@@ -58,5 +63,7 @@ def post_accept(user: UserDep, clock: ClockDep, invitation_id: uuid.UUID) -> Acc
     operation_id="declineInvitation",
     summary="Refuse the invitation",
 )
-def post_decline(user: UserDep, clock: ClockDep, invitation_id: uuid.UUID) -> None:
-    answer_invitation(user, clock, invitation_id, accept=False)
+def post_decline(
+    user: UserDep, access: AccessDep, clock: ClockDep, invitation_id: uuid.UUID
+) -> None:
+    answer_invitation(user, clock, invitation_id, accept=False, joined=access.joined)

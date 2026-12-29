@@ -1,7 +1,21 @@
 """Public interface of the access module."""
 
+from app.modules.access.api.dependencies import VaultDep
+from app.modules.access.application.invitations import INVITE, invite_known
+from app.modules.access.application.memberships import my_membership_id, open_membership_ids
 from app.modules.access.application.policy import AccessControl, AppointedRoles, RoleSource
 from app.modules.access.domain.catalogue import RoleKey
 from app.modules.access.domain.decision import HeldRole
 
-__all__ = ["AccessControl", "AppointedRoles", "HeldRole", "RoleKey", "RoleSource"]
+__all__ = [
+    "INVITE",
+    "AccessControl",
+    "AppointedRoles",
+    "HeldRole",
+    "RoleKey",
+    "RoleSource",
+    "VaultDep",
+    "invite_known",
+    "my_membership_id",
+    "open_membership_ids",
+]

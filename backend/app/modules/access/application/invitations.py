@@ -1,6 +1,7 @@
 import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from typing import Protocol
 
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
@@ -60,8 +61,15 @@ def invite(
     uow: SocietyUnitOfWork, clock: Clock, vault: ContactVault, display_name: str, contact: Contact
 ) -> Invitation:
     """The society is not told whether the contact already has an account."""
+    return invite_known(uow, clock, display_name, vault.protect(contact))
+
+
+def invite_known(
+    uow: SocietyUnitOfWork, clock: Clock, display_name: str, contact: ProtectedContact
+) -> Invitation:
+    """For a contact that the society has already recorded."""
     uow.authorise(INVITE)
-    return _add(uow, clock, display_name, vault.protect(contact), founding=False)
+    return _add(uow, clock, display_name, contact, founding=False)
 
 
 def _add(
@@ -178,8 +186,27 @@ def list_offered(user: UserUnitOfWork, clock: Clock) -> list[OfferedInvitation]:
     ]
 
 
+class Joined(Protocol):
+    """Called in the same transaction when somebody accepts. The people module links the
+    membership to the person whom the invitation was sent to."""
+
+    def __call__(
+        self,
+        uow: SocietyUnitOfWork,
+        clock: Clock,
+        *,
+        invitation_id: uuid.UUID,
+        membership_id: uuid.UUID,
+    ) -> None: ...
+
+
 def answer_invitation(
-    user: UserUnitOfWork, clock: Clock, invitation_id: uuid.UUID, *, accept: bool
+    user: UserUnitOfWork,
+    clock: Clock,
+    invitation_id: uuid.UUID,
+    *,
+    accept: bool,
+    joined: Joined,
 ) -> uuid.UUID:
     """The society comes from the invitation, which only a holder of the contact can see."""
     hashes = enter_own_contacts(user)
@@ -207,6 +234,7 @@ def answer_invitation(
         membership = _join(uow, clock, invitation.display_name, user.user_id)
         if invitation.founding:
             appoint_first_administrator(uow, clock, membership)
+        joined(uow, clock, invitation_id=invitation.id, membership_id=membership.id)
     return society_id
 
 
