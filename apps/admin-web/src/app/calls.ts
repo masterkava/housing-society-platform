@@ -1,6 +1,6 @@
 import type { SocietyApi } from "@hsp/api-client";
 import { result } from "@hsp/domain";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { useApi, useSocietyId } from "./api";
 
@@ -34,4 +34,22 @@ export function useChange<T, V = void>(send: (value: V) => Call<T>, done?: (save
       done?.(saved);
     },
   });
+}
+
+/** Reads a long list page by page. */
+export function usePages<T>(
+  key: unknown[],
+  read: (cursor: string | undefined) => Call<{ items: T[]; next_cursor?: string | null }>,
+  enabled = true,
+) {
+  const api = useApi();
+  const society_id = useSocietyId();
+  const query = useInfiniteQuery({
+    queryKey: [society_id, ...key],
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) => result(read(pageParam)(api, { society_id })),
+    getNextPageParam: (page) => page.next_cursor ?? undefined,
+    enabled,
+  });
+  return { ...query, rows: query.data?.pages.flatMap((page) => page.items) };
 }

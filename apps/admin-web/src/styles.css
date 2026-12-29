@@ -85,7 +85,7 @@ a.window.empty:hover, a.window.empty:focus-visible { color: #3d1208; }
 .plate { padding: 1px 8px; border: 1px solid var(--ink); border-radius: 4px; font-size: 15px; font-variant-numeric: tabular-nums; }
 details { margin-bottom: 16px; }
 summary { padding: 8px 0; color: var(--quiet); cursor: pointer; }
-.row-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .row-actions .button { min-height: 36px; padding: 4px 12px; font-size: 14px; }
 .rows .notice { grid-column: 1 / -1; }
 .panel .actions:last-child { margin-top: 12px; }
@@ -121,3 +121,26 @@ summary { padding: 8px 0; color: var(--quiet); cursor: pointer; }
 .entry:last-child, .rows li:last-child { border-bottom: 0; }
 .rows:last-child { margin-bottom: 0; }
 .panel h2 + .entry { margin-top: 10px; }
+
+.picker .none { padding: 8px 10px; }
+.counts { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 14px 20px; margin: 12px 0 0; }
+.counts dt { color: var(--quiet); font-size: 14px; }
+.counts dd { margin: 0; font-size: 24px; font-weight: 700; overflow-wrap: anywhere; }
+.file { display: block; margin-bottom: 16px; padding: 22px; border: 2px dashed #8d847d; border-radius: 10px; text-align: center; font-weight: 600; cursor: pointer; }
+.file:hover { border-color: var(--brick); }
+.file input { position: absolute; width: 1px !important; min-height: 1px !important; height: 1px; padding: 0 !important; opacity: 0; }
+.file:focus-within { outline: 3px solid var(--blue); outline-offset: 2px; }
+.bays { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.bays li { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border: 2px dashed #b9afa6; border-radius: 8px; }
+.bays li.taken { border: 2px solid var(--panel); background: var(--panel); }
+.bays strong { font-size: 19px; }
+.bays .row-actions { gap: 16px; margin-top: auto; }
+.seats { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; margin-bottom: 20px; }
+.seats .panel { margin: 0; }
+.seats .entry strong { font-size: 18px; }
+.seats .as-link { display: block; }
+.next { border-left: 4px solid var(--brick); }
+.person { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 16px; margin-bottom: 16px; padding: 14px 16px 0; border: 1px solid var(--line); border-radius: 8px; }
+.person legend { margin: 0; padding: 0 6px; }
+.person > .button { align-self: center; justify-self: start; margin-bottom: 14px; }
+.rows li > strong { overflow-wrap: anywhere; }

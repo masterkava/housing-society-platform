@@ -54,6 +54,7 @@ export function FlatRegister({ unitId }: { unitId: string }) {
     <>
       <Owners register={query.data} />
       <Living register={query.data} />
+      <Parking register={query.data} />
       {seesMembers && <Members register={query.data} />}
     </>
   );
@@ -141,10 +142,11 @@ function OwnersDialog(props: { unitId: string; first: boolean; wrong: Ownership 
       wide
       close={props.close}
       send={(values) => (api, path) => {
-        const owners = rows.flatMap(({ person, share }) => {
+        const owners = rows.flatMap(({ person, share }, place) => {
           const [numerator, denominator] = share.split("/").map(Number);
-          return person
-            ? [{ party_id: person.id, ...(numerator && denominator ? { numerator, denominator } : {}) }]
+          // Without anybody the first row is sent as it is, and the server says what is missing.
+          return person || place === 0
+            ? [{ party_id: person?.id ?? "", ...(numerator && denominator ? { numerator, denominator } : {}) }]
             : [];
         });
         const body = {
@@ -169,6 +171,7 @@ function OwnersDialog(props: { unitId: string; first: boolean; wrong: Ownership 
       {rows.map((row, place) => (
         <div key={row.key} className="owner-row">
           <PersonPicker
+            name={`owners.${place}.party_id`}
             label={place === 0 ? m.register.firstOwner : m.register.anotherOwner}
             value={row.person}
             choose={(person) => change(row.key, { person })}
@@ -377,7 +380,7 @@ function Household({ row }: { row: Occupancy }) {
             })
           }
         >
-          <PersonPicker label={m.people.person} value={who} choose={setWho} />
+          <PersonPicker name="party_id" label={m.people.person} value={who} choose={setWho} />
           <Pick name="relationship" label={m.register.relationship} options={otherRelationships} />
           <p className="quiet">{m.people.adultsOnly}</p>
         </FormDialog>
@@ -524,7 +527,7 @@ function MoveIn({ register, close }: { register: Register; close: () => void }) 
           onChange={(event) => setOwnerId(event.target.value)}
         />
       ) : (
-        <PersonPicker label={m.register.head} value={tenant} choose={setTenant} />
+        <PersonPicker name="primary_party_id" label={m.register.head} value={tenant} choose={setTenant} />
       )}
       <div className="pair">
         <Text name="since" label={m.common.since} type="date" defaultValue={today()} help={m.register.unknownDate} />
@@ -533,6 +536,28 @@ function MoveIn({ register, close }: { register: Register; close: () => void }) 
       {(kind === "let" || kind === "company") && <LeaseFields later />}
       <p className="quiet">{m.register.othersLater}</p>
     </FormDialog>
+  );
+}
+
+function Parking({ register }: { register: Register }) {
+  const societyId = useSocietyId();
+  const rows = register.parking.filter((row) => !over(row));
+  return (
+    <section className="panel">
+      <h2>{m.parking.ofFlat}</h2>
+      {rows.length === 0 && <p>{m.parking.none}</p>}
+      <ul className="people">
+        {rows.map((row) => (
+          <li key={row.slot_id}>
+            <span className="plate">{row.label}</span>
+            <span className="quiet">{period(row)}</span>
+          </li>
+        ))}
+      </ul>
+      <Link to="/s/$societyId/parking" params={{ societyId }}>
+        {m.parking.title}
+      </Link>
+    </section>
   );
 }
 
@@ -623,7 +648,7 @@ function Members({ register }: { register: Register }) {
             })
           }
         >
-          <PersonPicker label={m.people.person} value={who} choose={setWho} />
+          <PersonPicker name="party_id" label={m.people.person} value={who} choose={setWho} />
           <div className="pair">
             <Pick
               name="member_class"
