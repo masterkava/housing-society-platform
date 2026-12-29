@@ -1239,6 +1239,22 @@ export interface components {
              */
             financial_year_start_month: number;
         };
+        /** ProfileView */
+        ProfileView: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Phone */
+            phone: string | null;
+            /** Email */
+            email: string | null;
+            /** Has Password */
+            has_password: boolean;
+            /** Has Authenticator */
+            has_authenticator: boolean;
+        };
         /** ReasonInput */
         ReasonInput: {
             /** Reason */
@@ -1353,6 +1369,16 @@ export interface components {
              */
             refresh_token: string | null;
         };
+        /** SocietyProfileView */
+        SocietyProfileView: {
+            /** Name */
+            name: string;
+            organisation_type: components["schemas"]["OrganisationType"];
+            /** State Code */
+            state_code: string;
+            details: components["schemas"]["ProfileDetails"] | null;
+            jurisdiction: components["schemas"]["JurisdictionView"];
+        };
         /** StepUp */
         StepUp: {
             /**
@@ -1460,32 +1486,6 @@ export interface components {
             started_on: string | null;
             /** Ended On */
             ended_on: string | null;
-        };
-        /** ProfileView */
-        app__modules__identity__api__schemas__ProfileView: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Phone */
-            phone: string | null;
-            /** Email */
-            email: string | null;
-            /** Has Password */
-            has_password: boolean;
-            /** Has Authenticator */
-            has_authenticator: boolean;
-        };
-        /** ProfileView */
-        app__modules__society__api__schemas__ProfileView: {
-            /** Name */
-            name: string;
-            organisation_type: components["schemas"]["OrganisationType"];
-            /** State Code */
-            state_code: string;
-            details: components["schemas"]["ProfileDetails"] | null;
-            jurisdiction: components["schemas"]["JurisdictionView"];
         };
         /** ProblemField */
         ProblemField: {
@@ -1940,7 +1940,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__modules__identity__api__schemas__ProfileView"];
+                    "application/json": components["schemas"]["ProfileView"];
                 };
             };
             /** @description Malformed request */
@@ -4243,7 +4243,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__modules__society__api__schemas__ProfileView"];
+                    "application/json": components["schemas"]["SocietyProfileView"];
                 };
             };
             /** @description Malformed request */
@@ -4332,7 +4332,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__modules__society__api__schemas__ProfileView"];
+                    "application/json": components["schemas"]["SocietyProfileView"];
                 };
             };
             /** @description Malformed request */

@@ -18,7 +18,7 @@ from app.modules.society.api.schemas import (
     NodeView,
     ProfileDetails,
     ProfileInput,
-    ProfileView,
+    SocietyProfileView,
     UnitBatch,
     UnitChange,
     UnitDetail,
@@ -60,8 +60,8 @@ router = society_router("society")
 CONFLICT = problem_responses(409)
 
 
-def _profile(profile: ProfileInUse) -> ProfileView:
-    return ProfileView(
+def _profile(profile: ProfileInUse) -> SocietyProfileView:
+    return SocietyProfileView(
         name=profile.registration.name,
         organisation_type=profile.registration.organisation_type,
         state_code=profile.registration.state_code,
@@ -71,7 +71,7 @@ def _profile(profile: ProfileInUse) -> ProfileView:
 
 
 @router.get("/profile", operation_id="getSocietyProfile", summary="The society's own details")
-def get_profile(uow: Annotated[SocietyUnitOfWork, in_society(READ_PROFILE)]) -> ProfileView:
+def get_profile(uow: Annotated[SocietyUnitOfWork, in_society(READ_PROFILE)]) -> SocietyProfileView:
     return _profile(read_profile(uow))
 
 
@@ -85,7 +85,7 @@ def put_profile(
     uow: Annotated[SocietyUnitOfWork, in_society(UPDATE_PROFILE)],
     clock: ClockDep,
     body: ProfileInput,
-) -> ProfileView:
+) -> SocietyProfileView:
     return _profile(save_profile(uow, clock, body.model_dump(exclude={"version"}), body.version))
 
 

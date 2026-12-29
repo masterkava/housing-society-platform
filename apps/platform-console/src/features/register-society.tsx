@@ -1,12 +1,13 @@
+import { fieldErrors, result, STATES } from "@hsp/domain";
+import { Button, Failure, Field, focusFirstError } from "@hsp/ui-web";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { type FormEvent, useRef, useState } from "react";
 
-import { ApiError, result, type Society, useApi } from "../app/api";
-import { Button, Failure, Field, focusFirstError } from "../components/ui";
+import { type Society, useApi } from "../app/api";
 import { m } from "../i18n";
 
-const states = Object.entries(m.states).sort(([, a], [, b]) => a.localeCompare(b));
+const states = Object.entries(STATES).sort(([, a], [, b]) => a.localeCompare(b));
 
 export function RegisterSocietyPage() {
   const api = useApi();
@@ -35,7 +36,7 @@ export function RegisterSocietyPage() {
     },
     onError: () => focusFirstError(form.current),
   });
-  const errors = register.error instanceof ApiError ? register.error.fields : {};
+  const errors = fieldErrors(register.error);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

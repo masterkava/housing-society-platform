@@ -476,7 +476,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/app__modules__identity__api__schemas__ProfileView"
+                  "$ref": "#/components/schemas/ProfileView"
                 }
               }
             }
@@ -3439,7 +3439,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/app__modules__society__api__schemas__ProfileView"
+                  "$ref": "#/components/schemas/SocietyProfileView"
                 }
               }
             }
@@ -3555,7 +3555,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/app__modules__society__api__schemas__ProfileView"
+                  "$ref": "#/components/schemas/SocietyProfileView"
                 }
               }
             }
@@ -6769,6 +6769,54 @@
         ],
         "title": "ProfileInput"
       },
+      "ProfileView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "has_password": {
+            "type": "boolean",
+            "title": "Has Password"
+          },
+          "has_authenticator": {
+            "type": "boolean",
+            "title": "Has Authenticator"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "phone",
+          "email",
+          "has_password",
+          "has_authenticator"
+        ],
+        "title": "ProfileView"
+      },
       "ReasonInput": {
         "properties": {
           "reason": {
@@ -7031,6 +7079,43 @@
           "refresh_token"
         ],
         "title": "SignedInView"
+      },
+      "SocietyProfileView": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "organisation_type": {
+            "$ref": "#/components/schemas/OrganisationType"
+          },
+          "state_code": {
+            "type": "string",
+            "title": "State Code"
+          },
+          "details": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProfileDetails"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "jurisdiction": {
+            "$ref": "#/components/schemas/JurisdictionView"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "organisation_type",
+          "state_code",
+          "details",
+          "jurisdiction"
+        ],
+        "title": "SocietyProfileView"
       },
       "StepUp": {
         "properties": {
@@ -7442,91 +7527,6 @@
           "ended_on"
         ],
         "title": "UnitView"
-      },
-      "app__modules__identity__api__schemas__ProfileView": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Id"
-          },
-          "phone": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Phone"
-          },
-          "email": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Email"
-          },
-          "has_password": {
-            "type": "boolean",
-            "title": "Has Password"
-          },
-          "has_authenticator": {
-            "type": "boolean",
-            "title": "Has Authenticator"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "phone",
-          "email",
-          "has_password",
-          "has_authenticator"
-        ],
-        "title": "ProfileView"
-      },
-      "app__modules__society__api__schemas__ProfileView": {
-        "properties": {
-          "name": {
-            "type": "string",
-            "title": "Name"
-          },
-          "organisation_type": {
-            "$ref": "#/components/schemas/OrganisationType"
-          },
-          "state_code": {
-            "type": "string",
-            "title": "State Code"
-          },
-          "details": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/ProfileDetails"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "jurisdiction": {
-            "$ref": "#/components/schemas/JurisdictionView"
-          }
-        },
-        "type": "object",
-        "required": [
-          "name",
-          "organisation_type",
-          "state_code",
-          "details",
-          "jurisdiction"
-        ],
-        "title": "ProfileView"
       },
       "ProblemField": {
         "properties": {

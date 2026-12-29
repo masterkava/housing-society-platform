@@ -1,5 +1,4 @@
-import "@fontsource-variable/schibsted-grotesk";
-import "./styles.css";
+import "@hsp/ui-web/styles.css";
 
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";

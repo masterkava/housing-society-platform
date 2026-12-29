@@ -1,7 +1,30 @@
-import { type ComponentProps, type ReactNode, useEffect, useId, useRef } from "react";
+import { ApiError } from "@hsp/domain";
+import { type ComponentProps, createContext, type ReactNode, use, useEffect, useId, useRef } from "react";
 
-import { ApiError, type Society } from "../app/api";
-import { m } from "../i18n";
+export { Buildings } from "./buildings";
+
+/** The texts that the shared parts need. Each app gives them once, in its own language. */
+export interface Wording {
+  loading: string;
+  retry: string;
+  reference: string;
+  /** By the server's error code. `unknown` serves for the rest. */
+  errors: Record<string, string>;
+  /** By the server's code for a field. `other` serves for the rest. */
+  fields: Record<string, string>;
+}
+
+const Words = createContext<Wording | null>(null);
+
+export function UiWording({ words, children }: { words: Wording; children: ReactNode }) {
+  return <Words value={words}>{children}</Words>;
+}
+
+function useWords(): Wording {
+  const words = use(Words);
+  if (!words) throw new Error("UiWording is missing");
+  return words;
+}
 
 export function Button({
   look = "plain",
@@ -16,29 +39,32 @@ export function Button({
   );
 }
 
-export function StatusBadge({ status }: { status: Society["status"] }) {
-  return <span className={`badge ${status}`}>{m.status[status]}</span>;
+/** `tone` is one of the colours in styles.css. */
+export function Badge({ tone, children }: { tone: "blue" | "good" | "warn" | "bad" | "plain"; children: ReactNode }) {
+  return <span className={`badge ${tone}`}>{children}</span>;
 }
 
 export function Loading() {
+  const words = useWords();
   return (
     <p className="loading" role="status">
-      {m.common.loading}
+      {words.loading}
     </p>
   );
 }
 
 export function Failure({ error, retry }: { error: Error; retry?: () => void }) {
+  const words = useWords();
   const known = error instanceof ApiError ? error : new ApiError();
   return (
     <div className="notice bad" role="alert">
-      <p>{known.message}</p>
+      <p>{words.errors[known.code] ?? words.errors.unknown}</p>
       {known.requestId && (
         <p className="quiet">
-          {m.common.reference}: <code>{known.requestId}</code>
+          {words.reference}: <code>{known.requestId}</code>
         </p>
       )}
-      {retry && <Button onClick={retry}>{m.common.retry}</Button>}
+      {retry && <Button onClick={retry}>{words.retry}</Button>}
     </div>
   );
 }
@@ -46,6 +72,7 @@ export function Failure({ error, retry }: { error: Error; retry?: () => void }) 
 interface FieldProps {
   label: string;
   help?: string;
+  /** The server's code for what is wrong with it. */
   error?: string | undefined;
   children: (props: {
     id: string;
@@ -56,6 +83,7 @@ interface FieldProps {
 
 export function Field({ label, help, error, children }: FieldProps) {
   const id = useId();
+  const words = useWords();
   const described = [error && `${id}-error`, help && `${id}-help`].filter(Boolean).join(" ");
   return (
     <div className="field">
@@ -63,7 +91,7 @@ export function Field({ label, help, error, children }: FieldProps) {
       {children({ id, "aria-describedby": described || undefined, "aria-invalid": Boolean(error) })}
       {error && (
         <p id={`${id}-error`} className="field-error">
-          {error}
+          {words.fields[error] ?? words.fields.other}
         </p>
       )}
       {help && (
@@ -76,7 +104,7 @@ export function Field({ label, help, error, children }: FieldProps) {
 }
 
 /** The browser's own dialog keeps the focus inside and closes with Escape. */
-export function Dialog(props: { title: string; close: () => void; children: ReactNode }) {
+export function Dialog(props: { title: string; close: () => void; wide?: boolean; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
   useEffect(() => {
@@ -87,6 +115,7 @@ export function Dialog(props: { title: string; close: () => void; children: Reac
   return (
     <dialog
       ref={ref}
+      className={props.wide ? "wide" : ""}
       aria-labelledby={id}
       onCancel={(event) => {
         event.preventDefault();

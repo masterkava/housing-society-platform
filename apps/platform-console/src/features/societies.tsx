@@ -1,9 +1,11 @@
+import { formatDay, result, STATES } from "@hsp/domain";
+import { Button, Failure, Loading } from "@hsp/ui-web";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 
-import { result, useApi, useMay } from "../app/api";
-import { Button, Failure, Loading, StatusBadge } from "../components/ui";
-import { formatDay, m } from "../i18n";
+import { useApi, useMay } from "../app/api";
+import { StatusBadge } from "../components/status-badge";
+import { m } from "../i18n";
 
 export function SocietiesPage() {
   const api = useApi();
@@ -61,7 +63,7 @@ export function SocietiesPage() {
                 </th>
                 <td data-label={m.societies.type}>{m.type[society.organisation_type]}</td>
                 <td data-label={m.societies.state}>
-                  {m.states[society.state_code] ?? society.state_code}
+                  {STATES[society.state_code] ?? society.state_code}
                 </td>
                 <td data-label={m.societies.created}>{formatDay(society.created_at)}</td>
                 <td data-label={m.societies.status}>
