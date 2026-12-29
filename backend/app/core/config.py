@@ -34,6 +34,18 @@ class ApiSettings(Settings):
     codes_per_hour_stop: int = 5000
 
 
+class PlatformApiSettings(Settings):
+    """What only the platform API needs. Our own staff sign in at the company identity provider."""
+
+    staff_issuer: str
+    staff_client_id: str
+    staff_keys_url: str
+
+
+def load_platform_api_settings() -> PlatformApiSettings:
+    return PlatformApiSettings()
+
+
 def load_settings() -> Settings:
     return Settings()
 

@@ -139,12 +139,16 @@ READABLE = {
     "app": {
         *names(SOCIETY_TABLES),
         "core.outbox_dispatch",
+        "platform.society_registry",
         "identity.session",
         "identity.user_account",
     },
     "identity": set(names(USER_TABLES)),
     "relay": {"core.outbox_dispatch"},
     "platform": {
+        "audit.platform_audit_record",
+        "platform.society_registry",
+        "platform.staff_member",
         "core.outbox_dispatch",
         "core.platform_outbox_event",
         "core.platform_processed_event",

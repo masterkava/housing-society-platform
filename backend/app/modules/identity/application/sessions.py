@@ -309,6 +309,16 @@ def end_other_sessions(
         )
 
 
+def end_all_sessions(
+    services: IdentityServices, session: Session, user_id: uuid.UUID, reason: str
+) -> None:
+    session.execute(
+        update(UserSession)
+        .where(UserSession.user_account_id == user_id, UserSession.ended_at.is_(None))
+        .values(ended_at=services.clock.now(), end_reason=reason)
+    )
+
+
 def active_authenticator(session: Session, user_id: uuid.UUID) -> Credential | None:
     return session.scalar(
         select(Credential)

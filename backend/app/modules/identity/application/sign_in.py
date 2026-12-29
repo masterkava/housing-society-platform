@@ -1,16 +1,21 @@
 import uuid
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.errors import Invalid, PermissionDenied
 from app.modules.identity.application.codes import CodeRefused, use_code
 from app.modules.identity.application.limits import forgive_attempt, lock, reserve_attempt
 from app.modules.identity.application.services import Caller, IdentityServices, audit
-from app.modules.identity.application.sessions import Device, SignedIn, start_session
+from app.modules.identity.application.sessions import (
+    Device,
+    SignedIn,
+    end_all_sessions,
+    start_session,
+)
 from app.modules.identity.domain.contact import Contact, ContactKind
-from app.modules.identity.domain.rules import AttemptKind
-from app.modules.identity.infrastructure.tables import Credential, UserAccount
+from app.modules.identity.domain.rules import NUMBER_TRUSTED_FOR, AttemptKind
+from app.modules.identity.infrastructure.tables import Credential, UserAccount, UserSession
 from app.shared.identifiers import new_id
 
 
@@ -61,6 +66,9 @@ def _find_or_create(
     # Two first sign-ins at the same moment must not create two accounts.
     lock(session, f"account:{services.contact_hash(contact)}")
     account = find_account(services, session, contact)
+    if account is not None and _may_belong_to_somebody_else(services, session, account, contact):
+        _release_phone(services, session, caller, account)
+        account = None
     if account is None:
         now = services.clock.now()
         account = UserAccount(id=new_id(), status="active", created_at=now, updated_at=now)
@@ -69,6 +77,39 @@ def _find_or_create(
         session.flush()
         audit(services, session, account.id, caller.request_id, "identity.user_account.created")
     return account
+
+
+def _may_belong_to_somebody_else(
+    services: IdentityServices, session: Session, account: UserAccount, contact: Contact
+) -> bool:
+    """Whether nobody has used the account for so long that the number may have a new holder."""
+    if contact.kind is not ContactKind.PHONE or account.status != "active":
+        return False
+    last_used = session.scalar(
+        select(func.max(UserSession.last_used_at)).where(UserSession.user_account_id == account.id)
+    )
+    return services.clock.now() - (last_used or account.updated_at) > NUMBER_TRUSTED_FOR
+
+
+def _release_phone(
+    services: IdentityServices, session: Session, caller: Caller, account: UserAccount
+) -> None:
+    """The holder of the number gets a new, empty account. The old one keeps its memberships, and
+    its owner can still reach it by email. Otherwise a society has to invite the person again."""
+    if account.email_hash is None:
+        account.status = "closed"
+    else:
+        account.phone_hash = account.phone_encrypted = None
+    account.updated_at = services.clock.now()
+    end_all_sessions(services, session, account.id, "number_released")
+    audit(
+        services,
+        session,
+        account.id,
+        caller.request_id,
+        "identity.user_account.number_released",
+    )
+    session.flush()
 
 
 def set_contact(services: IdentityServices, account: UserAccount, contact: Contact) -> None:

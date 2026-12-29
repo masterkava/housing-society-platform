@@ -5,7 +5,7 @@
   "type": "module",
   "exports": "./src/index.ts",
   "scripts": {
-    "generate": "openapi-typescript ../../contracts/openapi/society-api.json -o src/generated/society-api.ts",
+    "generate": "openapi-typescript ../../contracts/openapi/society-api.json -o src/generated/society-api.ts && openapi-typescript ../../contracts/openapi/platform-api.json -o src/generated/platform-api.ts",
     "typecheck": "tsc",
     "test": "vitest run"
   },

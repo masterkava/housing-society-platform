@@ -14,6 +14,9 @@ REFRESH_GRACE = timedelta(seconds=30)
 # How long a sign-in or a second factor counts as recent.
 STEP_UP_LIFETIME = timedelta(minutes=10)
 
+# An operator may give a surrendered Indian number to somebody else after 90 days.
+NUMBER_TRUSTED_FOR = timedelta(days=90)
+
 RECOVERY_CODES = 10
 PASSWORD_MIN_LENGTH = 10
 PASSWORD_MAX_LENGTH = 128

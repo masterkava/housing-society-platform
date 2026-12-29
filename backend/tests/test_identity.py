@@ -173,6 +173,27 @@ def test_a_code_signs_in_and_finds_the_same_account_again(world: World) -> None:
     ]
 
 
+def test_a_long_unused_number_opens_a_new_empty_account(world: World) -> None:
+    person = world.sign_in()
+    world.clock.advance(timedelta(days=89))
+    assert world.sign_in().tokens["user_id"] == person.tokens["user_id"]
+    world.clock.advance(timedelta(days=91))
+    new_holder = world.sign_in()
+    assert new_holder.tokens["user_id"] != person.tokens["user_id"]
+    assert world.sign_in().tokens["user_id"] == new_holder.tokens["user_id"]
+
+
+def test_the_old_owner_keeps_the_account_through_email(world: World) -> None:
+    person = with_password(world)
+    world.clock.advance(timedelta(days=91))
+    new_holder = world.sign_in()
+    assert new_holder.request("GET", "").json()["email"] is None
+    assert new_holder.request("GET", "").json()["has_password"] is False
+    old = Person(world.client, password_sign_in(world).json())
+    assert old.tokens["user_id"] == person.tokens["user_id"]
+    assert old.request("GET", "").json()["phone"] is None
+
+
 def test_asking_for_a_code_does_not_reveal_an_account(world: World) -> None:
     world.sign_in(PHONE)
     world.clock.advance(timedelta(minutes=2))

@@ -5,6 +5,7 @@ One codebase, several processes. Each process gets the credential of its own dat
 | Process | Command | Role |
 |---|---|---|
 | API | `uvicorn app.entrypoints.api:build --factory` | `app`, and `identity` for sign-in |
+| Platform API | `uvicorn app.entrypoints.platform_api:build --factory` | `platform` |
 | Society worker | `python -m app.entrypoints.worker society` | `app` |
 | Platform worker | `python -m app.entrypoints.worker platform` | `platform` |
 | Relay | `python -m app.entrypoints.relay` | `relay` |
