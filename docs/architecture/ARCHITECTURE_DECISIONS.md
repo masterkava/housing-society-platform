@@ -266,6 +266,21 @@ All records have status **Proposed** until the product owner approves the bluepr
 - **Decision**: an appointment as facility manager, staff or guard may name one structure node. It covers that node and everything inside it, as the structure is at the time of the request.
 - **Trade-offs**: somebody who works in two towers has two appointments. Lists must be asked for by building, because a role for one building does not answer a question about the whole society.
 
+## ADR-034 Rights at home are read from the register on every request
+
+- **Context**: owners, tenants, families and representatives have rights that begin and end with facts in the property register. DATABASE_DESIGN first placed delegations in `access`.
+- **Options**: copy the facts into role rows through events; read the register directly.
+- **Decision**: `property` implements `access.RoleSource`. For each request it reads the person's ownership, occupancies, delegations and representations that hold today. Delegations are stored in `property`, beside the occupancy that ends them. A right belongs to one unit (owner) or one occupancy (household), so the next tenant of the same flat has another scope.
+- **Rationale**: a move-out ends access on its day, without a job or an event that could be late. There is no second copy that could differ.
+- **Trade-offs**: four to six short indexed queries for each request of a resident. If they become too slow, they can be cached for the request, but not longer.
+
+## ADR-035 The register import saves everything or nothing
+
+- **Context**: a society brings its lists once. Half an import is hard to understand and hard to undo.
+- **Options**: save the good rows and list the others; a staging area with its own screens; one transaction.
+- **Decision**: one transaction of at most 2,000 rows, one row for each person in each flat. A dry run does all the work and rolls back. Every problem names its row. Only flats without records can be filled, so running a file twice cannot change anything. The society then confirms owners, residents, members and parking separately, and the count at that moment is kept.
+- **Trade-offs**: one bad row stops the file, which is why the dry run comes first. A larger society brings one building at a time.
+
 ## Open decisions
 
 Product-owner decisions are listed in [RISKS_AND_ASSUMPTIONS.md](RISKS_AND_ASSUMPTIONS.md). Technical choices that can wait:

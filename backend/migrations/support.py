@@ -30,6 +30,25 @@ _EDITED = """
 """
 
 
+_DATED = """
+    period daterange NOT NULL,
+    created_at timestamptz NOT NULL,
+    created_by uuid,
+    superseded_at timestamptz,
+"""
+
+
+def create_dated_table(table: str, definition: str) -> None:
+    """A class S table whose rows hold for a period. Only the period's end and the mark of a
+    correction ever change."""
+    short = _checked(table).partition(".")[2]
+    create_society_table(
+        table,
+        f"{_DATED} {definition}, CONSTRAINT ck_{short}_period CHECK (NOT isempty(period))",
+    )
+    op.execute(f"GRANT UPDATE (period, superseded_at) ON {table} TO app")
+
+
 def create_society_table(
     table: str, definition: str, *, app_may: str = "SELECT, INSERT", edited: str | None = None
 ) -> None:

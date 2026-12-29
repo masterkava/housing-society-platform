@@ -122,7 +122,7 @@ Notes:
 
 ### Delegation
 
-Delegation serves owners to tenants, and primary occupants to family members. An owner may delegate only from a fixed list: view dues, pay dues, book amenities, manage vehicles, view unit documents. Voting is not on the list because proxies follow bye-laws. The tenant can see what is delegated. Delegation cannot be passed on.
+Delegation serves owners to tenants, and primary occupants to family members. An owner may delegate only from a fixed list: view dues, pay dues, book amenities, manage vehicles, view unit documents. Voting is not on the list because proxies follow bye-laws. The tenant can see what is delegated. Delegation cannot be passed on. Today the list holds managing vehicles, and at home also managing the household. The others arrive with the modules they are about.
 
 ### Privilege safeguards
 

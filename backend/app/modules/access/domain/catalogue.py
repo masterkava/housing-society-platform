@@ -39,6 +39,19 @@ PERMISSIONS: Mapping[str, Permission] = {
     "people.representation.approve": Permission(),
     "people.representation.create": Permission(),
     "people.representation.read": ALWAYS,
+    "property.delegation.manage": ALWAYS,
+    "property.home.read": ALWAYS,
+    "property.household.manage": ALWAYS,
+    "property.member.manage": Permission(),
+    "property.member.read": ALWAYS,
+    # Moving out must stay possible.
+    "property.occupancy.manage": ALWAYS,
+    "property.parking.manage": Permission(),
+    "property.register.approve": Permission(),
+    "property.register.import": Permission(),
+    "property.register.read": ALWAYS,
+    "property.register.update": Permission(),
+    "property.vehicle.manage": ALWAYS,
     "society.profile.read": ALWAYS,
     "society.profile.update": Permission(),
     "society.structure.read": ALWAYS,
@@ -48,7 +61,9 @@ PERMISSIONS: Mapping[str, Permission] = {
 }
 
 # What every member of a society may do, whatever their role.
-MEMBER_PERMISSIONS = frozenset({"access.capability.read", "people.own.update"})
+MEMBER_PERMISSIONS = frozenset(
+    {"access.capability.read", "people.own.update", "property.home.read"}
+)
 
 
 class RoleKey(enum.StrEnum):
@@ -72,8 +87,20 @@ _READ_ACCESS = frozenset(
 
 _READ_SOCIETY = frozenset({"society.profile.read", "society.structure.read", "people.name.read"})
 # What the whole committee and the administrator see.
-_READ_REGISTERS = _READ_SOCIETY | {"people.party.read"}
-_KEEP_REGISTERS = frozenset({"people.party.update", "people.contact.read"})
+_READ_REGISTERS = _READ_SOCIETY | {
+    "people.party.read",
+    "property.member.read",
+    "property.register.read",
+}
+# Permissions about a household. Residents have them for their own, see `property.RegisterRoles`.
+_HOUSEHOLD = frozenset({"property.household.manage", "property.vehicle.manage"})
+_KEEP_REGISTERS = _HOUSEHOLD | {
+    "people.party.update",
+    "people.contact.read",
+    "property.occupancy.manage",
+    "property.parking.manage",
+    "property.register.update",
+}
 
 ROLE_PERMISSIONS: Mapping[RoleKey, frozenset[str]] = {
     RoleKey.SOCIETY_ADMIN: _READ_ACCESS
@@ -81,6 +108,7 @@ ROLE_PERMISSIONS: Mapping[RoleKey, frozenset[str]] = {
     | _KEEP_REGISTERS
     | {
         "people.representation.create",
+        "property.register.import",
         "people.representation.read",
         "society.profile.update",
         "society.structure.manage",
@@ -105,19 +133,21 @@ ROLE_PERMISSIONS: Mapping[RoleKey, frozenset[str]] = {
         "audit.record.read",
         "people.document.record",
         "people.representation.approve",
+        "property.member.manage",
+        "property.register.approve",
         "people.representation.read",
     },
     RoleKey.TREASURER: _READ_ACCESS | _READ_REGISTERS | {"access.assignment.approve"},
     RoleKey.COMMITTEE_MEMBER: _READ_REGISTERS,
-    RoleKey.ACCOUNTANT: _READ_SOCIETY,
+    RoleKey.ACCOUNTANT: _READ_SOCIETY | {"property.register.read"},
     RoleKey.FACILITY_MANAGER: _READ_SOCIETY
     | {"access.membership.read", "access.assignment.read", "access.assignment.create"},
     RoleKey.SOCIETY_STAFF: frozenset(),
     RoleKey.SECURITY_GUARD: frozenset(),
     # These three come from the property register, never from an appointment.
-    RoleKey.OWNER: frozenset(),
-    RoleKey.TENANT: frozenset(),
-    RoleKey.FAMILY_MEMBER: frozenset(),
+    RoleKey.OWNER: _HOUSEHOLD | {"property.delegation.manage"},
+    RoleKey.TENANT: _HOUSEHOLD | {"property.delegation.manage"},
+    RoleKey.FAMILY_MEMBER: _HOUSEHOLD,
 }
 
 OFFICES = frozenset(

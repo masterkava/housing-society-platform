@@ -5,7 +5,7 @@ from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
-from sqlalchemy import or_, select, tuple_, update
+from sqlalchemy import func, or_, select, tuple_, update
 from sqlalchemy.orm import Session
 
 from app.core.clock import Clock
@@ -375,12 +375,18 @@ def party_ids_of(
     party_id = session.scalar(
         select(Party.id).where(Party.society_id == society_id, Party.membership_id == membership_id)
     )
-    if party_id is None:
-        return []
-    merged = session.scalars(
-        select(Party.id).where(Party.society_id == society_id, Party.merged_into == party_id)
+    return sorted(all_ids_of(session, society_id, [party_id])) if party_id else []
+
+
+def all_ids_of(
+    session: Session, society_id: uuid.UUID, ids: Collection[uuid.UUID]
+) -> set[uuid.UUID]:
+    """Every id under which the registers may know these parties."""
+    in_use = func.coalesce(Party.merged_into, Party.id)
+    asked = select(in_use).where(Party.society_id == society_id, Party.id.in_(ids))
+    return set(
+        session.scalars(select(Party.id).where(Party.society_id == society_id, in_use.in_(asked)))
     )
-    return [party_id, *merged]
 
 
 def my_party_ids(uow: SocietyUnitOfWork) -> list[uuid.UUID]:

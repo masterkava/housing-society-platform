@@ -18,11 +18,11 @@ Who belongs to a society, and what each person may do there.
 
 ## How a decision is made
 
-`AccessControl` collects `HeldRole`s from its `RoleSource`s. Today the only source is appointments. F2
-adds owners, tenants, representatives, delegations and office holders, each as a source that reads
-its own register. A role can be limited to one flat or to some of its permissions. The use case says
+`AccessControl` collects `HeldRole`s from its `RoleSource`s. One reads
+appointments. `property.RegisterRoles` reads who owns or lives in a flat, what they were allowed,
+and whom they represent. Office holders follow with `committee`. A role can be limited to one flat or to some of its permissions. The use case says
 what it is about: `uow.authorise("module.resource.action", Scope("unit", unit_id))`.
 
 ## Not here yet
 
-Custom roles, delegation records, access reviews, and messages about invitations and new roles.
+Custom roles, access reviews, and messages about invitations and new roles.

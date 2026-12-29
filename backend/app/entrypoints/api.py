@@ -31,6 +31,7 @@ from app.modules.identity.public import SessionAuthenticator
 from app.modules.notifications.public import AccountMessenger, Channel, MessageProvider
 from app.modules.people.api.routes import router as people_router
 from app.modules.people.public import link_joined_person
+from app.modules.property.api.routes import router as property_router
 from app.modules.society.api.routes import router as society_router
 from app.modules.system.api.routes import router as system_router
 
@@ -68,6 +69,7 @@ def create_app(
     app.include_router(access_router)
     app.include_router(society_router)
     app.include_router(people_router)
+    app.include_router(property_router)
     app.include_router(audit_router)
     app.include_router(system_router)
 
