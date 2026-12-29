@@ -20,6 +20,9 @@ http://127.0.0.1:8000/local/messages.
 - A dialog with a form is a `FormDialog` (`src/app/form.tsx`). It shows what the server refused beside
   the field, and reads everything on screen again after a change.
 - Contact details arrive masked. Showing one is a request of its own, which the server records.
+- The import reads the CSV in the browser (`src/features/csv.ts`) and sends rows. The server checks
+  them all, and saves only after a check without errors. Its errors name a row, which the page turns
+  into the line of the spreadsheet.
 - Every text is in `src/i18n/en.ts`. The server's error codes are mapped to wording there.
 - The app and the API must share one origin. Serve `/api/` from the API and `index.html` for every
   other unknown path. Send `frame-ancestors 'none'` as a header, because a page cannot set it.

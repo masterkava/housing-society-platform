@@ -14,12 +14,18 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
+import { AccessPage } from "../features/access";
 import { BuildingsPage } from "../features/buildings";
+import { CommitteePage } from "../features/committee";
 import { FlatPage } from "../features/flat";
+import { ImportPage } from "../features/import";
 import { OverviewPage } from "../features/overview";
+import { ParkingPage } from "../features/parking";
 import { PeoplePage, PersonPage } from "../features/people";
+import { RegistersPage } from "../features/registers";
 import { SettingsPage } from "../features/settings";
 import { SocietiesPage } from "../features/societies";
+import { TenantPage, TenantsPage } from "../features/tenants";
 import { m, words } from "../i18n";
 import { AppContext, useCapabilities, useMay, useMySocieties, useSession, useSocietyId } from "./api";
 import { useSessionState, type WebSession } from "./session";
@@ -79,6 +85,10 @@ function SocietyFrame() {
   const capabilities = useCapabilities();
   const seesStructure = useMay("society.structure.read");
   const seesPeople = useMay("people.party.read");
+  const seesRegister = useMay("property.register.read");
+  const seesTenants = useMay("residency.application.read");
+  const seesCommittee = useMay("committee.holding.read");
+  const seesAccess = useMay("access.membership.read");
   const seesProfile = useMay("society.profile.read");
   const params = { societyId };
   const refused = capabilities.error instanceof ApiError && capabilities.error.code === "resource.not_found";
@@ -96,6 +106,31 @@ function SocietyFrame() {
         {seesPeople && (
           <Link to="/s/$societyId/people" params={params}>
             {m.nav.people}
+          </Link>
+        )}
+        {seesRegister && (
+          <Link to="/s/$societyId/registers" params={params}>
+            {m.nav.registers}
+          </Link>
+        )}
+        {seesRegister && (
+          <Link to="/s/$societyId/parking" params={params}>
+            {m.nav.parking}
+          </Link>
+        )}
+        {seesTenants && (
+          <Link to="/s/$societyId/tenants" params={params}>
+            {m.nav.tenants}
+          </Link>
+        )}
+        {seesCommittee && (
+          <Link to="/s/$societyId/committee" params={params}>
+            {m.nav.committee}
+          </Link>
+        )}
+        {seesAccess && (
+          <Link to="/s/$societyId/access" params={params}>
+            {m.nav.access}
           </Link>
         )}
         {seesProfile && (
@@ -164,11 +199,42 @@ const person = createRoute({
     return <PersonPage key={partyId} partyId={partyId} />;
   },
 });
+const registers = createRoute({ getParentRoute: () => society, path: "/registers", component: RegistersPage });
+const imports = createRoute({ getParentRoute: () => society, path: "/import", component: ImportPage });
+const parking = createRoute({ getParentRoute: () => society, path: "/parking", component: ParkingPage });
+const tenants = createRoute({ getParentRoute: () => society, path: "/tenants", component: TenantsPage });
+const tenant = createRoute({
+  getParentRoute: () => society,
+  path: "/tenants/$applicationId",
+  component: function OneTenant() {
+    const { applicationId } = tenant.useParams();
+    return <TenantPage key={applicationId} applicationId={applicationId} />;
+  },
+});
+const committee = createRoute({ getParentRoute: () => society, path: "/committee", component: CommitteePage });
+const access = createRoute({ getParentRoute: () => society, path: "/access", component: AccessPage });
 const settings = createRoute({ getParentRoute: () => society, path: "/settings", component: SettingsPage });
 
 const createAppRouter = (history?: RouterHistory) =>
   createRouter({
-    routeTree: root.addChildren([home, society.addChildren([overview, buildings, flat, people, person, settings])]),
+    routeTree: root.addChildren([
+      home,
+      society.addChildren([
+        overview,
+        buildings,
+        flat,
+        people,
+        person,
+        registers,
+        imports,
+        parking,
+        tenants,
+        tenant,
+        committee,
+        access,
+        settings,
+      ]),
+    ]),
     ...(history ? { history } : {}),
   });
 

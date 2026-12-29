@@ -1,7 +1,9 @@
+import type { Schemas } from "@hsp/api-client";
 import { Loading } from "@hsp/ui-web";
 import { Link } from "@tanstack/react-router";
 
 import { useMay, useMySocieties, useSocietyId } from "../app/api";
+import { S, useRead } from "../app/calls";
 import { m } from "../i18n";
 import { asTree, useNodes, useProfile } from "./queries";
 
@@ -21,6 +23,18 @@ function Office() {
   const societyId = useSocietyId();
   const nodes = useNodes();
   const profile = useProfile();
+  const confirmations = useRead(
+    ["register", "confirmations"],
+    (api, path) => api.GET(`${S}/register-confirmations`, { params: { path } }),
+    useMay("property.register.read"),
+  );
+  const committee = useRead(
+    ["committee"],
+    (api, path) => api.GET(`${S}/office-holdings`, { params: { path } }),
+    useMay("committee.holding.read"),
+  );
+  const parts = new Map(confirmations.data?.items.map((row) => [row.part, row]));
+  const count = (part: Schemas["RegisterPart"]) => parts.get(part)?.records_now ?? 0;
   const mayManage = useMay("society.structure.manage");
   if (nodes.isPending || profile.isPending) return <Loading />;
   const top = asTree(nodes.data ?? []).filter(({ depth }) => depth === 0);
@@ -29,6 +43,13 @@ function Office() {
   const steps = [
     { key: "details", to: "/s/$societyId/settings", done: Boolean(profile.data?.details) },
     { key: "buildings", to: "/s/$societyId/buildings", done: flats > 0 },
+    { key: "register", to: "/s/$societyId/import", done: count("owners") > 0 },
+    { key: "committee", to: "/s/$societyId/committee", done: committee.data ? committee.data.holdings.length > 0 : false },
+    {
+      key: "confirm",
+      to: "/s/$societyId/registers",
+      done: (["owners", "residents", "members"] as const).every((part) => parts.get(part)?.confirmed_at),
+    },
   ] as const;
   return (
     <>

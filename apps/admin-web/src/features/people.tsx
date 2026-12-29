@@ -357,7 +357,7 @@ function Merge({ party, close }: { party: Party; close: () => void }) {
       }
       done={(kept) => void navigate({ to: "/s/$societyId/people/$partyId", params: { societyId, partyId: kept.id } })}
     >
-      <PersonPicker label={m.people.keep} value={into} choose={setInto} />
+      <PersonPicker name="into" label={m.people.keep} value={into} choose={setInto} />
     </ReasonDialog>
   );
 }
@@ -450,7 +450,7 @@ function ActFor({ party, close }: { party: Party; close: () => void }) {
         })
       }
     >
-      <PersonPicker label={m.acting.whom} value={whom} choose={setWhom} />
+      <PersonPicker name="represented_id" label={m.acting.whom} value={whom} choose={setWhom} />
       <Pick name="basis" label={m.acting.basisLabel} options={m.acting.basis} />
       <fieldset>
         <legend>{m.acting.powers}</legend>

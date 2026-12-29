@@ -5,6 +5,7 @@ import { useDeferredValue, useState } from "react";
 
 import { useMay } from "../app/api";
 import { S, useChange, useRead } from "../app/calls";
+import { useFormErrors } from "../app/form";
 import { m } from "../i18n";
 import { useFlatsOf } from "./queries";
 
@@ -15,8 +16,10 @@ export function PersonPicker(props: {
   label: string;
   value: Person | null;
   choose: (person: Person | null) => void;
-  error?: string | undefined;
+  /** The name of the field in the request, for what the server says about it. */
+  name?: string;
 }) {
+  const errors = useFormErrors();
   const [text, setText] = useState("");
   const q = useDeferredValue(text.trim());
   const found = useRead(
@@ -37,7 +40,7 @@ export function PersonPicker(props: {
     );
   return (
     <div className="picker">
-      <Field label={props.label} error={props.error}>
+      <Field label={props.label} error={props.name && errors[props.name]}>
         {(field) => (
           <input
             {...field}
@@ -64,7 +67,7 @@ export function PersonPicker(props: {
               </button>
             </li>
           ))}
-          {mayAdd && !adding && (
+          {mayAdd && found.data && !adding && (
             <li>
               <button type="button" className="new" onClick={() => setAdding(true)}>
                 {m.people.addNew(text.trim())}
