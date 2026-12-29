@@ -100,7 +100,8 @@ function Tree(props: { tree: ReturnType<typeof asTree>; chosen: string; pick: ()
             to="/s/$societyId/buildings"
             params={{ societyId }}
             search={{ node: node.id }}
-            aria-current={node.id === props.chosen}
+            className={node.id === props.chosen ? "chosen" : ""}
+            aria-current={node.id === props.chosen ? "true" : undefined}
             onClick={props.pick}
           >
             <span>{node.name}</span>

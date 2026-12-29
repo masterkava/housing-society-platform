@@ -31,9 +31,9 @@ input[type="checkbox"] { width: 20px !important; min-height: 20px !important; he
 .site { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 28px; align-items: start; }
 .tree { margin: 12px 0 0; padding: 0; list-style: none; }
 .tree a { display: flex; justify-content: space-between; gap: 8px; padding: 10px 12px; border-radius: 8px; color: var(--ink); font-weight: 600; text-decoration: none; }
-.tree a:not([aria-current="true"]):hover { background: #e9e3dc; }
-.tree a[aria-current="true"] { background: var(--brick); color: #fff; }
-.tree a[aria-current="true"] .quiet { color: #fff; }
+.tree a:hover { background: #e9e3dc; }
+.tree a.chosen, .tree a.chosen:hover { background: var(--brick); color: #fff; }
+.tree a.chosen .quiet { color: #fff; }
 .site h2 { margin: 0; font-size: 26px; }
 .site .page-head p { margin: 0; }
 .site .actions { margin: 0; }
