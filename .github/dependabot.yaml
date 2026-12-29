@@ -8,12 +8,18 @@ updates:
     directory: /
     schedule: { interval: weekly }
     groups: { javascript: { patterns: ["*"], update-types: [minor, patch] } }
+    # The client generator does not support newer major versions yet.
+    ignore: [{ dependency-name: typescript, update-types: [version-update:semver-major] }]
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }
   - package-ecosystem: docker
     directory: /infrastructure/docker
     schedule: { interval: weekly }
+    # A new Python version is a decision: every dependency must support it first.
+    ignore: [{ dependency-name: python, update-types: [version-update:semver-major, version-update:semver-minor] }]
   - package-ecosystem: docker-compose
     directory: /infrastructure/docker
     schedule: { interval: weekly }
+    # ADR-003 fixes PostgreSQL 18.
+    ignore: [{ dependency-name: postgres, update-types: [version-update:semver-major] }]
