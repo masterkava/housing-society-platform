@@ -4,7 +4,7 @@ One codebase, several processes. Each process gets the credential of its own dat
 
 | Process | Command | Role |
 |---|---|---|
-| API | `uvicorn app.entrypoints.api:build --factory` | `app` |
+| API | `uvicorn app.entrypoints.api:build --factory` | `app`, and `identity` for sign-in |
 | Society worker | `python -m app.entrypoints.worker society` | `app` |
 | Platform worker | `python -m app.entrypoints.worker platform` | `platform` |
 | Relay | `python -m app.entrypoints.relay` | `relay` |
@@ -23,12 +23,14 @@ A process refuses to start with another role, or with one that can bypass row-le
 
 ## How a request stays inside its society
 
-1. `in_society("module.resource.action")` on a route checks the token, then the membership, then
-   opens a transaction limited to that society. It hands the use case a `SocietyUnitOfWork`.
+1. `in_society("module.resource.action")` on a route checks the token and its session, then the
+   membership, then opens a transaction limited to that society. It hands the use case a
+   `SocietyUnitOfWork`.
 2. The use case calls `uow.authorise(...)`. If it forgets, the transaction is rolled back.
 3. PostgreSQL applies the same limit again. A query without a society returns nothing.
 
-Until F1 adds identity and access, the shipped `DenyAll` policy refuses every request.
+Sign-in is real. Until the access module exists, the shipped `DenyAll` policy keeps everybody out of
+every society.
 
 ## How work reaches a worker
 
@@ -44,6 +46,8 @@ A consumer runs inside a database transaction, so it must not call an outside se
 1. Add the model with its data class, and import it in `app/entrypoints/composition.py`.
 2. Write the migration with `protect_society_table` from `migrations/support.py`.
 3. Add a sample row in `tests/test_database_isolation.py`. The tests fail until you do.
+
+A table about one person uses `protect_user_table` instead.
 
 ## Adding an endpoint
 

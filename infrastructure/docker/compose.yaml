@@ -52,6 +52,7 @@ services:
       HSP_DATABASE_NAME: hsp
       HSP_PASSWORD_MIGRATOR: local-migrator
       HSP_PASSWORD_APP: local-app
+      HSP_PASSWORD_IDENTITY: local-identity
       HSP_PASSWORD_RELAY: local-relay
       HSP_PASSWORD_PLATFORM: local-platform
     depends_on:
@@ -67,14 +68,15 @@ services:
       provision:
         condition: service_completed_successfully
 
-  # The API and the society worker use the synthetic users in backend/devtools until F1. That
-  # folder is mounted here because the image does not contain it.
+  # The API and the society worker use the synthetic users, memberships and mailbox in
+  # backend/devtools. That folder is mounted here because the image does not contain it.
   api:
     <<: *backend
     command: ["python", "-m", "devtools.local", "api", "0.0.0.0"]
     environment:
       HSP_ENVIRONMENT: local
       HSP_DATABASE_URL: postgresql+psycopg://app:local-app@postgres/hsp
+      HSP_IDENTITY_DATABASE_URL: postgresql+psycopg://identity:local-identity@postgres/hsp
     volumes: ["../../backend/devtools:/srv/devtools:ro"]
     ports: ["127.0.0.1:8000:8000"]
     healthcheck:

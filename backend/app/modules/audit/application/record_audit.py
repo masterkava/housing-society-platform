@@ -4,9 +4,11 @@ import uuid
 from collections.abc import Mapping
 from dataclasses import dataclass
 
+from sqlalchemy.orm import Session
+
 from app.core.clock import Clock
 from app.core.database import SocietyUnitOfWork
-from app.modules.audit.infrastructure.tables import AuditRecord
+from app.modules.audit.infrastructure.tables import AccountAuditRecord, AuditRecord
 from app.shared.identifiers import new_id
 
 MASK = "***"
@@ -58,11 +60,42 @@ def record_audit(
     uow.session.add(record)
 
 
-def digest(record: AuditRecord) -> str:
+def record_account_audit(
+    session: Session,
+    clock: Clock,
+    *,
+    user_account_id: uuid.UUID,
+    action: str,
+    object_type: str,
+    object_id: uuid.UUID,
+    request_id: str,
+    changes: Mapping[str, Change] | None = None,
+    reason: str | None = None,
+) -> None:
+    """The same for one user account, for events that belong to no society."""
+    record = AccountAuditRecord(
+        id=new_id(),
+        user_account_id=user_account_id,
+        occurred_at=clock.now(),
+        actor_kind="user",
+        actor_user_id=user_account_id,
+        action=action,
+        object_type=object_type,
+        object_id=object_id,
+        changes={name: change.as_stored() for name, change in (changes or {}).items()},
+        reason=reason,
+        request_id=request_id,
+    )
+    record.digest = digest(record)
+    session.add(record)
+
+
+def digest(record: AuditRecord | AccountAuditRecord) -> str:
     """Lets a record be compared with its write-once copy. It covers every other column."""
+    owner = record.society_id if isinstance(record, AuditRecord) else record.user_account_id
     content = [
         str(record.id),
-        str(record.society_id),
+        str(owner),
         int(record.occurred_at.timestamp() * 1_000_000),
         record.actor_kind,
         str(record.actor_user_id),

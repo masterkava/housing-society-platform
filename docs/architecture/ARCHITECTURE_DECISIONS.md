@@ -34,6 +34,7 @@ All records have status **Proposed** until the product owner approves the bluepr
 | 028 | One data class per table and narrow database roles |
 | 029 | Legal member register separate from ownership |
 | 030 | The outbox is the only retry mechanism |
+| 031 | One-time codes are sent at once, not through the outbox |
 
 ## ADR-001 Modular monolith
 
@@ -239,6 +240,14 @@ All records have status **Proposed** until the product owner approves the bluepr
 - **Rationale**: a crash, a lost queue and a failed handler all follow one path. The state is visible in one table.
 - **Trade-offs**: the first retry comes after two minutes. Anything that needs a faster retry, such as an OTP, needs its own short retry around the provider call.
 
+## ADR-031 One-time codes are sent at once, not through the outbox
+
+- **Context**: a person waits for the code. The outbox retries after two minutes, keeps its payload, and has no queue for work that belongs to a user and not to a society.
+- **Options**: the outbox with an encrypted payload; a separate queue for users; a call inside the request.
+- **Decision**: the request commits the challenge, then calls the provider outside any transaction, at most twice for each provider, and then records the result. If every provider fails, the person is told and can ask again. Security alerts to one person use the same path.
+- **Rationale**: a readable code is never stored or queued. A failure is visible at once, instead of a code that arrives after it has expired.
+- **Trade-offs**: a slow provider holds a request thread, so each adapter must have a timeout of a few seconds. A crash between commit and call loses the message, and the person asks again. An alert that fails is logged and not repeated.
+
 ## Open decisions
 
 Product-owner decisions are listed in [RISKS_AND_ASSUMPTIONS.md](RISKS_AND_ASSUMPTIONS.md). Technical choices that can wait:
@@ -247,7 +256,7 @@ Product-owner decisions are listed in [RISKS_AND_ASSUMPTIONS.md](RISKS_AND_ASSUM
 |---|---|
 | Masked-calling provider | Release 2 |
 | Error monitoring vendor and data location. F0 writes structured, scrubbed error logs, which stay in Mumbai. Choose a vendor before real data is used | Shadow pilot |
-| OTP provider pair | F1 |
+| OTP provider pair. The port and failover exist, and no provider is connected | Before the pilot uses real phones |
 | PDF rendering tool, including Indian scripts | 1B |
 | Gate device model and management | Release 2 |
 | Secret ballot method | Release 4 |

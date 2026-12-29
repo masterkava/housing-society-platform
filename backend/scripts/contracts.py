@@ -13,8 +13,10 @@ from app.core.access import DenyAll
 from app.core.clock import SystemClock
 from app.core.database import Database
 from app.core.http import ApiServices
-from app.entrypoints.api import create_app
+from app.entrypoints.api import build_identity, create_app
 from app.entrypoints.composition import build_catalogue
+from devtools.local import NoBreaches
+from devtools.local_settings import local_settings
 
 ROOT = Path(__file__).resolve().parents[2] / "contracts"
 
@@ -23,7 +25,8 @@ def current() -> dict[str, dict[str, Any]]:
     clock, deny = SystemClock(), DenyAll()
     # The engine connects lazily, so no database is needed here.
     database = Database("postgresql+psycopg://", process="contracts")
-    app = create_app(ApiServices(database, deny, deny, clock))
+    identity = build_identity(local_settings("local", "", ""), database, clock, {}, NoBreaches())
+    app = create_app(ApiServices(database, deny, deny, clock), identity)
     catalogue = build_catalogue(clock)
     events = {name: event.payload for name, (event, _) in catalogue.society.items()}
     events |= {name: event.payload for name, (event, _) in catalogue.platform.items()}

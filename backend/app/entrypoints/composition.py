@@ -1,6 +1,9 @@
 """The one place where modules are put together. Both the API and the workers use it."""
 
-import app.modules.audit.infrastructure.tables  # noqa: F401  # registers the tables
+# Each of these registers its tables.
+import app.modules.audit.infrastructure.tables
+import app.modules.identity.infrastructure.tables
+import app.modules.notifications.infrastructure.tables  # noqa: F401
 from app.core.clock import Clock
 from app.core.events import EventCatalogue
 from app.core.jobs import JobRunner

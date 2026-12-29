@@ -33,6 +33,11 @@ class Unauthenticated(DomainError):
     title = "Sign in to continue"
 
 
+class StepUpNeeded(Unauthenticated):
+    code = "auth.step_up_needed"
+    title = "Confirm that it is you to continue"
+
+
 class PermissionDenied(DomainError):
     code = "access.denied"
     title = "You are not allowed to do this"
@@ -51,3 +56,17 @@ class Conflict(DomainError):
 class Invalid(DomainError):
     code = "request.invalid"
     title = "Some of the information is not valid"
+
+
+class TooManyRequests(DomainError):
+    code = "request.too_many"
+    title = "Too many attempts. Try again later"
+
+    def __init__(self, retry_after_seconds: int) -> None:
+        super().__init__()
+        self.retry_after_seconds = max(1, retry_after_seconds)
+
+
+class Unavailable(DomainError):
+    code = "service.unavailable"
+    title = "The service is temporarily unavailable"

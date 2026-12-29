@@ -28,10 +28,12 @@ Class: P platform, A platform data about one society, U user, S society, B bridg
 
 | Entity | Class | Important attributes and constraints |
 |---|---|---|
-| `identity.user_account` | U | Verified phone, unique when active. Optional verified email, unique when active. Status |
-| `identity.credential` | U | Password hash, passkey, or TOTP secret (encrypted) |
-| `identity.session` | U | Refresh-token hash, family id, device, expiry, revoked at |
-| `identity.otp_challenge` | U | Code hash, purpose, attempts, expiry |
+| `identity.user_account` | U | Verified phone, verified email, or both, each unique among open accounts. Encrypted, with a keyed hash for lookup. Status |
+| `identity.credential` | U | Password hash, TOTP secret (encrypted) or recovery-code hash. The secret is erased when it ends. Passkeys come with the web app |
+| `identity.session` | U | One device, which is one family of refresh tokens. Expiry, last second factor, ended at and why |
+| `identity.refresh_token` | U | Token hash, session, previous token, used at. One unused token per session |
+| `identity.otp_challenge` | U | Code hash, purpose, contact (encrypted), attempts, expiry |
+| `identity.attempt` | U | Rate limits: kind, hashes of the subject and the address, time, succeeded |
 | `platform.society_registry` | A | Society id, name, status, cell, activated at, billing customer |
 | `platform.jurisdiction_profile` | P | State, organisation type, version, effective from, rules |
 | `platform.customer` | P | The party that buys. One customer may pay for many societies, for example a managing agent |

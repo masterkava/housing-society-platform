@@ -111,3 +111,21 @@ def test_a_table_without_a_data_class_is_reported(migrator: Engine) -> None:
         unclassified = problems(connection, metadata_with_sample({}))
         connection.rollback()
     assert unregistered == unclassified == ["core.sample: no data class"]
+
+
+def test_a_user_table_that_shows_other_people_is_reported(migrator: Engine) -> None:
+    metadata = metadata_with_sample(data_class(DataClass.USER))
+    good = (
+        "CREATE TABLE core.sample (id uuid PRIMARY KEY, user_account_id uuid);"
+        + FORCED
+        + "CREATE POLICY own ON core.sample FOR SELECT TO app"
+        " USING (user_account_id = (SELECT core.current_user_id()));"
+    )
+    with migrator.connect() as connection:
+        connection.exec_driver_sql(good)
+        assert problems(connection, metadata) == []
+        connection.exec_driver_sql("CREATE POLICY wide ON core.sample TO app USING (true)")
+        assert problems(connection, metadata) == [
+            "core.sample: policy wide shows more than the own user"
+        ]
+        connection.rollback()
