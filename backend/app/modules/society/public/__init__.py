@@ -1,6 +1,44 @@
 """Public interface of the society module."""
 
 from app.modules.society.application.profile import current_jurisdiction
-from app.modules.society.application.structure import containing_nodes, require_node
+from app.modules.society.application.structure import (
+    MANAGE_STRUCTURE,
+    NewNode,
+    containing_nodes,
+    insert_node,
+    present_nodes,
+    require_node,
+)
+from app.modules.society.application.units import (
+    KnownUnit,
+    NewUnit,
+    UnitFilter,
+    current_unit,
+    end_unit,
+    find_units,
+    insert_units,
+    known_units,
+    units_by_key,
+)
+from app.modules.society.domain.structure import NodeKind, UnitKind
 
-__all__ = ["containing_nodes", "current_jurisdiction", "require_node"]
+__all__ = [
+    "MANAGE_STRUCTURE",
+    "KnownUnit",
+    "NewNode",
+    "NewUnit",
+    "NodeKind",
+    "UnitFilter",
+    "UnitKind",
+    "containing_nodes",
+    "current_jurisdiction",
+    "current_unit",
+    "end_unit",
+    "find_units",
+    "insert_node",
+    "insert_units",
+    "known_units",
+    "present_nodes",
+    "require_node",
+    "units_by_key",
+]

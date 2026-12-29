@@ -79,6 +79,7 @@ type = "layers"
 layers = [
     "app.entrypoints",
     "app.modules.system",
+    "app.modules.property",
     "app.modules.people",
     "app.modules.access",
     "app.modules.society",
@@ -162,6 +163,17 @@ protected_modules = [
 allowed_importers = ["app.modules.people", "app.entrypoints"]
 
 [[tool.importlinter.contracts]]
+name = "Only the public part of property is used by others"
+type = "protected"
+protected_modules = [
+    "app.modules.property.domain",
+    "app.modules.property.application",
+    "app.modules.property.infrastructure",
+    "app.modules.property.api",
+]
+allowed_importers = ["app.modules.property", "app.entrypoints"]
+
+[[tool.importlinter.contracts]]
 name = "Only the public part of notifications is used by others"
 type = "protected"
 protected_modules = [
@@ -180,6 +192,7 @@ source_modules = [
     "app.modules.notifications.domain",
     "app.modules.people.domain",
     "app.modules.platform.domain",
+    "app.modules.property.domain",
     "app.modules.society.domain",
 ]
 forbidden_modules = ["fastapi", "starlette", "sqlalchemy", "celery"]

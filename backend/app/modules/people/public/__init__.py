@@ -1,8 +1,10 @@
 """Public interface of the people module."""
 
 from app.modules.people.application.parties import (
+    READ_NAMES,
     KnownParty,
     NewParty,
+    all_ids_of,
     find_by_contacts,
     insert_parties,
     known_parties,
@@ -15,10 +17,12 @@ from app.modules.people.application.representations import represented_by
 from app.modules.people.domain.people import PartyKind, Power
 
 __all__ = [
+    "READ_NAMES",
     "KnownParty",
     "NewParty",
     "PartyKind",
     "Power",
+    "all_ids_of",
     "find_by_contacts",
     "insert_parties",
     "known_parties",

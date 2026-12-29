@@ -29,6 +29,8 @@ from app.modules.audit.public import Change, record_audit
 from app.modules.identity.api.dependencies import IdentityHttp
 from app.modules.identity.infrastructure.tables import UserAccount, UserSession
 from app.modules.people.infrastructure.tables import ContactPoint, Party, Representation
+from app.modules.platform.infrastructure.tables import SocietyRegistration
+from app.modules.property.infrastructure.tables import Occupancy
 from tests.conftest import FakeAccess, FakeClock, add_member, context_for, session_id_of
 
 USER = uuid.uuid7()
@@ -224,7 +226,94 @@ def my_contact(client: TestClient, society: uuid.UUID, database: Database) -> An
     return contact
 
 
+def register_of(client: TestClient, society: uuid.UUID, unit: Any) -> Any:
+    return client.get(f"{base(society)}/units/{unit}/register").json()
+
+
+def in_register(action: str, path: str, *found: str) -> Factory:
+    """Does it for a new flat, and finds the id in the flat's register."""
+
+    def make(client: TestClient, society: uuid.UUID, database: Database) -> Any:
+        unit, person = a_unit(client, society, database), a_party(client, society, database)
+        body = about(action, person)
+        response = client.post(f"{base(society)}/units/{unit}/{path}", json=body)
+        assert response.is_success, response.text
+        value = register_of(client, society, unit)
+        for name in found:
+            value = value[name][0]
+        return value["id"]
+
+    return make
+
+
+a_household = in_register("startOccupancy", "occupancies", "occupancies")
+
+
+def at_home(path: str, body: dict[str, Any], *found: str) -> Factory:
+    """Something of a household."""
+
+    def make(client: TestClient, society: uuid.UUID, database: Database) -> Any:
+        unit, person = a_unit(client, society, database), a_party(client, society, database)
+        moved = about("startOccupancy", person)
+        home = client.post(f"{base(society)}/units/{unit}/occupancies", json=moved).json()
+        occupancy = home["occupancies"][0]["id"]
+        sent = {**body, **({"party_id": person} if path == "delegations" else {})}
+        response = client.post(f"{base(society)}/occupancies/{occupancy}/{path}", json=sent)
+        assert response.is_success, response.text
+        (row,) = register_of(client, society, unit)["occupancies"]
+        return row[found[0]][-1][found[1]]
+
+    return make
+
+
+def a_slot(client: TestClient, society: uuid.UUID, _: Database) -> Any:
+    body = {"items": [{"label": f"P-{uuid.uuid4().hex[:8]}"}]}
+    return client.post(f"{base(society)}/parking-slots", json=body).json()["items"][0]["id"]
+
+
+def a_taken_slot(client: TestClient, society: uuid.UUID, database: Database) -> Any:
+    slot, unit = a_slot(client, society, database), a_unit(client, society, database)
+    body = {"unit_id": unit, "since": "2027-01-01"}
+    assert client.post(f"{base(society)}/parking-slots/{slot}/allot", json=body).is_success
+    return slot
+
+
+def about(action: str, person: Any) -> dict[str, Any]:
+    """The body of an operation, about this person."""
+    text = json.dumps(BODIES[action]).replace(SOMEBODY, str(person))
+    text = text.replace("NEW-NUMBER", uuid.uuid4().hex)
+    return json.loads(text)  # type: ignore[no-any-return]
+
+
 OBJECT_FACTORIES: dict[str, Factory] = {
+    "getUnitRegister": a_unit,
+    "transferOwnership": a_unit,
+    "correctOwnership": in_register("transferOwnership", "ownership", "ownership"),
+    "startOccupancy": a_unit,
+    "endOccupancy": a_household,
+    "saveLease": a_household,
+    "addOccupant": a_household,
+    "removeOccupant": at_home(
+        "occupants",
+        {"display_name": "Ravi", "relationship": "parent"},
+        "occupants",
+        "occupant_id",
+    ),
+    "countChildren": a_household,
+    "addVehicle": a_household,
+    "removeVehicle": at_home(
+        "vehicles", {"kind": "car", "registration_number": "MH12ZZ0001"}, "vehicles", "id"
+    ),
+    "giveUnitPower": a_household,
+    "takeUnitPower": at_home("delegations", {"power": "manage_vehicles"}, "delegations", "id"),
+    "admitMember": a_unit,
+    "endMember": in_register("admitMember", "members", "members"),
+    "issueCertificate": a_unit,
+    "endCertificate": in_register("issueCertificate", "share-certificates", "certificates"),
+    "allotParkingSlot": a_slot,
+    "releaseParkingSlot": a_taken_slot,
+    "removeParkingSlot": a_slot,
+    "removeUnit": a_unit,
     "getParty": a_party,
     "updateParty": a_party,
     "mergeParty": a_party,
@@ -251,11 +340,45 @@ OBJECT_FACTORIES: dict[str, Factory] = {
 }
 
 # Operations whose body names another object of the same society.
-SECOND_OBJECT: dict[str, tuple[str, Factory]] = {"mergeParty": ("into", a_party)}
+SECOND_OBJECT: dict[str, tuple[str, Factory]] = {
+    "mergeParty": ("into", a_party),
+    "allotParkingSlot": ("unit_id", a_unit),
+}
+# In a body, this stands for a person of the society.
+SOMEBODY = "00000000-0000-7000-8000-000000000001"
 
 # A valid body for each operation inside a society that takes one.
 REASON = {"reason": "as decided"}
+OWNERSHIP = {
+    "owners": [{"party_id": SOMEBODY}],
+    "primary_party_id": SOMEBODY,
+    "since": "2027-01-01",
+    "basis": "resale",
+}
+ENDS = {"on": "2027-02-01", **REASON}
 BODIES: dict[str, dict[str, Any]] = {
+    "transferOwnership": OWNERSHIP,
+    "correctOwnership": {**OWNERSHIP, **REASON},
+    "startOccupancy": {"kind": "let", "primary_party_id": SOMEBODY, "since": "2026-01-01"},
+    "endOccupancy": ENDS,
+    "saveLease": {"starts": "2027-01-01", "ends": "2027-12-01"},
+    "addOccupant": {"display_name": "Ravi", "relationship": "parent"},
+    "countChildren": {"children_count": 2},
+    "addVehicle": {"kind": "car", "registration_number": "MH12AB1234"},
+    "giveUnitPower": {"party_id": SOMEBODY, "power": "manage_vehicles"},
+    "admitMember": {"party_id": SOMEBODY, "member_class": "member", "register_number": "1"},
+    "endMember": ENDS,
+    "issueCertificate": {"number": "NEW-NUMBER", "shares": 10, "holders": [SOMEBODY]},
+    "endCertificate": {**ENDS, "ended_as": "transferred"},
+    "confirmRegister": {"part": "owners"},
+    "createParkingSlots": {"items": [{"label": "P-1"}]},
+    "allotParkingSlot": {"unit_id": str(uuid.uuid7()), "since": "2027-01-01"},
+    "releaseParkingSlot": ENDS,
+    "importRegister": {
+        "dry_run": True,
+        "rows": [{"flat": "A-101", "part": "owner", "name": "Asha"}],
+    },
+    "removeUnit": REASON,
     "createParty": {
         "display_name": "Asha",
         "contacts": [{"kind": "phone", "value": "9000000001"}],
@@ -351,6 +474,25 @@ def add_recent_second_factor(database: Database, user: uuid.UUID) -> None:
         )
 
 
+def register_society(database: Database, society: uuid.UUID) -> None:
+    """Rules that depend on the state and the kind of society need this."""
+    now = FakeClock().now()
+    with database.transaction() as session:
+        session.add(
+            SocietyRegistration(
+                society_id=society,
+                name="Green Park",
+                organisation_type="cooperative_housing_society",
+                state_code="MH",
+                status="active",
+                version=1,
+                creation_key=str(society),
+                created_at=now,
+                updated_at=now,
+            )
+        )
+
+
 def test_every_operation_declares_a_permission(api: FastAPI) -> None:
     routes = [
         route
@@ -404,6 +546,7 @@ def test_every_operation_hides_objects_of_other_societies(
     for user, society in ((USER, society_a), (STRANGER, society_b)):
         add_member(app_db, society, user, "society_admin", "secretary")
         add_recent_second_factor(databases["identity"], user)
+        register_society(databases["platform"], society)
     stranger = TestClient(api, headers={"Authorization": f"Bearer {STRANGER}"})
     for method, path, operation in operations(api):
         own_ids = [p["name"] for p in operation["parameters"] if p["in"] == "path"]
@@ -416,10 +559,17 @@ def test_every_operation_hides_objects_of_other_societies(
         if name in SECOND_OBJECT:
             field, factory = SECOND_OBJECT[name]
             body = {**(body or {}), field: str(factory(stranger, society_b, app_db))}
+        if body and SOMEBODY in json.dumps(body):
+            person = a_party(stranger, society_b, app_db)
+            if name == "giveUnitPower":
+                with app_db.society_transaction(context_for(society_b), FakeAccess()) as uow:
+                    home = select(Occupancy.primary_party_id).where(Occupancy.id == ids[id_name])
+                    person = uow.session.scalar(home)
+            body = about(name, person)
         # The person who may not see it is tried first, before the object is used up.
         hidden = client.request(method, path.format(society_id=society_a, **ids), json=body)
         visible = stranger.request(method, path.format(society_id=society_b, **ids), json=body)
-        assert visible.is_success, visible.text
+        assert visible.is_success, (name, visible.text)
         assert_problem(hidden, 404, "resource.not_found")
 
 

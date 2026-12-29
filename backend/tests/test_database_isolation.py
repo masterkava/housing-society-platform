@@ -45,6 +45,14 @@ def sample_rows(society_id: uuid.UUID, clock: FakeClock) -> dict[str, Any]:
     now, event_id, membership_id = clock.now(), uuid.uuid7(), uuid.uuid7()
     node_id, unit_id = uuid.uuid7(), uuid.uuid7()
     party_id, other_party = uuid.uuid7(), uuid.uuid7()
+    tenure_id, occupancy_id, slot_id, certificate_id = (uuid.uuid7() for _ in range(4))
+
+    def dated(**values: Any) -> dict[str, Any]:
+        return {
+            "id": uuid.uuid7(), "society_id": society_id, "created_at": now,
+            "period": Range(date(2027, 1, 1), None), **values,
+        }  # fmt: skip
+
     edited = {"society_id": society_id, "version": 1, "created_at": now, "updated_at": now}
     return {
         "core.outbox_event": {
@@ -109,6 +117,50 @@ def sample_rows(society_id: uuid.UUID, clock: FakeClock) -> dict[str, Any]:
             "represented_id": other_party, "basis": "guardian", "powers": ["manage_household"],
             "document": "d", "period": Range(date(2027, 1, 1), None), "status": "proposed",
             "proposed_at": now,
+        },
+        "property.ownership_tenure": dated(
+            id=tenure_id, unit_id=unit_id, basis="resale", shares_stated=False,
+            primary_party_id=party_id,
+        ),
+        "property.ownership_share": {
+            "id": uuid.uuid7(), "society_id": society_id, "tenure_id": tenure_id,
+            "party_id": party_id, "position": 1,
+        },
+        "property.member_record": dated(
+            unit_id=unit_id, party_id=party_id, holder_order=1, register_number="1", sort_key="1",
+            **{"class": "member"},
+        ),
+        "property.share_certificate": dated(
+            id=certificate_id, unit_id=unit_id, number="1", shares=10
+        ),
+        "property.share_certificate_holder": {
+            "id": uuid.uuid7(), "society_id": society_id, "certificate_id": certificate_id,
+            "party_id": party_id, "position": 1,
+        },
+        "property.occupancy": dated(
+            id=occupancy_id, unit_id=unit_id, kind="let", household=1, primary_party_id=party_id,
+            children_count=0,
+        ),
+        "property.occupant": dated(
+            occupancy_id=occupancy_id, party_id=party_id, relationship="primary"
+        ),
+        "property.lease": {
+            **edited, "id": uuid.uuid7(), "occupancy_id": occupancy_id,
+            "term": Range(date(2027, 1, 1), date(2027, 12, 1)), "police_check": "not_started",
+        },
+        "property.unit_delegation": dated(
+            occupancy_id=occupancy_id, party_id=party_id, power="manage_vehicles"
+        ),
+        "property.vehicle": dated(
+            occupancy_id=occupancy_id, kind="car", registration_number="MH12AB1234"
+        ),
+        "property.parking_slot": {
+            **edited, "id": slot_id, "label": "P1", "sort_key": "p1", "kind": "open",
+        },
+        "property.parking_allotment": dated(slot_id=slot_id, unit_id=unit_id),
+        "property.register_confirmation": {
+            "id": uuid.uuid7(), "society_id": society_id, "part": "owners", "records": 1,
+            "confirmed_at": now,
         },
         "audit.audit_record": {
             "id": uuid.uuid7(), "society_id": society_id, "occurred_at": now,

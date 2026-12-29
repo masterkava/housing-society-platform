@@ -141,6 +141,11 @@ def remove_node(uow: SocietyUnitOfWork, clock: Clock, node_id: uuid.UUID) -> Non
     _audit(uow, clock, node, "removed", {"name": (node.name, None)})
 
 
+def present_nodes(uow: SocietyUnitOfWork) -> Sequence[StructureNode]:
+    """For use cases of other modules, which have checked their own permission."""
+    return uow.session.scalars(select(StructureNode).where(_present(uow))).all()
+
+
 def require_node(uow: SocietyUnitOfWork, node_id: uuid.UUID) -> StructureNode:
     """A node that has not been removed."""
     node = get_row(uow, StructureNode, node_id)

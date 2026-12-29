@@ -1,7 +1,7 @@
 """Tables owned by the kernel. Privileges and policies are in the migrations."""
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 
 from sqlalchemy import (
@@ -15,7 +15,7 @@ from sqlalchemy import (
     Uuid,
     text,
 )
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import DATERANGE, JSONB, Range
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base, DataClass, data_class
@@ -161,3 +161,16 @@ class EditedRow(SocietyRow):
     created_by: Mapped[uuid.UUID | None] = mapped_column(Uuid)
     updated_at: Mapped[datetime] = mapped_column(Instant)
     updated_by: Mapped[uuid.UUID | None] = mapped_column(Uuid)
+
+
+class DatedRow(SocietyRow):
+    """Something that held for a period. Start included, end excluded, an open side has no date.
+
+    A correction marks the row superseded and adds another, so that the register can be shown as it
+    stood on any past day.
+    """
+
+    period: Mapped[Range[date]] = mapped_column(DATERANGE)
+    created_at: Mapped[datetime] = mapped_column(Instant)
+    created_by: Mapped[uuid.UUID | None] = mapped_column(Uuid)
+    superseded_at: Mapped[datetime | None] = mapped_column(Instant)

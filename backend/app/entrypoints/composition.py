@@ -7,6 +7,7 @@ import app.modules.identity.infrastructure.tables
 import app.modules.notifications.infrastructure.tables
 import app.modules.people.infrastructure.tables
 import app.modules.platform.infrastructure.tables
+import app.modules.property.infrastructure.tables
 import app.modules.society.infrastructure.tables  # noqa: F401
 from app.core.clock import Clock
 from app.core.config import ContactSettings
@@ -17,12 +18,12 @@ from app.modules.access.application.invitations import FirstAdministratorInviter
 from app.modules.access.public import AccessControl, AppointedRoles
 from app.modules.identity.public import ContactVault
 from app.modules.platform.public import ADMINISTRATOR_INVITED
+from app.modules.property.public import RegisterRoles
 from app.modules.system.public import system_check_job
 
 
 def build_access(clock: Clock) -> AccessControl:
-    """F2 adds the sources for owners, tenants, representatives and office holders."""
-    return AccessControl([AppointedRoles(clock)])
+    return AccessControl([AppointedRoles(clock), RegisterRoles(clock)])
 
 
 def build_vault(settings: ContactSettings) -> ContactVault:

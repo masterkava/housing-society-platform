@@ -47,7 +47,6 @@ Class: P platform, A platform data about one society, U user, S society, B bridg
 | `access.invitation` | B | Contact (encrypted, with a keyed hash), name, whether it is for the first administrator, status, expiry. One open invitation per contact and society |
 | `access.role_assignment` | S | Membership, role, status, reason, who proposed and who decided, valid until. A check constraint refuses a decision by the proposer. An optional structure node limits it to one building (ADR-033) |
 | `access.role`, `role_permission`, `role_grant_rule` | S | Custom roles of a society, later. Standard roles and their grant rules are in code (ADR-032) |
-| `access.unit_delegation` | S | Unit, grantor party, grantee party, permission, occupancy, valid period. Also holds what a primary occupant allows each family member |
 
 ### Administration
 
@@ -66,14 +65,16 @@ Class: P platform, A platform data about one society, U user, S society, B bridg
 | `people.consent_record` | Purpose, notice version, given at, withdrawn at. Append only |
 | `property.ownership_tenure` | Unit, period, legal basis, primary party. No overlap per unit among rows in force |
 | `property.ownership_share` | Tenure, party, numerator, denominator, or "not stated". Stated shares total exactly 1 |
-| `property.member_record` | Party, unit, register number, class (member, joint, associate, provisional), holder order, linked member, admitted on, ceased on, reason |
+| `property.member_record` | Party, unit, register number, class (member, joint, associate, provisional), holder order, period, reason for its end. One holder for each place in a unit at a time |
 | `property.share_certificate` | Certificate number, shares, holders in order, issued, transferred, cancelled |
 | `property.occupancy` | Unit, type (owner, let, company, caretaker), household number, primary occupant, period. No overlap per unit and household number. More than one household needs the society's permission |
-| `property.occupant` | Occupancy, party, relationship, period. Permissions are in `access.unit_delegation` |
+| `property.occupant` | Occupancy, party, relationship, period |
+| `property.unit_delegation` | Occupancy, party, permission, period. What an owner allows the tenant, and the primary occupant the others at home. Kept beside the occupancy, because it ends with it (ADR-034) |
 | `property.lease` | Occupancy, term, agreement document, police-verification status |
 | `property.parking_slot`, `parking_allotment` | One current allotment per slot |
-| `property.vehicle` | Unit, registration number, type |
-| `property.nomination` | Member record, nominee, percentage, registered on, revoked on |
+| `property.vehicle` | Occupancy, registration number, type, period |
+| `property.register_confirmation` | Part (owners, residents, members, parking), number of records, who confirmed it and when. Append only |
+| `property.nomination` | Member record, nominee, percentage, registered on, revoked on. Not built yet |
 | `residency.application`, `verification_check`, `move_record` | Status history |
 | `committee.term`, `office_holding` | Office, party, kind (elected, acting, administrator), legal basis, period. One holder per single-seat office at a time |
 

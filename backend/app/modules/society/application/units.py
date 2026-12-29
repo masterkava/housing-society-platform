@@ -6,7 +6,7 @@ from datetime import date
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import select, tuple_
+from sqlalchemy import ColumnElement, and_, select, tuple_
 from sqlalchemy.dialects.postgresql import Range
 
 from app.core.access import Scope
@@ -118,11 +118,32 @@ def current_unit(uow: SocietyUnitOfWork, unit_id: uuid.UUID, *, lock: bool = Fal
     return unit
 
 
-def unit_labels(uow: SocietyUnitOfWork, ids: Collection[uuid.UUID]) -> dict[uuid.UUID, str]:
+@dataclass(frozen=True)
+class KnownUnit:
+    id: uuid.UUID
+    label: str
+    sort_key: str
+    node_id: uuid.UUID | None
+    floor_label: str | None
+
+
+def _known(uow: SocietyUnitOfWork, condition: ColumnElement[bool]) -> list[KnownUnit]:
     rows = uow.session.execute(
-        select(Unit.id, Unit.label).where(Unit.society_id == uow.society_id, Unit.id.in_(ids))
+        select(Unit.id, Unit.label, Unit.sort_key, Unit.node_id, Unit.floor_label).where(
+            Unit.society_id == uow.society_id, condition
+        )
     )
-    return {row.id: row.label for row in rows}
+    return [KnownUnit(*row) for row in rows]
+
+
+def known_units(uow: SocietyUnitOfWork, ids: Collection[uuid.UUID]) -> dict[uuid.UUID, KnownUnit]:
+    return {unit.id: unit for unit in _known(uow, Unit.id.in_(ids))}
+
+
+def units_by_key(uow: SocietyUnitOfWork, keys: Collection[str]) -> dict[str, KnownUnit]:
+    """Current units by the sort key of their label."""
+    found = _known(uow, and_(Unit.ended_on.is_(None), Unit.sort_key.in_(keys)))
+    return {unit.sort_key: unit for unit in found}
 
 
 def add_units(uow: SocietyUnitOfWork, clock: Clock, new: Sequence[NewUnit]) -> list[Unit]:
