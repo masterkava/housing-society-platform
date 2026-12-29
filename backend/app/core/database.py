@@ -71,6 +71,12 @@ class SocietyUnitOfWork:
                 raise refusal
         self._checked.add(permission)
 
+    def may(self, permission: str, target: Scope | None = None) -> bool:
+        """For leaving something out of an answer. It does not replace `authorise`."""
+        if self.context.actor.is_system:
+            return True
+        return self.access.refusal(self.session, self.context, permission, target) is None
+
     def lock(self, name: str) -> None:
         """Makes others in this society with the same name wait until this transaction ends."""
         self.session.execute(

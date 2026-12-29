@@ -1,15 +1,13 @@
 """People, invitations and roles of one society."""
 
 import uuid
-from dataclasses import dataclass
 from typing import Annotated
-
-from fastapi import Depends, Request
 
 from app.core.database import SocietyUnitOfWork
 from app.core.errors import FieldError, Invalid
 from app.core.fields import Cursor, Limit
 from app.core.http import ClockDep, in_society, problem_responses, society_router
+from app.modules.access.api.dependencies import AccessDep
 from app.modules.access.api.schemas import (
     AssignmentInput,
     AssignmentPage,
@@ -49,7 +47,6 @@ from app.modules.access.application.invitations import (
     invite,
     list_invitations,
 )
-from app.modules.access.application.policy import AccessControl
 from app.modules.access.domain.catalogue import FOR_ONE_BUILDING, GRANT_RULES, ROLE_PERMISSIONS
 from app.modules.access.infrastructure.tables import Invitation
 from app.modules.identity.public import Contact, ContactVault, NotAContact
@@ -57,20 +54,6 @@ from app.shared.pagination import DEFAULT_PAGE_SIZE
 
 router = society_router("access")
 CONFLICT = problem_responses(409)
-
-
-@dataclass(frozen=True)
-class AccessHttp:
-    control: AccessControl
-    vault: ContactVault
-
-
-def get_access(request: Request) -> AccessHttp:
-    access: AccessHttp = request.app.state.access
-    return access
-
-
-AccessDep = Annotated[AccessHttp, Depends(get_access)]
 
 
 @router.get(

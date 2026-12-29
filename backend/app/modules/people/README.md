@@ -1,0 +1,23 @@
+# people
+
+People and organisations that one society knows, whether or not they use the app.
+
+- **Public**: `known_parties`, `my_party_ids`, `party_ids_of`, `require_parties`, `insert_parties`,
+  `find_by_contacts`, `represented_by`, and `link_joined_person`, which `access` calls when somebody
+  accepts an invitation.
+- **Surface**: `parties`, `contact-points`, `representations`, `my-record` and `my-contact-points`
+  inside a society.
+
+## Invariants
+
+- One person with flats in two societies has two records. Neither society can tell.
+- A phone number or address is private at first. Only the person can share it with the committee. The
+  administrator and the secretary can look at a private one, and each look is recorded.
+- A login is linked to a record only when the invited person accepts. Nobody can link it for them.
+- Two records of one person can be joined. Registers keep the old id, which leads to the new one.
+- A representation is proposed by one person and confirmed by another, for stated powers and dates.
+- Of an identity document only its kind and last four characters are kept. Aadhaar is not even a kind.
+
+## Not here yet
+
+Consent records (with the directory), and more viewers for a shared number than the committee.

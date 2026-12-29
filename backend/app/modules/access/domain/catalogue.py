@@ -30,6 +30,15 @@ PERMISSIONS: Mapping[str, Permission] = {
     "access.assignment.approve": ALWAYS,
     "access.assignment.cancel": ALWAYS,
     "audit.record.read": ALWAYS,
+    "people.contact.read": ALWAYS,
+    "people.document.record": Permission(),
+    "people.name.read": ALWAYS,
+    "people.own.update": ALWAYS,
+    "people.party.read": ALWAYS,
+    "people.party.update": Permission(),
+    "people.representation.approve": Permission(),
+    "people.representation.create": Permission(),
+    "people.representation.read": ALWAYS,
     "society.profile.read": ALWAYS,
     "society.profile.update": Permission(),
     "society.structure.read": ALWAYS,
@@ -39,7 +48,7 @@ PERMISSIONS: Mapping[str, Permission] = {
 }
 
 # What every member of a society may do, whatever their role.
-MEMBER_PERMISSIONS = frozenset({"access.capability.read"})
+MEMBER_PERMISSIONS = frozenset({"access.capability.read", "people.own.update"})
 
 
 class RoleKey(enum.StrEnum):
@@ -61,12 +70,18 @@ _READ_ACCESS = frozenset(
     {"access.membership.read", "access.invitation.read", "access.assignment.read"}
 )
 
-_READ_SOCIETY = frozenset({"society.profile.read", "society.structure.read"})
+_READ_SOCIETY = frozenset({"society.profile.read", "society.structure.read", "people.name.read"})
+# What the whole committee and the administrator see.
+_READ_REGISTERS = _READ_SOCIETY | {"people.party.read"}
+_KEEP_REGISTERS = frozenset({"people.party.update", "people.contact.read"})
 
 ROLE_PERMISSIONS: Mapping[RoleKey, frozenset[str]] = {
     RoleKey.SOCIETY_ADMIN: _READ_ACCESS
-    | _READ_SOCIETY
+    | _READ_REGISTERS
+    | _KEEP_REGISTERS
     | {
+        "people.representation.create",
+        "people.representation.read",
         "society.profile.update",
         "society.structure.manage",
         "access.membership.cancel",
@@ -79,13 +94,21 @@ ROLE_PERMISSIONS: Mapping[RoleKey, frozenset[str]] = {
         "system.job.read",
     },
     RoleKey.CHAIRMAN: _READ_ACCESS
-    | _READ_SOCIETY
-    | {"access.assignment.approve", "audit.record.read"},
+    | _READ_REGISTERS
+    | {"access.assignment.approve", "audit.record.read", "people.representation.read"},
     RoleKey.SECRETARY: _READ_ACCESS
-    | _READ_SOCIETY
-    | {"access.assignment.create", "access.assignment.approve", "audit.record.read"},
-    RoleKey.TREASURER: _READ_ACCESS | _READ_SOCIETY | {"access.assignment.approve"},
-    RoleKey.COMMITTEE_MEMBER: _READ_SOCIETY,
+    | _READ_REGISTERS
+    | _KEEP_REGISTERS
+    | {
+        "access.assignment.create",
+        "access.assignment.approve",
+        "audit.record.read",
+        "people.document.record",
+        "people.representation.approve",
+        "people.representation.read",
+    },
+    RoleKey.TREASURER: _READ_ACCESS | _READ_REGISTERS | {"access.assignment.approve"},
+    RoleKey.COMMITTEE_MEMBER: _READ_REGISTERS,
     RoleKey.ACCOUNTANT: _READ_SOCIETY,
     RoleKey.FACILITY_MANAGER: _READ_SOCIETY
     | {"access.membership.read", "access.assignment.read", "access.assignment.create"},

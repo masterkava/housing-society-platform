@@ -5,6 +5,7 @@ import app.modules.access.infrastructure.tables
 import app.modules.audit.infrastructure.tables
 import app.modules.identity.infrastructure.tables
 import app.modules.notifications.infrastructure.tables
+import app.modules.people.infrastructure.tables
 import app.modules.platform.infrastructure.tables
 import app.modules.society.infrastructure.tables  # noqa: F401
 from app.core.clock import Clock

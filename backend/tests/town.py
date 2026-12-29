@@ -16,7 +16,7 @@ from app.core.http import ApiServices
 from app.core.relay import OutboxRelay
 from app.entrypoints.api import create_app
 from app.entrypoints.composition import build_catalogue
-from app.modules.access.api.society_routes import AccessHttp
+from app.modules.access.api.dependencies import AccessHttp
 from app.modules.audit.infrastructure.tables import AuditRecord
 from app.modules.identity.api.dependencies import IdentityHttp
 from app.modules.identity.infrastructure.tables import UserSession

@@ -28,9 +28,13 @@ class ContactVault:
             contact.kind, self.hash(contact), self._cipher.encrypt(contact.value)
         )
 
+    def reveal(self, encrypted: str) -> str:
+        """The full number or address. The caller decides who may see it."""
+        return self._cipher.decrypt(encrypted)
+
     def hint(self, kind: str, encrypted: str) -> str:
         """Enough to recognise a typing mistake, too little to call or write."""
-        value = self._cipher.decrypt(encrypted)
+        value = self.reveal(encrypted)
         if kind == ContactKind.PHONE:
             return f"••••••{value[-4:]}"
         name, _, domain = value.partition("@")

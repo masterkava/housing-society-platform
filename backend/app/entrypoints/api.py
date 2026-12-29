@@ -12,8 +12,8 @@ from app.core.database import Database
 from app.core.http import ApiServices, add_health, describe_problems, install_http
 from app.core.logging import configure_logging
 from app.entrypoints.composition import build_access, build_vault
+from app.modules.access.api.dependencies import AccessHttp
 from app.modules.access.api.me_routes import router as my_societies_router
-from app.modules.access.api.society_routes import AccessHttp
 from app.modules.access.api.society_routes import router as access_router
 from app.modules.audit.api.routes import router as audit_router
 from app.modules.identity.api.auth_routes import router as auth_router
@@ -29,6 +29,8 @@ from app.modules.identity.application.services import (
 from app.modules.identity.infrastructure.breached_passwords import PwnedPasswords
 from app.modules.identity.public import SessionAuthenticator
 from app.modules.notifications.public import AccountMessenger, Channel, MessageProvider
+from app.modules.people.api.routes import router as people_router
+from app.modules.people.public import link_joined_person
 from app.modules.society.api.routes import router as society_router
 from app.modules.system.api.routes import router as system_router
 
@@ -65,6 +67,7 @@ def create_app(
     app.include_router(my_societies_router)
     app.include_router(access_router)
     app.include_router(society_router)
+    app.include_router(people_router)
     app.include_router(audit_router)
     app.include_router(system_router)
 
@@ -119,7 +122,7 @@ def build(
         providers or {},
         breached or PwnedPasswords(),
     )
-    access = AccessHttp(build_access(clock), build_vault(settings))
+    access = AccessHttp(build_access(clock), build_vault(settings), link_joined_person)
     services = ApiServices(
         database=connect(settings.database_url.get_secret_value(), "api"),
         authenticator=SessionAuthenticator(identity.services.tokens, clock),
