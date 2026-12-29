@@ -1,0 +1,149 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  OASDIFF_VERSION: v1.46.0
+  GITLEAKS_VERSION: v8.30.1
+
+jobs:
+  backend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: 0.11.32
+      - run: go install github.com/oasdiff/oasdiff@${OASDIFF_VERSION} && echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+      - run: uv sync --frozen
+        working-directory: backend
+      - run: uv run --frozen ruff format --check .
+        working-directory: backend
+      - run: uv run --frozen ruff check .
+        working-directory: backend
+      - run: uv run --frozen mypy
+        working-directory: backend
+      - name: Module boundaries
+        run: uv run --frozen lint-imports
+        working-directory: backend
+      - name: Contracts match the code
+        run: uv run --frozen python -m scripts.contracts check
+        working-directory: backend
+      - run: docker compose -f infrastructure/docker/compose.yaml up -d --wait postgres
+      - name: Tests, including isolation, on PostgreSQL
+        run: uv run --frozen pytest -n auto
+        working-directory: backend
+
+  api-compatibility:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: go install github.com/oasdiff/oasdiff@${OASDIFF_VERSION} && echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+      - name: No breaking change without a new version
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          for file in contracts/openapi/*.json; do
+            if git cat-file -e "$BASE:$file" 2>/dev/null; then
+              git show "$BASE:$file" > /tmp/before.json
+              oasdiff breaking --fail-on ERR /tmp/before.json "$file"
+            else
+              echo "$file is new"
+            fi
+          done
+          removed=$(git diff --name-only --diff-filter=DR "$BASE" -- contracts)
+          if [ -n "$removed" ]; then echo "Removed contracts: $removed"; exit 1; fi
+
+  clients:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@9bbca1e9dc2902adb87e8780fe5c98796985a62d # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Generated client matches the contract
+        run: |
+          pnpm generate
+          git add --all
+          git diff --cached --exit-code
+      - run: pnpm typecheck
+      - run: pnpm test
+
+  security:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: 0.11.32
+      - uses: pnpm/action-setup@9bbca1e9dc2902adb87e8780fe5c98796985a62d # v6.1.1
+      - name: No secrets in the history
+        run: go run github.com/zricethezav/gitleaks/v8@${GITLEAKS_VERSION} git --redact --no-banner .
+      - name: No known vulnerabilities in Python packages
+        run: |
+          uv export --frozen --no-dev --no-emit-project --output-file /tmp/requirements.txt >/dev/null
+          uv run --frozen pip-audit --requirement /tmp/requirements.txt --disable-pip
+        working-directory: backend
+      - name: No known vulnerabilities in JavaScript packages
+        run: pnpm audit --audit-level high
+
+  stack:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: 0.11.32
+      - run: uv sync --frozen
+        working-directory: backend
+      - name: Build the image and start every process
+        run: docker compose -f infrastructure/docker/compose.yaml --profile stack up -d --build --wait
+      - name: Local tools are not in the image
+        run: |
+          if docker run --rm hsp-backend python -c "import devtools"; then exit 1; fi
+      - name: Sample endpoint and job
+        run: uv run --frozen python -m scripts.smoke
+        working-directory: backend
+      - name: Backup and restore
+        run: uv run --frozen python -m scripts.restore_drill
+        working-directory: backend
+      - name: Scan the image
+        uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8 # v0.36.0
+        with:
+          image-ref: hsp-backend
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+      - if: failure()
+        run: docker compose -f infrastructure/docker/compose.yaml --profile stack logs --tail 200
