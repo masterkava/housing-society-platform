@@ -4,8 +4,7 @@ import { Button, Failure, Loading } from "@hsp/ui-web";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 
-import { useMay, useSocietyId } from "../app/api";
-import { S, useChange, useRead } from "../app/calls";
+import { S, useChange, useMay, useRead, useSocietyId } from "../app/api";
 import { entry, FormDialog, Pick, required, Text } from "../app/form";
 import { m } from "../i18n";
 import { asTree, placeOf, useNodes } from "./queries";

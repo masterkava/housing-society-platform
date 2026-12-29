@@ -4,9 +4,8 @@ import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
 import { expect } from "vitest";
 
-import { connect, createQueryClient } from "../src/app/api";
+import { connect, createQueryClient, webSession } from "../src/app/api";
 import { App } from "../src/app/app";
-import { WebSession } from "../src/app/session";
 
 export type Answer = [status: number, body: unknown];
 export type Handler = (request: Request) => Answer | Promise<Answer>;
@@ -88,11 +87,11 @@ export function open(path: string, routes: Record<string, Handler> = {}, permiss
       headers: { "Content-Type": "application/json" },
     });
   };
-  const session = new WebSession(send);
+  const session = webSession(send);
   void session.resume();
   render(
     <App
-      api={connect(session, send)}
+      api={connect(session, location.origin, send)}
       session={session}
       queries={createQueryClient()}
       history={createMemoryHistory({ initialEntries: [path] })}

@@ -2,7 +2,7 @@
 COMPOSE := docker compose -f infrastructure/docker/compose.yaml
 RUN := cd backend && uv run --frozen
 
-.PHONY: help setup db stack console office stop contracts check test smoke restore-drill
+.PHONY: help setup db stack console office app stop contracts check test smoke restore-drill
 
 help: ## Show this list
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sed -E 's/:.*## /\t/' | expand -t 16
@@ -22,6 +22,9 @@ console: ## Open the platform console on http://localhost:5174, with the stack r
 
 office: ## Open the society office on http://localhost:5173, with the stack running
 	pnpm --filter @hsp/admin-web dev
+
+app: ## Open the residents' app in a browser on http://localhost:8081, with the stack running
+	pnpm --filter @hsp/mobile dev --web
 
 stop: ## Stop everything and delete the local data
 	$(COMPOSE) --profile stack down --volumes

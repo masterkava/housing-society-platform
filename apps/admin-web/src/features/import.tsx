@@ -4,8 +4,7 @@ import { Button, Failure } from "@hsp/ui-web";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 
-import { useSocietyId } from "../app/api";
-import { S, useChange } from "../app/calls";
+import { S, useChange, useSocietyId } from "../app/api";
 import { m } from "../i18n";
 import { COLUMNS, readSheet, type Sheet, TEMPLATE } from "./csv";
 

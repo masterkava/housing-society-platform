@@ -5,11 +5,11 @@ import { useMutation } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 
 import { m } from "../i18n";
-import type { SessionState, WebSession } from "./session";
+import type { SessionState, SocietySession } from "./api";
 
 type Sent = { challengeId: string; to: string };
 
-export function SignInPage(props: { api: SocietyApi; session: WebSession; state: SessionState }) {
+export function SignInPage(props: { api: SocietyApi; session: SocietySession; state: SessionState }) {
   const [sent, setSent] = useState<Sent | null>(null);
   return (
     <main className="sign-in">
@@ -62,7 +62,7 @@ function ContactForm({ api, done }: { api: SocietyApi; done: (sent: Sent) => voi
   );
 }
 
-function CodeForm(props: { api: SocietyApi; session: WebSession; sent: Sent; back: () => void }) {
+function CodeForm(props: { api: SocietyApi; session: SocietySession; sent: Sent; back: () => void }) {
   const { api, session, sent, back } = props;
   const enter = useMutation({
     mutationFn: (code: string) =>

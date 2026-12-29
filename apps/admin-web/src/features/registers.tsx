@@ -4,8 +4,7 @@ import { Badge, Button, Failure, Loading } from "@hsp/ui-web";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 
-import { useMay, useSocietyId } from "../app/api";
-import { S, usePages, useRead } from "../app/calls";
+import { S, useMay, usePages, useRead, useSocietyId } from "../app/api";
 import { entry, FormDialog, Text } from "../app/form";
 import { m } from "../i18n";
 

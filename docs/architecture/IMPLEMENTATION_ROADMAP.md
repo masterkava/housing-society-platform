@@ -98,6 +98,12 @@ Accepted when:
 - successive owners and tenants cannot see each other's records;
 - three equal owners are stored as exact thirds.
 
+*Built and tested with invented data*: all six points, on the server and on screen.
+
+*Outstanding, because they need the real society*: its register imported and confirmed, its member register with share certificates confirmed, and the lawyer's check of the Maharashtra membership rules (PO-01, RISKS_AND_ASSUMPTIONS). The app compiles for iOS and Android and was used in a browser at phone size. It has not run on a phone, and the store accounts are missing.
+
+*Moved, each to the phase that first needs it*: consent records and a directory of residents (release 3), document uploads (1E), invitation messages (`notifications`), `property.*` events (their first consumer), nominations, merging and splitting of units, society policies, applications filled in by the tenant, committee mode in the app, an administrator appointed by an authority (platform console), and deletion of what a refused applicant told us (with the retention jobs).
+
 ### Release 1: society and finance
 
 **1A Accounting core (L).** Chart templates, periods, journals, funds, opening balances, trial balance, ledgers, statements.

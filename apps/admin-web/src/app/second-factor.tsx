@@ -5,8 +5,7 @@ import { useState } from "react";
 import { encode } from "uqr";
 
 import { m } from "../i18n";
-import { useApi, useSession } from "./api";
-import { useFactorWanted } from "./session";
+import { useApi, useFactorWanted, useSession } from "./api";
 
 /** Opens when the server wants a second factor. The request that needed it then runs again. */
 export function SecondFactor() {

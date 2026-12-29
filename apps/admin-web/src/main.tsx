@@ -4,14 +4,13 @@ import "./styles.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
-import { connect, createQueryClient } from "./app/api";
+import { connect, createQueryClient, webSession } from "./app/api";
 import { App } from "./app/app";
-import { WebSession } from "./app/session";
 
-const session = new WebSession();
+const session = webSession();
 void session.resume();
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <App api={connect(session)} session={session} queries={createQueryClient()} />
+    <App api={connect(session, location.origin)} session={session} queries={createQueryClient()} />
   </StrictMode>,
 );

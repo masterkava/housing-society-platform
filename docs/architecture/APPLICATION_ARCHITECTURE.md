@@ -51,18 +51,21 @@ app/
 
 \* From Release 3. Tabs for modules a society has not enabled are absent.
 
+This is the target. F2 has the resident mode with the tabs Home, Society and Me. Each address names its society, as in the web app: `/s/<society>/home`. The other tabs and modes arrive with their modules.
+
 Deep links from notifications name a society and an object. The app checks the current context, offers to switch if needed, and lets the server decide access.
 
 ### 2.3 Structure
 
 ```text
 apps/mobile/src/
+  app/                  routes only
   features/<feature>/   screens, components, hooks, queries
   components/           shared native components
   services/             session, push, storage, offline queue
 ```
 
-Expo Router's `app/` folder holds thin route files, and logic stays in `src/features`. The separate `navigation/` folder in the brief is not needed, because file routes define navigation.
+Expo Router's `src/app/` folder holds thin route files, and logic stays in `src/features`. The separate `navigation/` folder in the brief is not needed, because file routes define navigation.
 
 ### 2.4 Client rules
 

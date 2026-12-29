@@ -12,6 +12,7 @@
   "dependencies": {
     "@hsp/api-client": "workspace:*",
     "@hsp/domain": "workspace:*",
+    "@hsp/society-client": "workspace:*",
     "@hsp/ui-web": "workspace:*",
     "@tanstack/react-query": "^5.109.0",
     "@tanstack/react-router": "^1.172.1",
