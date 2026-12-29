@@ -1,0 +1,56 @@
+# Backend
+
+One codebase, several processes. Each process gets the credential of its own database role.
+
+| Process | Command | Role |
+|---|---|---|
+| API | `uvicorn app.entrypoints.api:build --factory` | `app` |
+| Society worker | `python -m app.entrypoints.worker society` | `app` |
+| Platform worker | `python -m app.entrypoints.worker platform` | `platform` |
+| Relay | `python -m app.entrypoints.relay` | `relay` |
+| Migrations | `alembic upgrade head` | `migrator` |
+| Database set-up | `python -m app.entrypoints.provision_database` | an administrator |
+
+A process refuses to start with another role, or with one that can bypass row-level security.
+
+## Where things are
+
+- `app/core` is the kernel: transactions, errors, events, jobs, logging and HTTP behaviour.
+- `app/shared` holds ideas without a business owner, such as identifiers and paging.
+- `app/modules/<name>` holds one module. Others may import only its `public` package.
+- `app/entrypoints` starts processes and puts the modules together.
+- `devtools` and `scripts` are for development and never reach the image.
+
+## How a request stays inside its society
+
+1. `in_society("module.resource.action")` on a route checks the token, then the membership, then
+   opens a transaction limited to that society. It hands the use case a `SocietyUnitOfWork`.
+2. The use case calls `uow.authorise(...)`. If it forgets, the transaction is rolled back.
+3. PostgreSQL applies the same limit again. A query without a society returns nothing.
+
+Until F1 adds identity and access, the shipped `DenyAll` policy refuses every request.
+
+## How work reaches a worker
+
+`publish` or `request_job` writes an event and a dispatch row in the caller's transaction. The relay
+sends the dispatch row's ids to the queue. The worker loads the event as that society, runs each
+consumer once, and acknowledges. Anything not acknowledged is sent again, with growing pauses. After
+ten attempts it is marked abandoned and logged as `event_abandoned`, which should raise an alert.
+
+A consumer runs inside a database transaction, so it must not call an outside service.
+
+## Adding a table
+
+1. Add the model with its data class, and import it in `app/entrypoints/composition.py`.
+2. Write the migration with `protect_society_table` from `migrations/support.py`.
+3. Add a sample row in `tests/test_database_isolation.py`. The tests fail until you do.
+
+## Adding an endpoint
+
+1. Use `society_router` and `in_society`. Commands that must not act twice use `IdempotentCommand`.
+2. If the path has an object's id, add a factory to `OBJECT_FACTORIES` in `tests/test_api.py`.
+3. Run `make contracts` and review the difference.
+
+## Adding a module
+
+Add it to `Layers` and give it a `protected` contract in `pyproject.toml`. A test fails otherwise.

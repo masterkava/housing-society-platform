@@ -1,0 +1,108 @@
+[project]
+name = "housing-society-backend"
+version = "0.1.0"
+description = "Backend of the housing society platform"
+requires-python = ">=3.14,<3.15"
+dependencies = [
+    "alembic>=1.20.1",
+    "celery[redis]>=5.7.0",
+    "fastapi>=0.170.3",
+    "psycopg[binary]>=3.3.11",
+    "pydantic>=2.14.4",
+    "pydantic-settings>=2.16.4",
+    "sqlalchemy>=2.1.10",
+    "structlog>=26.1.0",
+    "uvicorn>=0.58.0",
+]
+
+[tool.uv]
+package = false
+
+[dependency-groups]
+dev = [
+    "celery-types>=0.26.0",
+    "httpx2>=2.18.4",
+    "hypothesis>=6.179.0",
+    "import-linter>=2.18",
+    "mypy>=2.5.0",
+    "pip-audit>=2.10.1",
+    "pytest>=9.2.0",
+    "pytest-xdist>=3.9.0",
+    "pyyaml>=6.0.5",
+    "ruff>=0.17.8",
+    "types-pyyaml>=6.0.12.20261229",
+]
+
+[tool.ruff]
+line-length = 100
+src = ["."]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "S", "C4", "DTZ", "RUF", "SIM", "PT", "T20"]
+ignore = [
+    "SIM117", # nested `with` keeps the expected failure apart from the transaction
+    "PT012",  # the same, for pytest.raises
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "S105", "S106", "S603", "S607", "S608"]
+"tests/catalogue.py" = ["E501"]
+"migrations/support.py" = ["S608"]
+"scripts/*" = ["T20", "S603", "S607", "S608"]
+"app/entrypoints/provision_database.py" = ["T20"]
+"app/core/http.py" = ["S101"]
+
+[tool.mypy]
+strict = true
+packages = ["app", "devtools", "scripts", "migrations", "tests"]
+plugins = ["pydantic.mypy"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--strict-markers --strict-config"
+filterwarnings = ["error"]
+xfail_strict = true
+
+[tool.importlinter]
+root_package = "app"
+include_external_packages = true
+
+# SYSTEM_ARCHITECTURE.md section 3.2. A module may import only from lines below its own.
+[[tool.importlinter.contracts]]
+name = "Layers"
+type = "layers"
+layers = [
+    "app.entrypoints",
+    "app.modules.system",
+    "app.modules.audit",
+    "app.core",
+    "app.shared",
+]
+
+[[tool.importlinter.contracts]]
+name = "Only the public part of audit is used by others"
+type = "protected"
+protected_modules = [
+    "app.modules.audit.application",
+    "app.modules.audit.infrastructure",
+    "app.modules.audit.api",
+]
+allowed_importers = ["app.modules.audit", "app.entrypoints"]
+
+[[tool.importlinter.contracts]]
+name = "Only the public part of system is used by others"
+type = "protected"
+protected_modules = ["app.modules.system.application", "app.modules.system.api"]
+allowed_importers = ["app.modules.system", "app.entrypoints"]
+
+[[tool.importlinter.contracts]]
+name = "Domain code has no framework imports"
+type = "forbidden"
+source_modules = ["app.shared"]
+forbidden_modules = ["fastapi", "starlette", "sqlalchemy", "celery"]
+
+[[tool.importlinter.contracts]]
+name = "Only entry points know the queue"
+type = "forbidden"
+source_modules = ["app.core", "app.modules"]
+forbidden_modules = ["celery", "redis"]

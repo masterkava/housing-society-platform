@@ -1,0 +1,272 @@
+"""What each database role can reach, tried with direct SQL and no help from the application."""
+
+import uuid
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
+from typing import Any
+
+import pytest
+from sqlalchemy import Table, func, insert, select, text, update
+from sqlalchemy.exc import DBAPIError, ProgrammingError
+from sqlalchemy.orm import Session
+
+import app.entrypoints.composition  # noqa: F401
+from app.core.database import (
+    Base,
+    Database,
+    DataClass,
+    SocietyAlreadySet,
+    UnsafeDatabaseRole,
+    enter_society,
+)
+from app.core.tables import OutboxDispatch, OutboxEvent
+from tests.conftest import FakeAccess, FakeClock, context_for
+
+SOCIETY_TABLES = [
+    table for table in Base.metadata.sorted_tables if table.info["data_class"] is DataClass.SOCIETY
+]
+ALL_TABLES = Base.metadata.sorted_tables
+
+
+def names(tables: list[Table]) -> list[str]:
+    return [table.fullname for table in tables]
+
+
+def sample_rows(society_id: uuid.UUID, clock: FakeClock) -> dict[str, dict[str, Any]]:
+    """One valid row for every society table. A new table without an entry fails the tests."""
+    now, event_id = clock.now(), uuid.uuid7()
+    return {
+        "core.outbox_event": {
+            "id": event_id, "society_id": society_id, "type": "t", "payload": {},
+            "request_id": "r", "created_at": now,
+        },
+        "core.processed_event": {
+            "society_id": society_id, "event_id": event_id, "consumer": "c", "processed_at": now,
+        },
+        "core.idempotency_key": {
+            "id": uuid.uuid7(), "society_id": society_id, "actor_user_id": uuid.uuid7(),
+            "key": "k", "request_fingerprint": "f", "created_at": now, "expires_at": now,
+        },
+        "core.job": {
+            "id": uuid.uuid7(), "society_id": society_id, "type": "t", "parameters": {},
+            "status": "queued", "created_at": now,
+        },
+        "audit.audit_record": {
+            "id": uuid.uuid7(), "society_id": society_id, "occurred_at": now,
+            "actor_kind": "system", "action": "a", "object_type": "o", "object_id": uuid.uuid7(),
+            "changes": {}, "request_id": "r", "digest": "d",
+        },
+    }  # fmt: skip
+
+
+def fill(database: Database, society_id: uuid.UUID, clock: FakeClock) -> dict[str, dict[str, Any]]:
+    rows = sample_rows(society_id, clock)
+    with database.society_transaction(context_for(society_id), FakeAccess()) as uow:
+        for table in SOCIETY_TABLES:
+            uow.session.execute(insert(table).values(rows[table.fullname]))
+    return rows
+
+
+def count(session: Session, table: Table) -> int:
+    return session.execute(select(func.count()).select_from(table)).scalar_one()
+
+
+@pytest.mark.parametrize("table", SOCIETY_TABLES, ids=names(SOCIETY_TABLES))
+def test_a_society_table_shows_only_the_current_society(
+    app_db: Database, clock: FakeClock, society_a: uuid.UUID, society_b: uuid.UUID, table: Table
+) -> None:
+    fill(app_db, society_a, clock)
+    with app_db.transaction() as session:
+        assert count(session, table) == 0
+    with app_db.society_transaction(context_for(society_b), FakeAccess()) as uow:
+        assert count(uow.session, table) == 0
+    with app_db.society_transaction(context_for(society_a), FakeAccess()) as uow:
+        assert count(uow.session, table) == 1
+
+
+@pytest.mark.parametrize("table", SOCIETY_TABLES, ids=names(SOCIETY_TABLES))
+def test_a_row_cannot_be_written_for_another_society(
+    app_db: Database, clock: FakeClock, society_a: uuid.UUID, society_b: uuid.UUID, table: Table
+) -> None:
+    row = sample_rows(society_b, clock)[table.fullname]
+    with pytest.raises(DBAPIError, match="row-level security policy"):
+        with app_db.society_transaction(context_for(society_a), FakeAccess()) as uow:
+            uow.session.execute(insert(table).values(row))
+
+
+@pytest.mark.parametrize("table", SOCIETY_TABLES, ids=names(SOCIETY_TABLES))
+def test_a_row_cannot_be_moved_to_another_society(
+    app_db: Database, clock: FakeClock, society_a: uuid.UUID, society_b: uuid.UUID, table: Table
+) -> None:
+    fill(app_db, society_a, clock)
+    with pytest.raises(DBAPIError, match=r"row-level security policy|permission denied"):
+        with app_db.society_transaction(context_for(society_a), FakeAccess()) as uow:
+            uow.session.execute(update(table).values(society_id=society_b))
+
+
+def test_a_foreign_key_cannot_point_at_another_society(
+    app_db: Database, clock: FakeClock, society_a: uuid.UUID, society_b: uuid.UUID
+) -> None:
+    event_id = fill(app_db, society_a, clock)["core.outbox_event"]["id"]
+    row = sample_rows(society_b, clock)["core.processed_event"] | {"event_id": event_id}
+    with pytest.raises(DBAPIError, match="violates foreign key constraint"):
+        with app_db.society_transaction(context_for(society_b), FakeAccess()) as uow:
+            uow.session.execute(insert(Base.metadata.tables["core.processed_event"]).values(row))
+
+
+@pytest.mark.parametrize(
+    "statement",
+    [
+        "UPDATE audit.audit_record SET reason = 'x'",
+        "DELETE FROM audit.audit_record",
+        "TRUNCATE audit.audit_record",
+    ],
+)
+def test_audit_records_are_append_only(
+    app_db: Database, clock: FakeClock, society_a: uuid.UUID, statement: str
+) -> None:
+    fill(app_db, society_a, clock)
+    with pytest.raises(ProgrammingError, match="permission denied"):
+        with app_db.society_transaction(context_for(society_a), FakeAccess()) as uow:
+            uow.session.execute(text(statement))
+
+
+# What each role may read. Everything else must be refused.
+READABLE = {
+    "app": {*names(SOCIETY_TABLES), "core.outbox_dispatch"},
+    "relay": {"core.outbox_dispatch"},
+    "platform": {
+        "core.outbox_dispatch",
+        "core.platform_outbox_event",
+        "core.platform_processed_event",
+    },
+}
+
+
+@pytest.mark.parametrize("table", ALL_TABLES, ids=names(ALL_TABLES))
+@pytest.mark.parametrize("role", READABLE)
+def test_each_role_reads_only_what_it_needs(
+    databases: dict[str, Database], role: str, table: Table
+) -> None:
+    def read() -> None:
+        with databases[role].transaction() as session:
+            count(session, table)
+
+    if table.fullname in READABLE[role]:
+        read()
+    else:
+        with pytest.raises(ProgrammingError, match="permission denied"):
+            read()
+
+
+@pytest.mark.parametrize("role", READABLE)
+@pytest.mark.parametrize("table", ALL_TABLES, ids=names(ALL_TABLES))
+def test_no_role_can_delete(databases: dict[str, Database], role: str, table: Table) -> None:
+    with pytest.raises(ProgrammingError, match="permission denied"):
+        with databases[role].transaction() as session:
+            session.execute(text(f"DELETE FROM {table.fullname}"))
+
+
+@pytest.mark.parametrize(
+    "statement",
+    [
+        "UPDATE core.outbox_dispatch SET society_id = NULL",
+        "UPDATE core.outbox_dispatch SET event_type = 'x'",
+        "INSERT INTO core.outbox_dispatch DEFAULT VALUES",
+    ],
+)
+def test_the_relay_can_only_mark_dispatch_rows(relay_db: Database, statement: str) -> None:
+    with pytest.raises(ProgrammingError, match="permission denied"):
+        with relay_db.transaction() as session:
+            session.execute(text(statement))
+
+
+def dispatch_row(society_id: uuid.UUID | None, clock: FakeClock) -> dict[str, Any]:
+    return {
+        "event_id": uuid.uuid7(), "society_id": society_id, "event_type": "t",
+        "queue": "default" if society_id else "platform",
+        "created_at": clock.now(), "next_attempt_at": clock.now(),
+    }  # fmt: skip
+
+
+def test_dispatch_rows_are_split_between_the_roles(
+    databases: dict[str, Database],
+    app_db: Database,
+    clock: FakeClock,
+    society_a: uuid.UUID,
+    society_b: uuid.UUID,
+) -> None:
+    for society in (society_a, society_b):
+        with app_db.society_transaction(context_for(society), FakeAccess()) as uow:
+            uow.session.execute(insert(OutboxDispatch).values(dispatch_row(society, clock)))
+    with databases["platform"].transaction() as session:
+        session.execute(insert(OutboxDispatch).values(dispatch_row(None, clock)))
+
+    def visible(session: Session) -> set[uuid.UUID | None]:
+        return set(session.scalars(select(OutboxDispatch.society_id)))
+
+    with app_db.society_transaction(context_for(society_a), FakeAccess()) as uow:
+        assert visible(uow.session) == {society_a}
+    with databases["platform"].transaction() as session:
+        assert visible(session) == {None}
+    with databases["relay"].transaction() as session:
+        assert visible(session) == {society_a, society_b, None}
+
+    wrong: list[tuple[str, uuid.UUID | None]] = [("app", None), ("platform", society_a)]
+    for role, society_id in wrong:
+        with pytest.raises(DBAPIError, match="row-level security policy"):
+            with databases[role].transaction() as session:
+                session.execute(insert(OutboxDispatch).values(dispatch_row(society_id, clock)))
+
+
+def test_a_transaction_cannot_change_society(
+    app_db: Database, society_a: uuid.UUID, society_b: uuid.UUID
+) -> None:
+    with app_db.society_transaction(context_for(society_a), FakeAccess()) as uow:
+        with pytest.raises(SocietyAlreadySet):
+            enter_society(uow.session, context_for(society_b), FakeAccess())
+
+
+def test_a_reused_connection_forgets_the_society(
+    databases: dict[str, Database],
+    database_name: str,
+    clean: None,
+    clock: FakeClock,
+    society_a: uuid.UUID,
+) -> None:
+    url = databases["app"].engine.url.render_as_string(hide_password=False)
+    single = Database(url, process="test-single", pool_size=1)
+    fill(single, society_a, clock)
+    with single.transaction() as session:
+        assert session.scalar(text("SELECT core.current_society_id()")) is None
+        assert count(session, OutboxEvent.__table__) == 0  # type: ignore[arg-type]
+    single.close()
+
+
+def test_interleaved_requests_on_few_connections_never_mix(
+    databases: dict[str, Database], clean: None, clock: FakeClock
+) -> None:
+    url = databases["app"].engine.url.render_as_string(hide_password=False)
+    small = Database(url, process="test-pool", pool_size=2, pool_timeout=30)
+    societies = [uuid.uuid7() for _ in range(8)]
+    for society in societies:
+        fill(small, society, clock)
+
+    def look(position: int) -> bool:
+        society = societies[position % len(societies)]
+        if position % 5 == 0:
+            with small.transaction() as session:
+                return count(session, OutboxEvent.__table__) == 0  # type: ignore[arg-type]
+        with small.society_transaction(context_for(society), FakeAccess()) as uow:
+            return list(uow.session.scalars(select(OutboxEvent.society_id))) == [society]
+
+    check: Callable[[int], bool] = look
+    with ThreadPoolExecutor(8) as threads:
+        assert all(threads.map(check, range(400)))
+    small.close()
+
+
+def test_a_process_refuses_the_wrong_role(databases: dict[str, Database]) -> None:
+    databases["app"].require_role("app")
+    with pytest.raises(UnsafeDatabaseRole):
+        databases["relay"].require_role("app")

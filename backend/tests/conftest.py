@@ -1,0 +1,153 @@
+import os
+import uuid
+from collections.abc import Iterator
+from dataclasses import dataclass, field
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+import psycopg
+import pytest
+from alembic import command
+from alembic.config import Config
+from psycopg import sql
+from sqlalchemy import Engine, create_engine, make_url
+from sqlalchemy.orm import Session
+
+from app.core.access import Principal
+from app.core.context import Actor, SocietyContext
+from app.core.database import Base, Database
+from app.entrypoints.provision_database import ROLES, provision
+
+BACKEND = Path(__file__).resolve().parents[1]
+ADMIN_URL = os.environ.get(
+    "HSP_ADMIN_DATABASE_URL", "postgresql://postgres:local-admin@localhost:55432/postgres"
+)
+PASSWORDS = {role: f"local-{role}" for role in ROLES}
+
+
+def role_url(role: str, database: str) -> str:
+    url = make_url(ADMIN_URL).set(
+        drivername="postgresql+psycopg",
+        username=role,
+        password=PASSWORDS[role],
+        database=database,
+    )
+    return url.render_as_string(hide_password=False)
+
+
+def migrate(database: str) -> None:
+    config = Config(str(BACKEND / "alembic.ini"))
+    config.attributes["url"] = role_url("migrator", database)
+    command.upgrade(config, "head")
+
+
+@pytest.fixture(scope="session")
+def database_name() -> Iterator[str]:
+    """A fresh database for this test process, built the same way as a real one."""
+    name = f"hsp_test_{uuid.uuid4().hex[:12]}"
+    provision(ADMIN_URL, name, PASSWORDS)
+    try:
+        migrate(name)
+        yield name
+    finally:
+        with psycopg.connect(ADMIN_URL, autocommit=True) as admin:
+            admin.execute(sql.SQL("DROP DATABASE {} WITH (FORCE)").format(sql.Identifier(name)))
+
+
+@pytest.fixture(scope="session")
+def migrator(database_name: str) -> Iterator[Engine]:
+    engine = create_engine(role_url("migrator", database_name))
+    yield engine
+    engine.dispose()
+
+
+@pytest.fixture(scope="session")
+def databases(database_name: str) -> Iterator[dict[str, Database]]:
+    """One connection pool for each run-time role."""
+    pools = {
+        role: Database(role_url(role, database_name), process=f"test-{role}", pool_size=10)
+        for role in ROLES
+        if role != "migrator"
+    }
+    yield pools
+    for pool in pools.values():
+        pool.close()
+
+
+@pytest.fixture
+def clean(migrator: Engine) -> None:
+    tables = ", ".join(table.fullname for table in Base.metadata.sorted_tables)
+    with migrator.begin() as connection:
+        connection.exec_driver_sql(f"TRUNCATE {tables}")
+
+
+@pytest.fixture
+def app_db(databases: dict[str, Database], clean: None) -> Database:
+    return databases["app"]
+
+
+@pytest.fixture
+def relay_db(databases: dict[str, Database], clean: None) -> Database:
+    return databases["relay"]
+
+
+@pytest.fixture
+def platform_db(databases: dict[str, Database], clean: None) -> Database:
+    return databases["platform"]
+
+
+@dataclass
+class FakeClock:
+    current: datetime = datetime(2027, 1, 15, 10, 0, tzinfo=UTC)
+
+    def now(self) -> datetime:
+        return self.current
+
+    def advance(self, delta: timedelta) -> None:
+        self.current += delta
+
+
+@dataclass
+class FakeAccess:
+    """Stands in for the identity and access modules of F1. A token is the user's id."""
+
+    memberships: set[tuple[uuid.UUID, uuid.UUID]] = field(default_factory=set)
+    denied: set[str] = field(default_factory=set)
+
+    def authenticate(self, access_token: str) -> Principal | None:
+        try:
+            return Principal(uuid.UUID(access_token))
+        except ValueError:
+            return None
+
+    def has_active_membership(
+        self, session: Session, user_id: uuid.UUID, society_id: uuid.UUID
+    ) -> bool:
+        return (user_id, society_id) in self.memberships
+
+    def is_allowed(self, session: Session, context: SocietyContext, permission: str) -> bool:
+        return permission not in self.denied
+
+
+@pytest.fixture
+def clock() -> FakeClock:
+    return FakeClock()
+
+
+@pytest.fixture
+def access() -> FakeAccess:
+    return FakeAccess()
+
+
+def context_for(society_id: uuid.UUID, user_id: uuid.UUID | None = None) -> SocietyContext:
+    return SocietyContext(society_id, Actor(user_id), "test-request")
+
+
+@pytest.fixture
+def society_a() -> uuid.UUID:
+    return uuid.uuid7()
+
+
+@pytest.fixture
+def society_b() -> uuid.UUID:
+    return uuid.uuid7()

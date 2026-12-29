@@ -1,0 +1,116 @@
+# Local work and CI only. Every password here is a public, fake value.
+#
+#   docker compose up -d --wait postgres redis    databases only, run the code on your machine
+#   docker compose --profile stack up --wait      everything, from the image
+
+name: hsp
+
+x-backend: &backend
+  image: hsp-backend
+  build:
+    context: ../../backend
+    dockerfile: ../infrastructure/docker/backend.Dockerfile
+  profiles: [stack]
+  read_only: true
+  # Celery needs a scratch folder. Production tasks need the same writable volume.
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  depends_on:
+    migrate:
+      condition: service_completed_successfully
+    redis:
+      condition: service_healthy
+
+services:
+  postgres:
+    image: postgres:18@sha256:6ffe8a1f493d046f17c6ba72238347d9b9c63bf90d1dd385ecee394942eaf8bc
+    environment:
+      POSTGRES_PASSWORD: local-admin
+    ports: ["127.0.0.1:55432:5432"]
+    volumes: ["postgres:/var/lib/postgresql"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:8-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
+    ports: ["127.0.0.1:56379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  provision:
+    <<: *backend
+    command: ["python", "-m", "app.entrypoints.provision_database"]
+    environment:
+      HSP_ADMIN_DATABASE_URL: postgresql://postgres:local-admin@postgres/postgres
+      HSP_DATABASE_NAME: hsp
+      HSP_PASSWORD_MIGRATOR: local-migrator
+      HSP_PASSWORD_APP: local-app
+      HSP_PASSWORD_RELAY: local-relay
+      HSP_PASSWORD_PLATFORM: local-platform
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  migrate:
+    <<: *backend
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      HSP_MIGRATION_DATABASE_URL: postgresql+psycopg://migrator:local-migrator@postgres/hsp
+    depends_on:
+      provision:
+        condition: service_completed_successfully
+
+  # The API and the society worker use the synthetic users in backend/devtools until F1. That
+  # folder is mounted here because the image does not contain it.
+  api:
+    <<: *backend
+    command: ["python", "-m", "devtools.local", "api", "0.0.0.0"]
+    environment:
+      HSP_ENVIRONMENT: local
+      HSP_DATABASE_URL: postgresql+psycopg://app:local-app@postgres/hsp
+    volumes: ["../../backend/devtools:/srv/devtools:ro"]
+    ports: ["127.0.0.1:8000:8000"]
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen("http://127.0.0.1:8000/health/ready")
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  worker:
+    <<: *backend
+    command: ["python", "-m", "devtools.local", "worker"]
+    environment:
+      HSP_ENVIRONMENT: local
+      HSP_DATABASE_URL: postgresql+psycopg://app:local-app@postgres/hsp
+      HSP_REDIS_URL: redis://redis:6379/0
+    volumes: ["../../backend/devtools:/srv/devtools:ro"]
+
+  platform-worker:
+    <<: *backend
+    command: ["python", "-m", "app.entrypoints.worker", "platform"]
+    environment:
+      HSP_ENVIRONMENT: local
+      HSP_DATABASE_URL: postgresql+psycopg://platform:local-platform@postgres/hsp
+      HSP_REDIS_URL: redis://redis:6379/0
+
+  relay:
+    <<: *backend
+    command: ["python", "-m", "app.entrypoints.relay"]
+    environment:
+      HSP_ENVIRONMENT: local
+      HSP_DATABASE_URL: postgresql+psycopg://relay:local-relay@postgres/hsp
+      HSP_REDIS_URL: redis://redis:6379/0
+
+volumes:
+  postgres:
