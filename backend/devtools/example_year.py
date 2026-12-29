@@ -283,7 +283,7 @@ class ExampleBooks:
         with self.as_("accountant") as uow:
             add_register(uow, self.clock)
             start_books(uow, self.clock, ChartKey.COOPERATIVE, OPENS)
-            open_period(uow, self.clock, self._period(uow, 1))
+            open_period(uow, self.clock, self.period(uow, 1))
             for reference, principal, starts in (
                 (OLD_DEPOSIT, "500000", date(2025, 9, 30)),
                 (NEW_DEPOSIT, "150000", date(2026, 6, 1)),
@@ -306,7 +306,7 @@ class ExampleBooks:
     def bring_old_balances(self) -> None:
         with self.as_("accountant") as uow:
             details = OpeningDetails(
-                _lines(uow, OPENING),
+                lines_of(uow, OPENING),
                 [
                     Due(flat, on, bill, fund, Decimal(owed), Decimal(interest), Decimal(0))
                     for flat, on, bill, fund, owed, interest in DUES
@@ -344,7 +344,7 @@ class ExampleBooks:
     def prepare(self, one: Written) -> uuid.UUID:
         with self.as_("accountant") as uow:
             details = VoucherDetails(
-                one.entry_type, one.on, one.narration, one.reference, None, _lines(uow, one.sides)
+                one.entry_type, one.on, one.narration, one.reference, None, lines_of(uow, one.sides)
             )
             voucher = save_voucher(uow, self.clock, details)
             return submit_voucher(uow, self.clock, voucher.id).id
@@ -364,7 +364,7 @@ class ExampleBooks:
 
     def close(self, number: int) -> None:
         with self.as_("accountant") as uow:
-            period = self._period(uow, number)
+            period = self.period(uow, number)
             request = ask_to_close(uow, self.clock, period, "Everything of this month is in").id
         with self.as_("treasurer") as uow:
             decide_request(
@@ -381,7 +381,7 @@ class ExampleBooks:
         for number in range(1, 13):
             self.close(number)
         with self.as_("accountant") as uow:
-            open_period(uow, self.clock, self._period(uow, 13))
+            open_period(uow, self.clock, self.period(uow, 13))
         for one in written():
             if one.entry_type == EntryType.AUDIT_ADJUSTMENT:
                 self.enter(one)
@@ -392,7 +392,7 @@ class ExampleBooks:
             add_next_year(uow, self.clock)
 
     @staticmethod
-    def _period(uow: SocietyUnitOfWork, number: int) -> uuid.UUID:
+    def period(uow: SocietyUnitOfWork, number: int) -> uuid.UUID:
         """Of the first year."""
         return next(one.id for one in periods_of(uow, years_of(uow)[-1].id) if one.number == number)
 
@@ -401,7 +401,7 @@ def _fund(books: Books, name: str) -> uuid.UUID:
     return next(row.id for row in books.funds.values() if row.name == name)
 
 
-def _lines(uow: SocietyUnitOfWork, sides: Sequence[Side]) -> list[Line]:
+def lines_of(uow: SocietyUnitOfWork, sides: Sequence[Side]) -> list[Line]:
     books = Books(uow)
     codes = {row.code: row for row in books.accounts.values()}
     deposits = {

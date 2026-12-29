@@ -117,6 +117,7 @@ from app.modules.accounting.application.reports import (
     read_entry,
     receipts_and_payments,
     sub_ledger_balances,
+    totals_of,
     trial_balance,
 )
 from app.modules.accounting.application.vouchers import (
@@ -662,7 +663,7 @@ def get_entries(
                 entry_date=row.entry_date,
                 narration=row.narration,
                 reference=row.reference,
-                total=row.total,
+                total=found.totals[row.id],
                 reversed=row.id in found.reversed_ids,
             )
             for row in found.entries
@@ -698,7 +699,7 @@ def get_entry(uow: ReadsBooks, http: AccountingDep, entry_id: uuid.UUID) -> Entr
         entry_date=row.entry_date,
         narration=row.narration,
         reference=row.reference,
-        total=row.total,
+        total=totals_of(uow, [row])[row.id],
         reversed=found.reversed_by is not None,
         reason=row.reason,
         source_type=row.source_type,

@@ -4792,14 +4792,14 @@ export interface components {
              * Lines
              * @description The old trial balance. What all flats owe together is one line for each fund
              */
-            lines: components["schemas"]["OpeningLine-Input"][];
+            lines: components["schemas"]["OpeningLine"][];
             /** Dues */
             dues: components["schemas"]["DueInput-Input"][];
             /** Advances */
             advances: components["schemas"]["AdvanceInput-Input"][];
         };
         /** OpeningLine */
-        "OpeningLine-Input": {
+        OpeningLine: {
             /**
              * Account Id
              * Format: uuid
@@ -4825,8 +4825,8 @@ export interface components {
             /** Sub Ledger Id */
             sub_ledger_id?: string | null;
         };
-        /** OpeningLine */
-        "OpeningLine-Output": {
+        /** OpeningLineView */
+        OpeningLineView: {
             /**
              * Account Id
              * Format: uuid
@@ -4851,6 +4851,11 @@ export interface components {
             sub_ledger_kind?: components["schemas"]["SubLedgerKind"] | null;
             /** Sub Ledger Id */
             sub_ledger_id?: string | null;
+            /**
+             * Party Name
+             * @description Whom it is about, if it is a person or company
+             */
+            party_name: string | null;
         };
         /** OpeningProblem */
         OpeningProblem: {
@@ -4882,7 +4887,7 @@ export interface components {
             /** Interest Known */
             interest_known: boolean;
             /** Lines */
-            lines: components["schemas"]["OpeningLine-Output"][];
+            lines: components["schemas"]["OpeningLineView"][];
             /** Dues */
             dues: components["schemas"]["DueInput-Output"][];
             /** Advances */

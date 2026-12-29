@@ -1,13 +1,14 @@
 """What members owe. So far this is what a society brings from its old books."""
 
 import uuid
+from collections.abc import Sequence
 from typing import Annotated, Any
 
 from app.core.clock import Clock
 from app.core.database import SocietyUnitOfWork
 from app.core.http import ClockDep, in_society, problem_responses, society_router
 from app.modules.access.public import names_of
-from app.modules.accounting.public import Books
+from app.modules.accounting.public import Books, Line, SubLedgerKind
 from app.modules.billing.api.schemas import (
     AdvanceInput,
     AdvanceView,
@@ -15,7 +16,7 @@ from app.modules.billing.api.schemas import (
     ComponentView,
     DueInput,
     OpeningInput,
-    OpeningLine,
+    OpeningLineView,
     OpeningProblem,
     OpeningState,
     OpeningView,
@@ -43,6 +44,7 @@ from app.modules.billing.application.opening import (
     submit_opening,
     withdraw_opening,
 )
+from app.modules.people.public import known_parties
 
 router = society_router("billing")
 CONFLICT = problem_responses(409)
@@ -77,7 +79,7 @@ def _state(uow: SocietyUnitOfWork, clock: Clock) -> OpeningState:
             status=row.status,
             on=examined.on,
             interest_known=new.interest_known,
-            lines=[OpeningLine.of(line) for line in new.lines],
+            lines=_lines(uow, new.lines),
             dues=[DueInput.model_validate(one) for one in new.dues],
             advances=[AdvanceInput.model_validate(one) for one in new.advances],
             debit=examined.debit,
@@ -104,6 +106,25 @@ def _state(uow: SocietyUnitOfWork, clock: Clock) -> OpeningState:
             entry_id=row.entry_id,
         )
     )
+
+
+def _lines(uow: SocietyUnitOfWork, lines: Sequence[Line]) -> list[OpeningLineView]:
+    of = [line.sub_ledger for line in lines]
+    parties = known_parties(uow, {one.id for one in of if one and one.kind is SubLedgerKind.PARTY})
+    return [
+        OpeningLineView(
+            account_id=line.account_id,
+            fund_id=line.fund_id,
+            debit=line.debit,
+            credit=line.credit,
+            sub_ledger_kind=line.sub_ledger.kind if line.sub_ledger else None,
+            sub_ledger_id=line.sub_ledger.id if line.sub_ledger else None,
+            party_name=parties[line.sub_ledger.id].display_name
+            if line.sub_ledger and line.sub_ledger.id in parties
+            else None,
+        )
+        for line in lines
+    ]
 
 
 @router.put(

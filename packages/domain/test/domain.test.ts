@@ -1,11 +1,16 @@
 import { expect, test } from "vitest";
 
-import { ApiError, floorOrder, formatDay, formatMoney, result, today } from "../src";
+import { ApiError, floorOrder, formatAmount, formatDay, formatMoney, isNothing, result, today } from "../src";
 
 test("money is grouped the Indian way without ever becoming a number", () => {
   expect(["0.00", "999.00", "1000.50", "100000.00", "-12345678.00", "90071992547409931.25"].map(formatMoney)).toEqual([
     "₹0", "₹999", "₹1,000.50", "₹1,00,000", "-₹1,23,45,678", "₹90,07,19,92,54,74,09,931.25",
   ]);
+});
+
+test("figures in a column keep their two decimals", () => {
+  expect(["0.00", "-100000.00", "1000.50"].map(formatAmount)).toEqual(["0.00", "-1,00,000.00", "1,000.50"]);
+  expect(["0", "0.00", "-0.00", "0.01", "10.00"].map(isNothing)).toEqual([true, true, true, false, false]);
 });
 
 test("days are those of India", () => {

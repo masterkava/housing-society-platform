@@ -11,12 +11,25 @@ export const formatDay = (value: string) =>
 /** The date in India at that moment, in the form that the API and date fields use. */
 export const today = (now = new Date()) => isoDay.format(now);
 
-/** ₹ with Indian grouping. It works on the text, because money is never a floating-point number. */
-export function formatMoney(amount: string): string {
+// It works on the text, because money is never a floating-point number.
+function grouped(amount: string) {
   const [, sign = "", whole = "0", cents = "00"] = /^(-?)(\d+)(?:\.(\d{2}))?$/.exec(amount) ?? [];
-  const grouped = whole.replace(/(\d)(?=(\d\d)+\d$)/g, "$1,");
-  return `${sign}₹${grouped}${cents === "00" ? "" : `.${cents}`}`;
+  return { sign, whole: whole.replace(/(\d)(?=(\d\d)+\d$)/g, "$1,"), cents };
 }
+
+/** ₹ with Indian grouping. */
+export function formatMoney(amount: string): string {
+  const { sign, whole, cents } = grouped(amount);
+  return `${sign}₹${whole}${cents === "00" ? "" : `.${cents}`}`;
+}
+
+/** For a column of figures: always with two decimals, so that they stand below each other. */
+export function formatAmount(amount: string): string {
+  const { sign, whole, cents } = grouped(amount);
+  return `${sign}${whole}.${cents}`;
+}
+
+export const isNothing = (amount: string) => /^-?0+(\.0+)?$/.test(amount);
 
 const FLOORS: Record<string, number> = { ground: 0, g: 0, stilt: 0, lower: -1, basement: -1 };
 

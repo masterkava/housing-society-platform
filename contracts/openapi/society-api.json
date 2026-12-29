@@ -26550,7 +26550,7 @@
           },
           "lines": {
             "items": {
-              "$ref": "#/components/schemas/OpeningLine-Input"
+              "$ref": "#/components/schemas/OpeningLine"
             },
             "type": "array",
             "maxItems": 500,
@@ -26584,7 +26584,7 @@
         ],
         "title": "OpeningInput"
       },
-      "OpeningLine-Input": {
+      "OpeningLine": {
         "properties": {
           "account_id": {
             "type": "string",
@@ -26654,7 +26654,7 @@
         ],
         "title": "OpeningLine"
       },
-      "OpeningLine-Output": {
+      "OpeningLineView": {
         "properties": {
           "account_id": {
             "type": "string",
@@ -26698,14 +26698,27 @@
               }
             ],
             "title": "Sub Ledger Id"
+          },
+          "party_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Party Name",
+            "description": "Whom it is about, if it is a person or company"
           }
         },
         "type": "object",
         "required": [
           "account_id",
-          "fund_id"
+          "fund_id",
+          "party_name"
         ],
-        "title": "OpeningLine"
+        "title": "OpeningLineView"
       },
       "OpeningProblem": {
         "properties": {
@@ -26772,7 +26785,7 @@
           },
           "lines": {
             "items": {
-              "$ref": "#/components/schemas/OpeningLine-Output"
+              "$ref": "#/components/schemas/OpeningLineView"
             },
             "type": "array",
             "title": "Lines"
