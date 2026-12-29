@@ -19,6 +19,8 @@ about societies or roles.
   exception is a repeat within 30 seconds whose answer was never used, because it was lost.
 - Changing a contact, password or authenticator needs a recent sign-in, or the authenticator if
   there is one. It signs the other devices out and tells the person.
+- A phone number whose account was unused for 90 days may belong to somebody else by now. A code
+  sent to it then opens a new, empty account, and a society has to invite the person again.
 - No use case calls a provider inside a transaction.
 
 Everything here uses the `identity` database role. The `app` role can read only whether the

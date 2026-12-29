@@ -54,6 +54,7 @@ ignore = [
 "migrations/support.py" = ["S608"]
 "scripts/*" = ["T20", "S603", "S607", "S608"]
 "app/entrypoints/provision_database.py" = ["T20"]
+"app/entrypoints/add_staff.py" = ["T20"]
 "app/core/http.py" = ["S101"]
 
 [tool.mypy]
@@ -78,6 +79,7 @@ type = "layers"
 layers = [
     "app.entrypoints",
     "app.modules.system",
+    "app.modules.platform",
     "app.modules.identity",
     "app.modules.notifications",
     "app.modules.audit",
@@ -113,6 +115,17 @@ protected_modules = [
 allowed_importers = ["app.modules.identity", "app.entrypoints"]
 
 [[tool.importlinter.contracts]]
+name = "Only the public part of platform is used by others"
+type = "protected"
+protected_modules = [
+    "app.modules.platform.domain",
+    "app.modules.platform.application",
+    "app.modules.platform.infrastructure",
+    "app.modules.platform.api",
+]
+allowed_importers = ["app.modules.platform", "app.entrypoints"]
+
+[[tool.importlinter.contracts]]
 name = "Only the public part of notifications is used by others"
 type = "protected"
 protected_modules = [
@@ -125,7 +138,12 @@ allowed_importers = ["app.modules.notifications", "app.entrypoints"]
 [[tool.importlinter.contracts]]
 name = "Domain code has no framework imports"
 type = "forbidden"
-source_modules = ["app.shared", "app.modules.identity.domain", "app.modules.notifications.domain"]
+source_modules = [
+    "app.shared",
+    "app.modules.identity.domain",
+    "app.modules.notifications.domain",
+    "app.modules.platform.domain",
+]
 forbidden_modules = ["fastapi", "starlette", "sqlalchemy", "celery"]
 
 [[tool.importlinter.contracts]]

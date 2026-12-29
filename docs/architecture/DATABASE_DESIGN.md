@@ -34,7 +34,8 @@ Class: P platform, A platform data about one society, U user, S society, B bridg
 | `identity.refresh_token` | U | Token hash, session, previous token, used at. One unused token per session |
 | `identity.otp_challenge` | U | Code hash, purpose, contact (encrypted), attempts, expiry |
 | `identity.attempt` | U | Rate limits: kind, hashes of the subject and the address, time, succeeded |
-| `platform.society_registry` | A | Society id, name, status, cell, activated at, billing customer |
+| `platform.staff_member` | P | Subject at the company identity provider, name, role, ended at |
+| `platform.society_registry` | A | Society id, name, organisation type, state, status, activated at. Later cell and billing customer |
 | `platform.jurisdiction_profile` | P | State, organisation type, version, effective from, rules |
 | `platform.customer` | P | The party that buys. One customer may pay for many societies, for example a managing agent |
 | `platform.plan`, `plan_version`, `plan_entitlement` | P | Feature keys and limits per version. A version never changes after use |

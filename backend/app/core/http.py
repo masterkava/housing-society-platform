@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends, FastAPI, Header, Path, Request, Response
 from fastapi.dependencies.models import Dependant
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
+from fastapi.openapi.utils import get_openapi
 from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -262,10 +263,10 @@ class RequestContextMiddleware:
             )
 
 
-def _all_dependants(dependant: Dependant) -> Iterator[Dependant]:
+def all_dependants(dependant: Dependant) -> Iterator[Dependant]:
     yield dependant
     for child in dependant.dependencies:
-        yield from _all_dependants(child)
+        yield from all_dependants(child)
 
 
 class StrictRoute(APIRoute):
@@ -275,7 +276,7 @@ class StrictRoute(APIRoute):
         handler = super().get_route_handler()
         allowed = {
             parameter.alias
-            for dependant in _all_dependants(self.dependant)
+            for dependant in all_dependants(self.dependant)
             for parameter in dependant.query_params
         }
 
@@ -294,14 +295,41 @@ class StrictRoute(APIRoute):
         return strict_handler
 
 
-def install_http(app: FastAPI, services: ApiServices) -> None:
-    app.state.services = services
+def install_http(app: FastAPI) -> None:
+    """Behaviour that every API surface shares."""
     app.add_exception_handler(DomainError, _domain_error)
     app.add_exception_handler(RequestValidationError, _validation_error)
     app.add_exception_handler(HTTPException, _http_error)
     app.add_exception_handler(OperationalError, _unavailable)
     app.add_exception_handler(PoolTimeout, _unavailable)
     app.add_middleware(RequestContextMiddleware)
+
+
+def add_health(app: FastAPI, *databases: Database) -> None:
+    @app.get("/health/live", include_in_schema=False)
+    def live() -> Response:
+        return Response(status_code=204)
+
+    @app.get("/health/ready", include_in_schema=False)
+    def ready() -> Response:
+        for database in databases:
+            database.ping()
+        return Response(status_code=204)
+
+
+def describe_problems(app: FastAPI) -> None:
+    """Adds the problem format to the generated contract."""
+
+    def openapi() -> dict[str, Any]:
+        if app.openapi_schema is None:
+            schema = get_openapi(title=app.title, version=app.version, routes=app.routes)
+            problem = Problem.model_json_schema(ref_template="#/components/schemas/{model}")
+            nested = problem.pop("$defs")
+            schema["components"]["schemas"] |= {**nested, "Problem": problem}
+            app.openapi_schema = schema
+        return app.openapi_schema
+
+    app.openapi = openapi  # type: ignore[method-assign]
 
 
 # The society of a request
@@ -384,7 +412,7 @@ def in_society(permission: str) -> Any:
 
 def declared_permission(dependant: Dependant) -> str | None:
     """The permission an operation declares through `in_society`, or None."""
-    for child in _all_dependants(dependant):
+    for child in all_dependants(dependant):
         if isinstance(child.call, SocietyTransaction):
             return child.call.permission
     return None

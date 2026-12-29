@@ -2,17 +2,15 @@
 
 from collections.abc import AsyncIterator, Mapping, Sequence
 from contextlib import asynccontextmanager
-from typing import Any
 
-from fastapi import FastAPI, Response
-from fastapi.openapi.utils import get_openapi
+from fastapi import FastAPI
 
 from app.core.access import AccessPolicy, DenyAll
 from app.core.clock import Clock, SystemClock
 from app.core.config import ApiSettings, load_api_settings
 from app.core.crypto import FieldCipher, KeyedHash
 from app.core.database import Database
-from app.core.http import ApiServices, Problem, install_http
+from app.core.http import ApiServices, add_health, describe_problems, install_http
 from app.core.logging import configure_logging
 from app.modules.audit.api.routes import router as audit_router
 from app.modules.identity.api.auth_routes import router as auth_router
@@ -53,7 +51,8 @@ def create_app(
         redoc_url=None,
         openapi_url="/openapi.json" if show_docs else None,
     )
-    install_http(app, services)
+    install_http(app)
+    app.state.services = services
     app.state.identity = identity
 
     app.include_router(auth_router)
@@ -61,26 +60,8 @@ def create_app(
     app.include_router(audit_router)
     app.include_router(system_router)
 
-    @app.get("/health/live", include_in_schema=False)
-    def live() -> Response:
-        return Response(status_code=204)
-
-    @app.get("/health/ready", include_in_schema=False)
-    def ready() -> Response:
-        services.database.ping()
-        identity.services.database.ping()
-        return Response(status_code=204)
-
-    def openapi() -> dict[str, Any]:
-        if app.openapi_schema is None:
-            schema = get_openapi(title=app.title, version=app.version, routes=app.routes)
-            problem = Problem.model_json_schema(ref_template="#/components/schemas/{model}")
-            nested = problem.pop("$defs")
-            schema["components"]["schemas"] |= {**nested, "Problem": problem}
-            app.openapi_schema = schema
-        return app.openapi_schema
-
-    app.openapi = openapi  # type: ignore[method-assign]
+    add_health(app, services.database, identity.services.database)
+    describe_problems(app)
     return app
 
 

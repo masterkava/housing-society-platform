@@ -13,8 +13,11 @@ from app.core.access import DenyAll
 from app.core.clock import SystemClock
 from app.core.database import Database
 from app.core.http import ApiServices
+from app.entrypoints import platform_api
 from app.entrypoints.api import build_identity, create_app
 from app.entrypoints.composition import build_catalogue
+from app.modules.platform.api.dependencies import PlatformServices
+from app.modules.platform.application.staff_tokens import StaffTokens
 from devtools.local import NoBreaches
 from devtools.local_settings import local_settings
 
@@ -27,10 +30,13 @@ def current() -> dict[str, dict[str, Any]]:
     database = Database("postgresql+psycopg://", process="contracts")
     identity = build_identity(local_settings("local", "", ""), database, clock, {}, NoBreaches())
     app = create_app(ApiServices(database, deny, deny, clock), identity)
+    tokens = StaffTokens(issuer="", audience="", find_key=lambda _: "")
+    platform = platform_api.create_app(PlatformServices(database, tokens, clock))
     catalogue = build_catalogue(clock)
     events = {name: event.payload for name, (event, _) in catalogue.society.items()}
     events |= {name: event.payload for name, (event, _) in catalogue.platform.items()}
     return {
+        "openapi/platform-api.json": platform.openapi(),
         "openapi/society-api.json": app.openapi(),
         **{f"events/{name}.json": payload.model_json_schema() for name, payload in events.items()},
     }

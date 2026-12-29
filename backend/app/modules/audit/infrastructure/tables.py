@@ -59,3 +59,21 @@ class AccountAuditRecord(Base):
     reason: Mapped[str | None] = mapped_column(Text)
     request_id: Mapped[str] = mapped_column(Text)
     digest: Mapped[str] = mapped_column(Text)
+
+
+class PlatformAuditRecord(Base):
+    """What our own staff did on the platform. Append only."""
+
+    __tablename__ = "platform_audit_record"
+    __table_args__ = ({"schema": "audit", "info": data_class(DataClass.PLATFORM)},)
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True)
+    occurred_at: Mapped[datetime] = mapped_column(Instant)
+    staff_id: Mapped[uuid.UUID] = mapped_column(Uuid)
+    action: Mapped[str] = mapped_column(Text)
+    object_type: Mapped[str] = mapped_column(Text)
+    object_id: Mapped[uuid.UUID] = mapped_column(Uuid)
+    changes: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    reason: Mapped[str | None] = mapped_column(Text)
+    request_id: Mapped[str] = mapped_column(Text)
+    digest: Mapped[str] = mapped_column(Text)

@@ -3,7 +3,8 @@
 # Each of these registers its tables.
 import app.modules.audit.infrastructure.tables
 import app.modules.identity.infrastructure.tables
-import app.modules.notifications.infrastructure.tables  # noqa: F401
+import app.modules.notifications.infrastructure.tables
+import app.modules.platform.infrastructure.tables  # noqa: F401
 from app.core.clock import Clock
 from app.core.events import EventCatalogue
 from app.core.jobs import JobRunner

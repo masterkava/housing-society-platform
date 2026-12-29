@@ -85,7 +85,7 @@ A complaint about the structure of a unit can be shared with its owner by the pe
 | Society Staff | Own attendance and tasks | Assignment |
 | Vendor | Own work orders and invoices, from Release 4 | Assignment |
 
-Platform staff have further roles (support, billing, operations) inside the console, so that Super Admin is rarely used.
+Platform staff have further roles inside the console, so that Super Admin is rarely used. Operations can register societies, and only Super Admin can activate or suspend them. Support and billing follow with their features.
 
 ### Default permissions
 
@@ -154,7 +154,7 @@ Delegation serves owners to tenants, and primary occupants to family members. An
 
 Six digits, stored hashed, valid for 5 minutes, five attempts, single use. Limits apply per phone and per network address, with an alarm and then a stop for the whole platform by the hour, because SMS pumping fraud is a direct cost. Responses do not reveal whether a number is registered. Messages use a registered template that includes the app's autofill hash.
 
-Indian mobile numbers are reassigned to new people. After long inactivity, or a failed check, an OTP alone does not restore access to old memberships. An administrator reconfirms the person.
+Indian mobile numbers are reassigned to new people. If an account was not used for 90 days, a code sent to its number opens a new, empty account. A society then has to invite the person again. The old account can still be reached through its email, if it has one. An operator may reissue a surrendered number after [90 days](https://livelaw.in/top-stories/once-a-mobile-number-is-deactivated-it-is-not-assigned-to-a-new-user-for-90-days-trai-to-supreme-court-241506).
 
 ### Sessions
 

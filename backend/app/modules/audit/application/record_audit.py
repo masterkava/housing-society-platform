@@ -8,7 +8,11 @@ from sqlalchemy.orm import Session
 
 from app.core.clock import Clock
 from app.core.database import SocietyUnitOfWork
-from app.modules.audit.infrastructure.tables import AccountAuditRecord, AuditRecord
+from app.modules.audit.infrastructure.tables import (
+    AccountAuditRecord,
+    AuditRecord,
+    PlatformAuditRecord,
+)
 from app.shared.identifiers import new_id
 
 MASK = "***"
@@ -90,15 +94,47 @@ def record_account_audit(
     session.add(record)
 
 
-def digest(record: AuditRecord | AccountAuditRecord) -> str:
+def record_platform_audit(
+    session: Session,
+    clock: Clock,
+    *,
+    staff_id: uuid.UUID,
+    action: str,
+    object_type: str,
+    object_id: uuid.UUID,
+    request_id: str,
+    changes: Mapping[str, Change] | None = None,
+    reason: str | None = None,
+) -> None:
+    """The same for what our own staff do on the platform."""
+    record = PlatformAuditRecord(
+        id=new_id(),
+        occurred_at=clock.now(),
+        staff_id=staff_id,
+        action=action,
+        object_type=object_type,
+        object_id=object_id,
+        changes={name: change.as_stored() for name, change in (changes or {}).items()},
+        reason=reason,
+        request_id=request_id,
+    )
+    record.digest = digest(record)
+    session.add(record)
+
+
+def digest(record: AuditRecord | AccountAuditRecord | PlatformAuditRecord) -> str:
     """Lets a record be compared with its write-once copy. It covers every other column."""
-    owner = record.society_id if isinstance(record, AuditRecord) else record.user_account_id
+    match record:
+        case AuditRecord():
+            who = [str(record.society_id), record.actor_kind, str(record.actor_user_id)]
+        case AccountAuditRecord():
+            who = [str(record.user_account_id), record.actor_kind, str(record.actor_user_id)]
+        case PlatformAuditRecord():
+            who = [str(record.staff_id)]
     content = [
         str(record.id),
-        str(owner),
+        who,
         int(record.occurred_at.timestamp() * 1_000_000),
-        record.actor_kind,
-        str(record.actor_user_id),
         record.action,
         record.object_type,
         str(record.object_id),
