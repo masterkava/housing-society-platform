@@ -5,6 +5,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useRef } from "react";
 
 import { useApi, useMay, useSocietyId } from "../app/api";
+import { entry } from "../app/form";
 import { m } from "../i18n";
 import { useProfile } from "./queries";
 
@@ -25,10 +26,6 @@ export function SettingsPage() {
     </>
   );
 }
-
-/** An empty entry is sent as "no value", not as an empty text. */
-export const entry = (values: FormData, name: string): string | null =>
-  String(values.get(name) ?? "").trim() || null;
 
 function Details({ profile }: { profile: Profile }) {
   const api = useApi();

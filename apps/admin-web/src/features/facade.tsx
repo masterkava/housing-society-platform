@@ -6,7 +6,7 @@ import { type Unit, useSocietyId } from "../app/api";
 import { m } from "../i18n";
 
 /** The building as it stands: the top floor first, and each flat a window that opens the flat. */
-export function Facade({ units, lit }: { units: Unit[]; lit?: (unit: Unit) => string }) {
+export function Facade({ units, look }: { units: Unit[]; look?: (unit: Unit) => { name: string; label: string } }) {
   const societyId = useSocietyId();
   return (
     <Storeys
@@ -17,7 +17,8 @@ export function Facade({ units, lit }: { units: Unit[]; lit?: (unit: Unit) => st
             key={unit.id}
             to="/s/$societyId/flats/$unitId"
             params={{ societyId, unitId: unit.id }}
-            className={`window ${lit?.(unit) ?? ""}`}
+            className={`window ${look?.(unit).name ?? ""}`}
+            title={look?.(unit).label}
           >
             {unit.label}
           </Link>

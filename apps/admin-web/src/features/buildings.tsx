@@ -5,11 +5,11 @@ import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-q
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { type FormEvent, useDeferredValue, useState } from "react";
 
-import { type Node, useApi, useMay, useSocietyId } from "../app/api";
+import { type Node, type Unit, useApi, useMay, useSocietyId } from "../app/api";
 import { m } from "../i18n";
 import { AddFlats } from "./add-flats";
 import { Facade } from "./facade";
-import { asTree, placeOf, useNodes, useUnits } from "./queries";
+import { asTree, placeOf, useNodes, useRegister, useUnits } from "./queries";
 
 type Open = "node" | "edit" | "remove" | "flats" | null;
 
@@ -115,6 +115,7 @@ function Tree(props: { tree: ReturnType<typeof asTree>; chosen: string; pick: ()
 
 function Building({ node, nodes }: { node: Node; nodes: Node[] }) {
   const units = useUnits(node.id);
+  const register = useRegister(node.id).data;
   if (units.isPending) return <Loading />;
   if (units.isError) return <Failure error={units.error} retry={() => void units.refetch()} />;
   if (units.data.length === 0)
@@ -127,14 +128,44 @@ function Building({ node, nodes }: { node: Node; nodes: Node[] }) {
   // Wings are drawn side by side, each with its own floors.
   const parts = [...Map.groupBy(units.data, (unit) => unit.node_id)];
   return (
-    <div className="street">
+    <>
+      {register && <Legend kinds={[...register.values()].map((row) => row.lived_in_by)} />}
+      <div className="street">
       {parts.map(([part, flats]) => (
         <div key={part ?? ""}>
           {parts.length > 1 && <h3>{nodes.find((other) => other.id === part)?.name ?? m.buildings.whole}</h3>}
-          <Facade units={flats} />
+          <Facade
+            units={flats}
+            {...(register && {
+              look: (unit: Unit) => {
+                const kind = register.get(unit.id)?.lived_in_by ?? "empty";
+                return { name: kind, label: m.lived[kind] };
+              },
+            })}
+          />
         </div>
       ))}
-    </div>
+      </div>
+    </>
+  );
+}
+
+/** What the colours of the windows mean, with how many there are. */
+function Legend({ kinds }: { kinds: (Schemas["OccupancyKind"] | null)[] }) {
+  return (
+    <ul className="legend" aria-label={m.lived.label}>
+      {(["owner", "let", "company", "caretaker", "empty"] as const).map((kind) => {
+        const count = kinds.filter((one) => (one ?? "empty") === kind).length;
+        return (
+          count > 0 && (
+            <li key={kind}>
+              <span className={`window ${kind}`} aria-hidden="true" />
+              {m.lived[kind]} <strong>{count}</strong>
+            </li>
+          )
+        );
+      })}
+    </ul>
   );
 }
 

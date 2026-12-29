@@ -5,7 +5,7 @@ from collections.abc import Sequence
 from fractions import Fraction
 from typing import Annotated
 
-from fastapi import Depends
+from fastapi import Depends, Query
 
 from app.core.database import SocietyUnitOfWork
 from app.core.errors import FieldError, Invalid
@@ -49,6 +49,8 @@ from app.modules.property.api.schemas import (
     OccupancyInput,
     OwnershipCorrection,
     OwnershipInput,
+    PartyFlatList,
+    PartyFlatView,
     PersonAtHomeInput,
     ReasonInput,
     RegisterLineView,
@@ -108,6 +110,7 @@ from app.modules.property.application.register import (
     CONFIRM_REGISTER,
     Confirmation,
     confirm_register,
+    flats_of,
     list_register,
     read_confirmations,
     read_unit_register,
@@ -154,6 +157,30 @@ def get_register(
             for line in page.items
         ],
         next_cursor=page.next_cursor,
+    )
+
+
+@router.get(
+    "/party-flats",
+    operation_id="listPartyFlats",
+    summary="The flats that some people own or live in today",
+)
+def get_party_flats(
+    uow: Annotated[SocietyUnitOfWork, in_society(READ_REGISTER)],
+    clock: ClockDep,
+    party_id: Annotated[list[uuid.UUID], Query(min_length=1, max_length=100)],
+) -> PartyFlatList:
+    return PartyFlatList(
+        items=[
+            PartyFlatView(
+                party_id=flat.party_id,
+                unit_id=flat.unit.id,
+                label=flat.unit.label,
+                owns=flat.owns,
+                lives_there=flat.lives_there,
+            )
+            for flat in flats_of(uow, clock, party_id)
+        ]
     )
 
 

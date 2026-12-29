@@ -5,7 +5,7 @@ Who owns each flat, who lives there, who is a member of the society, and who par
 - **Public**: `RegisterRoles`, the source from which `access` learns who is an owner, a tenant or a
   family member, and what a representative may do for them.
 - **Surface**, inside a society: `register`, `register-confirmations`, `register-imports`,
-  `units/{id}/register` with `ownership`, `occupancies`, `members` and `share-certificates`,
+  `party-flats`, `units/{id}/register` with `ownership`, `occupancies`, `members` and `share-certificates`,
   `parking-slots`, and for residents `homes`, `occupancies/{id}/occupants|children|vehicles|delegations`.
 
 ## Invariants

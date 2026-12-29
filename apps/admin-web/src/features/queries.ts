@@ -1,5 +1,5 @@
 import { result } from "@hsp/domain";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 import { everyPage, type Node, useApi, useMay, useSocietyId } from "../app/api";
 
@@ -49,6 +49,54 @@ export function useUnits(node_id: string | undefined, enabled = true) {
       ),
     enabled,
   });
+}
+
+/** Who lives in the flats of one building, by flat. */
+export function useRegister(node_id: string) {
+  const api = useApi();
+  const society_id = useSocietyId();
+  const enabled = useMay("property.register.read");
+  return useQuery({
+    queryKey: [society_id, "register", "node", node_id],
+    queryFn: () =>
+      everyPage((cursor) =>
+        result(
+          api.GET("/api/v1/societies/{society_id}/register", {
+            params: { path: { society_id }, query: { node_id, limit: 100, ...(cursor ? { cursor } : {}) } },
+          }),
+        ),
+      ),
+    select: (rows) => new Map(rows.map((row) => [row.unit_id, row])),
+    enabled,
+  });
+}
+
+/** The flats of some people, by person. Tells two people of the same name apart. */
+export function useFlatsOf(parties: { id: string }[]) {
+  const api = useApi();
+  const society_id = useSocietyId();
+  const enabled = useMay("property.register.read");
+  const ids = parties.map((party) => party.id);
+  return useQuery({
+    queryKey: [society_id, "register", "people", ids],
+    queryFn: async () => {
+      // One request takes 100 people.
+      const parts = Array.from({ length: Math.ceil(ids.length / 100) }, (_, i) => ids.slice(i * 100, i * 100 + 100));
+      const lists = await Promise.all(
+        parts.map((party_id) =>
+          result(
+            api.GET("/api/v1/societies/{society_id}/party-flats", {
+              params: { path: { society_id }, query: { party_id } },
+            }),
+          ),
+        ),
+      );
+      return lists.flatMap((list) => list.items);
+    },
+    select: (flats) => Map.groupBy(flats, (flat) => flat.party_id),
+    placeholderData: keepPreviousData,
+    enabled: enabled && ids.length > 0,
+  }).data;
 }
 
 /** Parents before what stands in them, each with its depth. */

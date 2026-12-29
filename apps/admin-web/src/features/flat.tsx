@@ -6,15 +6,17 @@ import { Link } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 
 import { useApi, useMay, useSocietyId } from "../app/api";
+import { entry } from "../app/form";
 import { m } from "../i18n";
 import { asTree, placeOf, useNodes } from "./queries";
-import { entry } from "./settings";
+import { FlatRegister } from "./register";
 
 type Detail = Schemas["UnitDetail"];
 
 export function FlatPage({ unitId }: { unitId: string }) {
   const api = useApi();
   const society_id = useSocietyId();
+  const seesRegister = useMay("property.register.read");
   const query = useQuery({
     queryKey: [society_id, "structure", "unit", unitId],
     queryFn: () =>
@@ -39,8 +41,11 @@ export function FlatPage({ unitId }: { unitId: string }) {
       </Link>
       <h1>{unit.label}</h1>
       <div className="columns">
-        <Measurements unit={unit} />
-        <Details unit={unit} />
+        <div>{seesRegister && <FlatRegister unitId={unit.id} />}</div>
+        <div>
+          <Details unit={unit} />
+          <Measurements unit={unit} />
+        </div>
       </div>
     </>
   );
@@ -182,7 +187,7 @@ function Measurements({ unit }: { unit: Detail }) {
               {row.value} {m.measuredIn[row.measured_in]}
             </strong>
             <span className="quiet">
-              {row.source},{" "}
+              {row.source}.{" "}
               {row.valid_until ? m.flat.until(formatDay(row.valid_until)) : m.flat.since(formatDay(row.valid_from!))}
             </span>
           </li>

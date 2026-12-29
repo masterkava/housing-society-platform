@@ -264,6 +264,18 @@ class RegisterLineView(ApiModel):
     residents: list[str]
 
 
+class PartyFlatView(ApiModel):
+    party_id: uuid.UUID
+    unit_id: uuid.UUID
+    label: str
+    owns: bool
+    lives_there: bool
+
+
+class PartyFlatList(ApiModel):
+    items: list[PartyFlatView]
+
+
 class RegisterPage(ApiModel):
     items: list[RegisterLineView]
     next_cursor: str | None

@@ -13,6 +13,7 @@ export class WebSession {
   private access: { token: string; until: number } | null = null;
   private current: SessionState = "starting";
   private readonly listeners = new Set<() => void>();
+  private waiting: ((confirmed: boolean) => void)[] = [];
   private renewal: Promise<string | null> | null = null;
 
   constructor(private readonly send: Send = (request) => fetch(request)) {}
@@ -82,11 +83,35 @@ export class WebSession {
     );
   }
 
+  /** Waits until the person has confirmed that it is them. False when they gave up. */
+  secondFactor(): Promise<boolean> {
+    return new Promise((answer) => {
+      this.waiting = [...this.waiting, answer];
+      this.tell();
+    });
+  }
+
+  factorWanted = () => this.waiting.length > 0;
+
+  answerFactor(confirmed: boolean): void {
+    const waiting = this.waiting;
+    this.waiting = [];
+    this.tell();
+    for (const answer of waiting) answer(confirmed);
+  }
+
   private become(state: SessionState): void {
     this.current = state;
+    this.tell();
+  }
+
+  private tell(): void {
     for (const listener of this.listeners) listener();
   }
 }
 
 export const useSessionState = (session: WebSession) =>
   useSyncExternalStore(session.subscribe, session.state);
+
+export const useFactorWanted = (session: WebSession) =>
+  useSyncExternalStore(session.subscribe, session.factorWanted);

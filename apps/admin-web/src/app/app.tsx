@@ -17,11 +17,13 @@ import { useEffect, useState } from "react";
 import { BuildingsPage } from "../features/buildings";
 import { FlatPage } from "../features/flat";
 import { OverviewPage } from "../features/overview";
+import { PeoplePage, PersonPage } from "../features/people";
 import { SettingsPage } from "../features/settings";
 import { SocietiesPage } from "../features/societies";
 import { m, words } from "../i18n";
 import { AppContext, useCapabilities, useMay, useMySocieties, useSession, useSocietyId } from "./api";
 import { useSessionState, type WebSession } from "./session";
+import { SecondFactor } from "./second-factor";
 import { SignInPage } from "./sign-in";
 
 function Frame() {
@@ -42,6 +44,7 @@ function Frame() {
         </div>
       </header>
       <Outlet />
+      <SecondFactor />
     </>
   );
 }
@@ -75,6 +78,7 @@ function SocietyFrame() {
   const societyId = useSocietyId();
   const capabilities = useCapabilities();
   const seesStructure = useMay("society.structure.read");
+  const seesPeople = useMay("people.party.read");
   const seesProfile = useMay("society.profile.read");
   const params = { societyId };
   const refused = capabilities.error instanceof ApiError && capabilities.error.code === "resource.not_found";
@@ -87,6 +91,11 @@ function SocietyFrame() {
         {seesStructure && (
           <Link to="/s/$societyId/buildings" params={params}>
             {m.nav.buildings}
+          </Link>
+        )}
+        {seesPeople && (
+          <Link to="/s/$societyId/people" params={params}>
+            {m.nav.people}
           </Link>
         )}
         {seesProfile && (
@@ -146,11 +155,20 @@ const flat = createRoute({
     return <FlatPage key={unitId} unitId={unitId} />;
   },
 });
+const people = createRoute({ getParentRoute: () => society, path: "/people", component: PeoplePage });
+const person = createRoute({
+  getParentRoute: () => society,
+  path: "/people/$partyId",
+  component: function OnePerson() {
+    const { partyId } = person.useParams();
+    return <PersonPage key={partyId} partyId={partyId} />;
+  },
+});
 const settings = createRoute({ getParentRoute: () => society, path: "/settings", component: SettingsPage });
 
 const createAppRouter = (history?: RouterHistory) =>
   createRouter({
-    routeTree: root.addChildren([home, society.addChildren([overview, buildings, flat, settings])]),
+    routeTree: root.addChildren([home, society.addChildren([overview, buildings, flat, people, person, settings])]),
     ...(history ? { history } : {}),
   });
 
