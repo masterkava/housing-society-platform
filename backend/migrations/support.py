@@ -32,6 +32,24 @@ def protect_society_table(table: str, *, app_may: str) -> None:
     op.execute(f"GRANT {app_may} ON {table} TO app")
 
 
+def protect_user_table(
+    table: str, *, identity_may: str, app_may: str | None = None, key: str = "user_account_id"
+) -> None:
+    """Class U: the identity role, and the application only for the person who is signed in."""
+    force_row_security(table)
+    op.execute(
+        f"CREATE POLICY identity_all ON {_checked(table)} TO identity"
+        " USING (true) WITH CHECK (true)"
+    )
+    op.execute(f"GRANT {identity_may} ON {table} TO identity")
+    if app_may is not None:
+        op.execute(
+            f"CREATE POLICY own_user ON {table} FOR SELECT TO app"
+            f" USING ({_checked(key)} = (SELECT core.current_user_id()))"
+        )
+        op.execute(f"GRANT {app_may} ON {table} TO app")
+
+
 def protect_platform_table(table: str, *, platform_may: str) -> None:
     """Class P that is not plain reference data: the platform role only."""
     force_row_security(table)

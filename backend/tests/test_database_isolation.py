@@ -25,6 +25,9 @@ from tests.conftest import FakeAccess, FakeClock, context_for
 SOCIETY_TABLES = [
     table for table in Base.metadata.sorted_tables if table.info["data_class"] is DataClass.SOCIETY
 ]
+USER_TABLES = [
+    table for table in Base.metadata.sorted_tables if table.info["data_class"] is DataClass.USER
+]
 ALL_TABLES = Base.metadata.sorted_tables
 
 
@@ -133,7 +136,13 @@ def test_audit_records_are_append_only(
 
 # What each role may read. Everything else must be refused.
 READABLE = {
-    "app": {*names(SOCIETY_TABLES), "core.outbox_dispatch"},
+    "app": {
+        *names(SOCIETY_TABLES),
+        "core.outbox_dispatch",
+        "identity.session",
+        "identity.user_account",
+    },
+    "identity": set(names(USER_TABLES)),
     "relay": {"core.outbox_dispatch"},
     "platform": {
         "core.outbox_dispatch",

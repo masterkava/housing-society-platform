@@ -16,7 +16,11 @@ from sqlalchemy.orm import Session
 from app.core.access import Principal
 from app.core.context import Actor, SocietyContext
 from app.core.database import Base, Database
+from app.entrypoints.api import build_identity
 from app.entrypoints.provision_database import ROLES, provision
+from app.modules.identity.api.dependencies import IdentityHttp
+from devtools.local_messages import LocalMailbox
+from devtools.local_settings import local_settings
 
 BACKEND = Path(__file__).resolve().parents[1]
 ADMIN_URL = os.environ.get(
@@ -109,16 +113,20 @@ class FakeClock:
 
 @dataclass
 class FakeAccess:
-    """Stands in for the identity and access modules of F1. A token is the user's id."""
+    """Stands in for identity and access. A token is the user's id."""
 
     memberships: set[tuple[uuid.UUID, uuid.UUID]] = field(default_factory=set)
     denied: set[str] = field(default_factory=set)
+    signed_out: set[uuid.UUID] = field(default_factory=set)
 
     def authenticate(self, access_token: str) -> Principal | None:
         try:
-            return Principal(uuid.UUID(access_token))
+            return Principal(uuid.UUID(access_token), uuid.UUID(int=0))
         except ValueError:
             return None
+
+    def is_session_active(self, session: Session, principal: Principal) -> bool:
+        return principal.user_id not in self.signed_out
 
     def has_active_membership(
         self, session: Session, user_id: uuid.UUID, society_id: uuid.UUID
@@ -137,6 +145,37 @@ def clock() -> FakeClock:
 @pytest.fixture
 def access() -> FakeAccess:
     return FakeAccess()
+
+
+@dataclass
+class KnownBreaches:
+    passwords: set[str] = field(default_factory=set)
+
+    def contains(self, password: str) -> bool:
+        return password in self.passwords
+
+
+@pytest.fixture
+def mailbox() -> LocalMailbox:
+    return LocalMailbox()
+
+
+@pytest.fixture
+def breaches() -> KnownBreaches:
+    return KnownBreaches()
+
+
+@pytest.fixture
+def identity(
+    databases: dict[str, Database],
+    clean: None,
+    clock: FakeClock,
+    mailbox: LocalMailbox,
+    breaches: KnownBreaches,
+) -> IdentityHttp:
+    return build_identity(
+        local_settings("ci", "", ""), databases["identity"], clock, mailbox.providers(), breaches
+    )
 
 
 def context_for(society_id: uuid.UUID, user_id: uuid.UUID | None = None) -> SocietyContext:

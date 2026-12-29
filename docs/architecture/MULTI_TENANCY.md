@@ -77,7 +77,7 @@ The society is not placed in the token because a user may work in several societ
 | `webhook` | Webhook process | Reads one gateway route by key. Inserts gateway events and their dispatch rows for that society. Nothing else |
 | `relay` | Outbox relay | Reads and marks `core.outbox_dispatch` for all societies. That table holds ids, type and queue, never a payload |
 | `scheduler` | Scheduler | Reads the ids and status of societies, and creates dispatch rows. No society data |
-| `identity` | The identity module's credential reads | Credential tables only |
+| `identity` | The identity module, inside the API process, on a connection of its own | Class U tables only: accounts, credentials, sessions, account messages and account audit. The `app` role sees only whether the signed-in person's own session is open |
 | `platform` | Platform API | Platform tables and platform data about societies. No access to society tables |
 | `support` | Support views in the console | Read-only on society tables. Its policy requires an unexpired grant for that society and staff member, checked by the database |
 | `maintenance` | Purge jobs, started by hand | Deletes protected data only inside an approved purge authorisation. Credentials are issued per use, with an alert |

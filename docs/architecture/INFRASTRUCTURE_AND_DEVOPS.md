@@ -69,6 +69,8 @@ flowchart LR
 - Separate values per environment. Rotation is documented and practised.
 - Gateway credentials per society are secrets referenced by id, and never columns in a table.
 - Local development uses fake values. A pre-commit hook and CI scan for leaks.
+- The API also needs three kinds of key: for signing access tokens, for encrypting single fields, and for the lookup hash of contacts. The first two rotate by putting a new key in front of the old one. The lookup key cannot be changed without rewriting every hash, so it is backed up separately.
+- The API must be told which load balancer to trust for the client's address (`FORWARDED_ALLOW_IPS`). Otherwise the limits per address count everybody as one.
 - Emergency access uses a separate account with alerts on use.
 - Each database role has its own credential and is given only to the process that needs it. The `maintenance` credential is issued per use and expires.
 

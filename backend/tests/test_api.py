@@ -22,6 +22,7 @@ from app.core.tables import Job, OutboxDispatch
 from app.entrypoints.api import create_app
 from app.modules.audit.infrastructure.tables import AuditRecord
 from app.modules.audit.public import Change, record_audit
+from app.modules.identity.api.dependencies import IdentityHttp
 from tests.conftest import FakeAccess, FakeClock, context_for
 
 USER = uuid.uuid7()
@@ -34,8 +35,8 @@ def services(app_db: Database, access: FakeAccess, clock: FakeClock) -> ApiServi
 
 
 @pytest.fixture
-def api(services: ApiServices) -> FastAPI:
-    return create_app(services)
+def api(services: ApiServices, identity: IdentityHttp) -> FastAPI:
+    return create_app(services, identity)
 
 
 @pytest.fixture
@@ -76,10 +77,53 @@ def count(database: Database, society_id: uuid.UUID, table: Any) -> int:
 # Rules that hold for every operation, taken from the application itself
 
 
-def operations(api: FastAPI) -> Iterator[tuple[str, str, dict[str, Any]]]:
+def all_operations(api: FastAPI) -> Iterator[tuple[str, str, dict[str, Any]]]:
     for path, methods in api.openapi()["paths"].items():
         for method, operation in methods.items():
             yield method.upper(), path, operation
+
+
+SOCIETY_PREFIX = "/api/v1/societies/{society_id}/"
+
+# Operations that must work before anybody is signed in. Adding one here needs a security review.
+OPEN_OPERATIONS = {
+    "requestSignInCode",
+    "signInWithCode",
+    "signInWithPassword",
+    "refreshSession",
+    "signOut",
+}
+
+
+def operations(api: FastAPI) -> Iterator[tuple[str, str, dict[str, Any]]]:
+    """Those inside a society."""
+    return (found for found in all_operations(api) if found[1].startswith(SOCIETY_PREFIX))
+
+
+def test_every_operation_outside_a_society_needs_sign_in_or_is_listed(
+    api: FastAPI, client: TestClient
+) -> None:
+    for method, path, operation in all_operations(api):
+        if path.startswith(SOCIETY_PREFIX) or operation["operationId"] in OPEN_OPERATIONS:
+            continue
+        assert path.startswith("/api/v1/me"), path
+        for token in ("", "Bearer x", f"Bearer {USER}"):
+            # A real session is needed here, so even a known user of the fake access is refused.
+            response = client.request(
+                method, path.format(session_id=uuid.uuid7()), headers={"Authorization": token}
+            )
+            assert response.status_code == 401, path
+    listed = {operation["operationId"] for _, _, operation in all_operations(api)}
+    assert listed >= OPEN_OPERATIONS
+
+
+def test_a_signed_out_person_is_refused_at_once(
+    client: TestClient, access: FakeAccess, society_a: uuid.UUID
+) -> None:
+    assert client.get(f"{base(society_a)}/audit-records").status_code == 200
+    access.signed_out.add(USER)
+    refused = client.get(f"{base(society_a)}/audit-records")
+    assert_problem(refused, 401, "auth.not_signed_in")
 
 
 # For each operation that takes the id of an object: how to create such an object.
@@ -91,7 +135,9 @@ OBJECT_FACTORIES = {
 
 def test_every_operation_declares_a_permission(api: FastAPI) -> None:
     routes = [
-        route for route in iter_route_contexts(api.routes) if (route.path or "").startswith("/api/")
+        route
+        for route in iter_route_contexts(api.routes)
+        if (route.path or "").startswith("/api/v1/societies/")
     ]
     assert len(routes) == len(list(operations(api))) > 0
     for route in routes:
@@ -151,7 +197,7 @@ def test_every_operation_checks_its_permission(
     access.denied = {
         declared_permission(route.dependant) or ""
         for route in iter_route_contexts(api.routes)
-        if (route.path or "").startswith("/api/")
+        if (route.path or "").startswith("/api/v1/societies/")
     }
     for method, path, _ in operations(api):
         response = client.request(
@@ -163,10 +209,10 @@ def test_every_operation_checks_its_permission(
 
 
 def test_the_shipped_default_refuses_everybody(
-    services: ApiServices, client: TestClient, society_a: uuid.UUID
+    services: ApiServices, identity: IdentityHttp, client: TestClient, society_a: uuid.UUID
 ) -> None:
     deny = DenyAll()
-    locked = TestClient(create_app(replace(services, authenticator=deny, access=deny)))
+    locked = TestClient(create_app(replace(services, authenticator=deny, access=deny), identity))
     response = locked.get(
         f"{base(society_a)}/audit-records", headers={"Authorization": f"Bearer {USER}"}
     )
@@ -329,9 +375,9 @@ def test_health(client: TestClient) -> None:
     assert client.get("/health/ready").status_code == 204
 
 
-def test_an_unreachable_database_gives_503(services: ApiServices) -> None:
+def test_an_unreachable_database_gives_503(services: ApiServices, identity: IdentityHttp) -> None:
     broken = Database("postgresql+psycopg://app:x@127.0.0.1:1/none", process="test-broken")
-    client = TestClient(create_app(replace(services, database=broken)))
+    client = TestClient(create_app(replace(services, database=broken), identity))
     assert_problem(client.get("/health/ready"), 503, "service.unavailable")
 
 

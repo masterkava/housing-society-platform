@@ -20,7 +20,7 @@ from sqlalchemy.exc import TimeoutError as PoolTimeout
 from starlette.exceptions import HTTPException
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from app.core.access import AccessPolicy, Authenticator
+from app.core.access import AccessPolicy, Authenticator, Principal
 from app.core.clock import Clock
 from app.core.context import Actor, SocietyContext
 from app.core.database import Database, SocietyUnitOfWork, enter_society, enter_user
@@ -31,7 +31,9 @@ from app.core.errors import (
     Invalid,
     NotFound,
     PermissionDenied,
+    TooManyRequests,
     Unauthenticated,
+    Unavailable,
 )
 from app.core.idempotency import IdempotencyKeyReused, fingerprint, run_once
 from app.core.logging import add_to_log_context, get_logger, start_log_context
@@ -83,25 +85,36 @@ _STATUS: tuple[tuple[type[DomainError], int], ...] = (
     (Conflict, 409),
     (Invalid, 422),
     (IdempotencyKeyReused, 422),
+    (TooManyRequests, 429),
+    (Unavailable, 503),
 )
 
-PROBLEM_RESPONSES: dict[int | str, dict[str, Any]] = {
-    status: {
-        "description": description,
-        "content": {
-            "application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}
-        },
-    }
-    for status, description in {
-        400: "Malformed request",
-        401: "Not signed in",
-        403: "Not allowed",
-        404: "Not found, or not visible to the caller",
-        422: "Not valid",
-        500: "Unexpected error",
-        503: "Temporarily unavailable",
-    }.items()
+_PROBLEM_DESCRIPTIONS = {
+    400: "Malformed request",
+    401: "Not signed in",
+    403: "Not allowed",
+    404: "Not found, or not visible to the caller",
+    409: "Not possible in the current state",
+    422: "Not valid",
+    429: "Too many attempts",
+    500: "Unexpected error",
+    503: "Temporarily unavailable",
 }
+
+
+def problem_responses(*statuses: int) -> dict[int | str, dict[str, Any]]:
+    return {
+        status: {
+            "description": _PROBLEM_DESCRIPTIONS[status],
+            "content": {
+                "application/problem+json": {"schema": {"$ref": "#/components/schemas/Problem"}}
+            },
+        }
+        for status in statuses
+    }
+
+
+PROBLEM_RESPONSES = problem_responses(400, 401, 403, 404, 422, 500, 503)
 
 
 def problem_response(
@@ -112,6 +125,7 @@ def problem_response(
     title: str,
     detail: str | None = None,
     fields: tuple[FieldError, ...] = (),
+    retry_after_seconds: int | None = None,
 ) -> JSONResponse:
     problem = Problem(
         type=f"urn:hsp:problem:{code}",
@@ -122,7 +136,9 @@ def problem_response(
         request_id=request.state.request_id,
         errors=[ProblemField(field=f.field, code=f.code, message=f.message) for f in fields],
     )
-    headers = {"WWW-Authenticate": "Bearer"} if status == 401 else None
+    headers = {"WWW-Authenticate": "Bearer"} if status == 401 else {}
+    if retry_after_seconds is not None:
+        headers["Retry-After"] = str(retry_after_seconds)
     return JSONResponse(
         problem.model_dump(exclude_none=True),
         status_code=status,
@@ -141,6 +157,9 @@ def _domain_error(request: Request, error: Exception) -> Response:
         title=error.title,
         detail=error.detail,
         fields=error.fields,
+        retry_after_seconds=(
+            error.retry_after_seconds if isinstance(error, TooManyRequests) else None
+        ),
     )
 
 
@@ -295,6 +314,19 @@ def _services(request: Request) -> ApiServices:
     return services
 
 
+BearerCredentials = Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)]
+
+
+def authenticate(request: Request, credentials: HTTPAuthorizationCredentials | None) -> Principal:
+    """Checks the token only. The caller must still check the session, in its own transaction."""
+    authenticator = _services(request).authenticator
+    principal = authenticator.authenticate(credentials.credentials) if credentials else None
+    if principal is None:
+        raise Unauthenticated
+    add_to_log_context(user_id=principal.user_id)
+    return principal
+
+
 class SocietyTransaction:
     """Dependency that turns the society in the path into a verified transaction.
 
@@ -313,17 +345,14 @@ class SocietyTransaction:
         # Declared as a path value, so a route without it in its path fails at start-up.
         society_id: Annotated[uuid.UUID, Path()],
         request: Request,
-        credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
+        credentials: BearerCredentials,
     ) -> Iterator[SocietyUnitOfWork]:
         services = _services(request)
-        principal = (
-            services.authenticator.authenticate(credentials.credentials) if credentials else None
-        )
-        if principal is None:
-            raise Unauthenticated
-        add_to_log_context(user_id=principal.user_id)
+        principal = authenticate(request, credentials)
         with services.database.transaction() as session:
             enter_user(session, principal.user_id)
+            if not services.authenticator.is_session_active(session, principal):
+                raise Unauthenticated
             if not services.access.has_active_membership(session, principal.user_id, society_id):
                 raise NotFound
             add_to_log_context(society_id=society_id)

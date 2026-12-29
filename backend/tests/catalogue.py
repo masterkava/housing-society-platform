@@ -8,6 +8,7 @@ from app.core.database import DataClass
 from app.entrypoints.provision_database import ROLES, RUNTIME_ROLES
 
 OUR_SCHEMAS = "n.nspname !~ '^(pg_|information_schema$|migration$)'"
+OWN_USER = "({0} = ( SELECT core.current_user_id() AS current_user_id))"
 ISOLATED = "(society_id = ( SELECT core.current_society_id() AS current_society_id))"
 
 
@@ -42,6 +43,7 @@ def problems(connection: Connection, metadata: MetaData) -> list[str]:
             connection,
             """
             SELECT polname, polcmd::text AS command, polpermissive AS permissive, polroles = '{0}' AS everyone,
+                   ARRAY(SELECT rolname::text FROM pg_roles WHERE oid = ANY(polroles)) AS roles,
                    pg_get_expr(polqual, polrelid) AS using_rule,
                    pg_get_expr(polwithcheck, polrelid) AS check_rule
             FROM pg_policy WHERE polrelid = :oid
@@ -64,6 +66,8 @@ def problems(connection: Connection, metadata: MetaData) -> list[str]:
             found.append(f"{name}: no society_id")
         if kind is DataClass.PLATFORM and "society_id" in columns:
             found.append(f"{name}: a platform table must not have society_id")
+        if kind is DataClass.USER:
+            found += _user_problems(name, columns, policies)
         if kind is not DataClass.SOCIETY:
             found += [
                 f"{name}: policy {policy['polname']} applies to every role"
@@ -79,6 +83,23 @@ def problems(connection: Connection, metadata: MetaData) -> list[str]:
             found.append(f"{name}: does not have exactly the standard isolation policy")
         found += _key_problems(connection, table["oid"], name, columns, society_tables)
     return found + _role_problems(connection)
+
+
+def _user_problems(
+    name: str, columns: dict[str, bool], policies: list[dict[str, Any]]
+) -> list[str]:
+    """Only the identity role, and the application for the row of the person who is signed in."""
+    found: list[str] = []
+    key = "id" if name == "identity.user_account" else "user_account_id"
+    if key not in columns:
+        found.append(f"{name}: no {key}")
+    if "society_id" in columns:
+        found.append(f"{name}: a user table must not have society_id")
+    for policy in policies:
+        own = policy["using_rule"] == OWN_USER.format(key) and policy["command"] == "r"
+        if policy["roles"] != ["identity"] and not (policy["roles"] == ["app"] and own):
+            found.append(f"{name}: policy {policy['polname']} shows more than the own user")
+    return found
 
 
 def _key_problems(

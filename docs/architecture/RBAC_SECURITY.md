@@ -152,7 +152,7 @@ Delegation serves owners to tenants, and primary occupants to family members. An
 
 ### OTP
 
-Six digits, stored hashed, valid for 5 minutes, five attempts, single use. Limits apply per phone, device, address and society, with a global spending alarm, because SMS pumping fraud is a direct cost. Responses do not reveal whether a number is registered. Messages use a registered template that includes the app's autofill hash.
+Six digits, stored hashed, valid for 5 minutes, five attempts, single use. Limits apply per phone and per network address, with an alarm and then a stop for the whole platform by the hour, because SMS pumping fraud is a direct cost. Responses do not reveal whether a number is registered. Messages use a registered template that includes the app's autofill hash.
 
 Indian mobile numbers are reassigned to new people. After long inactivity, or a failed check, an OTP alone does not restore access to old memberships. An administrator reconfirms the person.
 
@@ -163,7 +163,9 @@ Indian mobile numbers are reassigned to new people. After long inactivity, or a 
 | Access | Signed JWT with user and session id only | 10 minutes | Memory |
 | Refresh | Opaque and rotating | 30 days idle for mobile, 12 hours for admin web, 1 hour for console | Mobile secure storage. Web: `HttpOnly`, `Secure`, `SameSite` cookie |
 
-Reuse of a rotated refresh token revokes the whole family and alerts the user. A short grace window tolerates lost responses on poor networks. Users see and end their sessions. Roles are not in the token, so a permission change applies on the next request.
+Reuse of a rotated refresh token revokes the whole family and alerts the user. A short grace window tolerates lost responses on poor networks. The use of a refresh token within 30 seconds, whose successor was never used, counts as a lost response. Users see and end their sessions, and every request checks that the session is still open. Roles are not in the token, so a permission change applies on the next request.
+
+Changing a phone number, email, password or authenticator needs a sign-in from the last 10 minutes, or the authenticator if the person has one. Other sessions end and the person is told.
 
 Step-up authentication, within the last 10 minutes, is needed to approve refunds, change bank details, grant privileged roles, close periods, or export personal data in bulk.
 

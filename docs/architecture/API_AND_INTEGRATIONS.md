@@ -10,6 +10,8 @@
 | Webhooks | `/webhooks/{provider}/{account_key}` | Providers | Provider signature |
 | Public | `/public/v1/passes/{token}`, `/public/v1/pay/{token}` | Visitors from Release 2. Owners paying without the app from 1C | Unguessable, expiring token, narrow data |
 
+Only `/api/v1/auth` works without a token. A browser keeps its refresh token in a cookie that scripts cannot read, and the API accepts that cookie only from the configured web addresses. The mobile app sends the token in the body.
+
 A separate API for third parties is not offered in the roadmap. If needed, it will be a new surface with its own scopes.
 
 ## 2. Design principles

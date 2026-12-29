@@ -5,11 +5,15 @@ description = "Backend of the housing society platform"
 requires-python = ">=3.14,<3.15"
 dependencies = [
     "alembic>=1.20.1",
+    "argon2-cffi>=25.1.0",
     "celery[redis]>=5.7.0",
+    "cryptography>=51.0.1",
     "fastapi>=0.170.3",
     "psycopg[binary]>=3.3.11",
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.4",
+    "pyjwt>=2.15.1",
+    "pyotp>=2.12.5",
     "sqlalchemy>=2.1.10",
     "structlog>=26.1.0",
     "uvicorn>=0.58.0",
@@ -74,6 +78,8 @@ type = "layers"
 layers = [
     "app.entrypoints",
     "app.modules.system",
+    "app.modules.identity",
+    "app.modules.notifications",
     "app.modules.audit",
     "app.core",
     "app.shared",
@@ -96,9 +102,30 @@ protected_modules = ["app.modules.system.application", "app.modules.system.api"]
 allowed_importers = ["app.modules.system", "app.entrypoints"]
 
 [[tool.importlinter.contracts]]
+name = "Only the public part of identity is used by others"
+type = "protected"
+protected_modules = [
+    "app.modules.identity.domain",
+    "app.modules.identity.application",
+    "app.modules.identity.infrastructure",
+    "app.modules.identity.api",
+]
+allowed_importers = ["app.modules.identity", "app.entrypoints"]
+
+[[tool.importlinter.contracts]]
+name = "Only the public part of notifications is used by others"
+type = "protected"
+protected_modules = [
+    "app.modules.notifications.domain",
+    "app.modules.notifications.application",
+    "app.modules.notifications.infrastructure",
+]
+allowed_importers = ["app.modules.notifications", "app.entrypoints"]
+
+[[tool.importlinter.contracts]]
 name = "Domain code has no framework imports"
 type = "forbidden"
-source_modules = ["app.shared"]
+source_modules = ["app.shared", "app.modules.identity.domain", "app.modules.notifications.domain"]
 forbidden_modules = ["fastapi", "starlette", "sqlalchemy", "celery"]
 
 [[tool.importlinter.contracts]]

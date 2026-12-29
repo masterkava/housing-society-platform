@@ -1,6 +1,6 @@
 from typing import Literal
 
-from pydantic import SecretStr
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -19,5 +19,24 @@ class Settings(BaseSettings):
     database_pool_timeout_seconds: float = 5.0
 
 
+class ApiSettings(Settings):
+    """What only the society API needs. No key has a default, so a missing one stops the start."""
+
+    identity_database_url: SecretStr
+    # The first key signs or encrypts. The others are still accepted, which allows a rotation.
+    access_token_keys: list[SecretStr] = Field(min_length=1)
+    field_encryption_keys: list[SecretStr] = Field(min_length=1)
+    lookup_hash_key: SecretStr
+    # Browser addresses that may use the refresh cookie, for example https://app.example.in
+    web_origins: list[str] = []
+    # Codes cost money. The first number raises an alarm, the second stops sending for the hour.
+    codes_per_hour_alarm: int = 500
+    codes_per_hour_stop: int = 5000
+
+
 def load_settings() -> Settings:
     return Settings()
+
+
+def load_api_settings() -> ApiSettings:
+    return ApiSettings()
