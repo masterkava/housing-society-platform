@@ -74,7 +74,7 @@ class ProfileDetails(ApiModel):
     updated_at: datetime
 
 
-class ProfileView(ApiModel):
+class SocietyProfileView(ApiModel):
     name: str
     organisation_type: OrganisationType
     state_code: str

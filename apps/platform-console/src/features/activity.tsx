@@ -1,9 +1,10 @@
+import { formatInstant, result } from "@hsp/domain";
+import { Button, Failure, Loading } from "@hsp/ui-web";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 
-import { type Activity, result, useApi } from "../app/api";
-import { Button, Failure, Loading } from "../components/ui";
-import { formatInstant, m } from "../i18n";
+import { type Activity, useApi } from "../app/api";
+import { m } from "../i18n";
 
 function what(entry: Activity): string {
   const status = entry.changes.status?.new;

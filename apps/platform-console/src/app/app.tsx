@@ -1,3 +1,5 @@
+import { ApiError } from "@hsp/domain";
+import { Button, Failure, Loading, UiWording } from "@hsp/ui-web";
 import type { PlatformApi } from "@hsp/api-client";
 import { type QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -11,13 +13,12 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
-import { Button, Failure, Loading } from "../components/ui";
 import { ActivityPage } from "../features/activity";
 import { RegisterSocietyPage } from "../features/register-society";
 import { SocietiesPage } from "../features/societies";
 import { SocietyPage } from "../features/society";
-import { m } from "../i18n";
-import { ApiError, AppContext, useMay, useMe, useSession } from "./api";
+import { m, words } from "../i18n";
+import { AppContext, useMay, useMe, useSession } from "./api";
 import { type Session, useSessionState } from "./session";
 import { SignInPage } from "./sign-in";
 
@@ -106,12 +107,17 @@ export function App(props: {
     // Nothing that one person saw may be shown to the next.
     if (state !== "in") props.queries.clear();
   }, [state, props.queries]);
-  if (state !== "in") return <SignInPage session={props.session} state={state} />;
   return (
-    <AppContext api={props.api} session={props.session}>
-      <QueryClientProvider client={props.queries}>
-        <RouterProvider router={router} />
-      </QueryClientProvider>
-    </AppContext>
+    <UiWording words={words}>
+      {state !== "in" ? (
+        <SignInPage session={props.session} state={state} />
+      ) : (
+        <AppContext api={props.api} session={props.session}>
+          <QueryClientProvider client={props.queries}>
+            <RouterProvider router={router} />
+          </QueryClientProvider>
+        </AppContext>
+      )}
+    </UiWording>
   );
 }

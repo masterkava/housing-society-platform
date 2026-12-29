@@ -10,8 +10,9 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@fontsource-variable/schibsted-grotesk": "^6.0.1",
     "@hsp/api-client": "workspace:*",
+    "@hsp/domain": "workspace:*",
+    "@hsp/ui-web": "workspace:*",
     "@tanstack/react-query": "^5.109.0",
     "@tanstack/react-router": "^1.172.1",
     "oidc-client-ts": "^3.5.0",

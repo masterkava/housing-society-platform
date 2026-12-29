@@ -1,10 +1,12 @@
+import { fieldErrors, formatInstant, result, STATES } from "@hsp/domain";
+import { Button, Dialog, Failure, Field, focusFirstError, Loading } from "@hsp/ui-web";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { type FormEvent, useRef, useState } from "react";
 
-import { ApiError, result, type Society, useApi, useMay } from "../app/api";
-import { Button, Dialog, Failure, Field, focusFirstError, Loading, StatusBadge } from "../components/ui";
-import { formatInstant, m } from "../i18n";
+import { type Society, useApi, useMay } from "../app/api";
+import { StatusBadge } from "../components/status-badge";
+import { m } from "../i18n";
 import { ActivityList } from "./activity";
 
 export function SocietyPage({ societyId }: { societyId: string }) {
@@ -41,7 +43,7 @@ export function SocietyPage({ societyId }: { societyId: string }) {
             <dt>{m.societies.type}</dt>
             <dd>{m.type[society.organisation_type]}</dd>
             <dt>{m.societies.state}</dt>
-            <dd>{m.states[society.state_code] ?? society.state_code}</dd>
+            <dd>{STATES[society.state_code] ?? society.state_code}</dd>
             <dt>{m.societies.created}</dt>
             <dd>{formatInstant(society.created_at)}</dd>
             <dt>{m.societies.activated}</dt>
@@ -111,7 +113,7 @@ function ChangeDialog(props: { society: Society; change: Change; close: () => vo
     // Somebody else may have changed it. Show how it is now, behind the message.
     onError: () => void queries.invalidateQueries({ queryKey: ["society", society.society_id] }),
   });
-  const errors = save.error instanceof ApiError ? save.error.fields : {};
+  const errors = fieldErrors(save.error);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -190,7 +192,7 @@ function InviteForm({ society, close }: { society: Society; close: () => void })
     },
     onError: () => focusFirstError(form.current),
   });
-  const errors = invite.error instanceof ApiError ? invite.error.fields : {};
+  const errors = fieldErrors(invite.error);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
