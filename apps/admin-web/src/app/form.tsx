@@ -3,7 +3,7 @@ import { Button, Dialog, Failure, Field } from "@hsp/ui-web";
 import { type ComponentProps, createContext, type ReactNode, use } from "react";
 
 import { m } from "../i18n";
-import { type Call, useChange } from "./calls";
+import { type Call, useChange } from "./api";
 
 const Errors = createContext<Record<string, string>>({});
 

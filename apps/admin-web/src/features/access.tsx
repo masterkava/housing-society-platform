@@ -3,8 +3,7 @@ import { formatInstant } from "@hsp/domain";
 import { Badge, Button, Failure, Loading } from "@hsp/ui-web";
 import { useState } from "react";
 
-import { useMay } from "../app/api";
-import { S, useChange, usePages, useRead } from "../app/calls";
+import { S, useChange, useMay, usePages, useRead } from "../app/api";
 import { entry, FormDialog, Pick, ReasonDialog, required, Text } from "../app/form";
 import { m } from "../i18n";
 import { asTree, placeOf, useNodes } from "./queries";

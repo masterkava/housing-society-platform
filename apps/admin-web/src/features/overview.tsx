@@ -2,8 +2,7 @@ import type { Schemas } from "@hsp/api-client";
 import { Loading } from "@hsp/ui-web";
 import { Link } from "@tanstack/react-router";
 
-import { useMay, useMySocieties, useSocietyId } from "../app/api";
-import { S, useRead } from "../app/calls";
+import { S, useMay, useMySocieties, useRead, useSocietyId } from "../app/api";
 import { m } from "../i18n";
 import { asTree, useNodes, useProfile } from "./queries";
 

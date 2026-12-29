@@ -226,9 +226,10 @@ housing-society-platform/
   apps/
     admin-web/
     platform-console/
-    mobile/            app/ (routes), src/features, src/components, src/services
+    mobile/            src/app (routes), src/features, src/components, src/services
   packages/
     api-client/        generated, never edited by hand
+    society-client/    session, permissions and reads of /api/v1, for the web office and the app
     domain/            formatting, labels, permission keys, shared rules
     validation/        client-side form schemas
     design-tokens/     colour, type and spacing for web and native
@@ -243,7 +244,7 @@ housing-society-platform/
     architecture/  runbooks/
 ```
 
-Mobile components stay in `apps/mobile` until a second native app exists. Web and native do not share components, because the interactions differ. They share tokens, wording, rules and the API client.
+Mobile components stay in `apps/mobile` until a second native app exists. Web and native do not share components, because the interactions differ. They share tokens, labels, rules, the session and the API client.
 
 ## 9. Capacity assumptions
 

@@ -11,6 +11,7 @@ import {
   type RouterHistory,
   RouterProvider,
   useNavigate,
+  useParams,
 } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
@@ -27,8 +28,7 @@ import { SettingsPage } from "../features/settings";
 import { SocietiesPage } from "../features/societies";
 import { TenantPage, TenantsPage } from "../features/tenants";
 import { m, words } from "../i18n";
-import { AppContext, useCapabilities, useMay, useMySocieties, useSession, useSocietyId } from "./api";
-import { useSessionState, type WebSession } from "./session";
+import { AppContext, SocietyScope, type SocietySession, useCapabilities, useMay, useMySocieties, useSession, useSessionState, useSocietyId } from "./api";
 import { SecondFactor } from "./second-factor";
 import { SignInPage } from "./sign-in";
 
@@ -58,7 +58,7 @@ function Frame() {
 function SocietySwitcher() {
   const societies = useMySocieties().data?.items ?? [];
   const navigate = useNavigate();
-  const current = useSocietyId() as string | undefined;
+  const current = useParams({ strict: false }).societyId;
   if (!current || !societies.some((society) => society.society_id === current)) return null;
   return (
     <select
@@ -171,7 +171,12 @@ const society = createRoute({
   path: "/s/$societyId",
   component: function OneSociety() {
     // Nothing on screen may survive a switch to another society.
-    return <SocietyFrame key={society.useParams().societyId} />;
+    const { societyId } = society.useParams();
+    return (
+      <SocietyScope key={societyId} societyId={societyId}>
+        <SocietyFrame />
+      </SocietyScope>
+    );
   },
 });
 const overview = createRoute({ getParentRoute: () => society, path: "/", component: OverviewPage });
@@ -246,7 +251,7 @@ declare module "@tanstack/react-router" {
 
 export function App(props: {
   api: SocietyApi;
-  session: WebSession;
+  session: SocietySession;
   queries: QueryClient;
   history?: RouterHistory;
 }) {

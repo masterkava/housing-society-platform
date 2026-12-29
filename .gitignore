@@ -10,3 +10,5 @@ __pycache__/
 .hypothesis/
 .DS_Store
 dist/
+.expo/
+expo-env.d.ts

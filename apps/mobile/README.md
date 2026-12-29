@@ -1,0 +1,24 @@
+# Society app
+
+The app for residents. It uses only `/api/v1`, through the same session and calls as the society
+office. Committee, gate and staff modes are added by the phases that need them.
+
+```sh
+make stack   # the backend, with invented people
+make app     # http://localhost:8081. Scan the QR code to open it on a phone in Expo Go
+```
+
+Sign in as `asha@example.com`. The code appears at http://127.0.0.1:8000/local/messages. On a phone,
+set `EXPO_PUBLIC_API_URL` to the address of your computer, for example `http://192.168.1.10:8000`.
+
+- `src/app/` holds the routes and nothing else. Screens are in `src/features/`.
+- The refresh token is in the keychain or keystore. The web preview has nowhere safe to keep it, so
+  a reload there signs out. The access token stays in memory.
+- Without a network the person stays signed in. Only the server's refusal ends a session.
+- The society is part of the address, and the cache is emptied at sign-out.
+- What a person may do at home comes from the server with each home. A button that is missing is a courtesy. The
+  server decides.
+- Every text is in `src/i18n/en.ts`. Labels shared with the office are in `packages/domain`.
+- Tests render the screens with `react-native-web`. They check wording, requests and accessibility,
+  not how a real phone draws them. `pnpm build` compiles the bundles for iOS, Android and web.
+- The preview is not deployed. Residents get the app from the stores.

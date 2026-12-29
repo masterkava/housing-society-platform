@@ -288,6 +288,13 @@ All records have status **Proposed** until the product owner approves the bluepr
 - **Decision**: `committee` records terms and office holders with their own proposal and approval, and implements `access.RoleSource`. `access` no longer appoints to offices and ignores such rows. A successor's first day ends the predecessor's time. The planned end of a term takes no rights away, because committees stay until the next one starts.
 - **Trade-offs**: an office holder needs an entry in the people register first. An administrator appointed by an authority is recorded by the platform, which is not built yet.
 
+## ADR-037 The office and the app share their session, and test the same way
+
+- **Context**: the web office and the app need the same sign-in, token renewal, permissions and error handling. They store the refresh token differently and draw different screens.
+- **Options**: a copy in each app; one shared component library for web and native; share everything below the screens.
+- **Decision**: `packages/society-client` holds the session and the typed reads and changes. Each app passes in where its refresh token lives: a cookie on the web, the keychain on a phone. Screens stay separate. Component tests of the app render through `react-native-web`, so both apps use one test tool and the same accessibility check.
+- **Trade-offs**: React Native fixes its own React version, so the app's bundler must resolve one copy for the shared code. The tests do not show how a phone draws a screen. Journeys on real devices need Maestro and developer accounts, as in TESTING_STRATEGY.
+
 ## Open decisions
 
 Product-owner decisions are listed in [RISKS_AND_ASSUMPTIONS.md](RISKS_AND_ASSUMPTIONS.md). Technical choices that can wait:

@@ -3,8 +3,7 @@ import { formatDay, today } from "@hsp/domain";
 import { Badge, Button, Failure, Loading } from "@hsp/ui-web";
 import { useState } from "react";
 
-import { useMay } from "../app/api";
-import { S, useRead } from "../app/calls";
+import { S, useMay, useRead } from "../app/api";
 import { entry, FormDialog, Pick, ReasonDialog, required, Text } from "../app/form";
 import { m } from "../i18n";
 import { type Person, PersonPicker } from "./person-picker";

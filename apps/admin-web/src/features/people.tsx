@@ -5,8 +5,7 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useDeferredValue, useState } from "react";
 
-import { useApi, useMay, useSocietyId } from "../app/api";
-import { S, useChange, useRead } from "../app/calls";
+import { S, useApi, useChange, useMay, useRead, useSocietyId } from "../app/api";
 import { entry, FormDialog, Pick, ReasonDialog, required, Text } from "../app/form";
 import { m } from "../i18n";
 import { type Person, PersonPicker } from "./person-picker";
