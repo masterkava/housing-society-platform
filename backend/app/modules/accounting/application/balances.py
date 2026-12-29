@@ -23,6 +23,20 @@ class Moved:
         return self.debit - self.credit
 
 
+def balances_of_control(
+    uow: SocietyUnitOfWork, account_id: uuid.UUID
+) -> dict[tuple[uuid.UUID, uuid.UUID], Decimal]:
+    """Debit less credit by sub-ledger and fund, leaving out what is settled."""
+    net = func.sum(JournalLine.debit - JournalLine.credit)
+    rows = uow.session.execute(
+        select(JournalLine.sub_ledger_id, JournalLine.fund_id, net)
+        .where(JournalLine.society_id == uow.society_id, JournalLine.account_id == account_id)
+        .group_by(JournalLine.sub_ledger_id, JournalLine.fund_id)
+        .having(net != 0)
+    )
+    return {(of, fund): amount for of, fund, amount in rows if of is not None}
+
+
 def balances(
     uow: SocietyUnitOfWork,
     *,

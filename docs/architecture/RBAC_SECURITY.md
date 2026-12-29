@@ -99,6 +99,8 @@ R read, W create and update, A approve, P post, V reverse, X export, – none. "
 | Identity documents | R | – | RA | – | – | – | – | Own | Own | Own | – | – |
 | Roles and access | RW | RA | RWA | RA | – | – | – | delegate | – | – | – | – |
 | Member invoices | – | R | R | RAX | – | RWX | – | Own R | if delegated | – | – | – |
+| What members owe | – | R | R | R | – | R | – | later | later | – | – | – |
+| Opening balances | – | R | – | RA | – | RW | – | – | – | – | – | – |
 | Journals, accounts and statements | – | R | – | RAPX | – | RWX, prepares V | – | – | – | – | – | – |
 | Accounting periods | – | R, A reopening | R, A reopening | RA | – | RW | – | – | – | – | – | – |
 | Published statements | R | R | R | R | R | R | – | R | – | – | – | – |

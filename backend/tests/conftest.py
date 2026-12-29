@@ -1,3 +1,4 @@
+import itertools
 import os
 import uuid
 from collections.abc import Iterator, Sequence
@@ -241,6 +242,9 @@ def add_member(
     return membership_id
 
 
+DAYS = itertools.count()
+
+
 def office_rows(
     society_id: uuid.UUID, membership_id: uuid.UUID, offices: Sequence[str]
 ) -> list[Base]:
@@ -248,7 +252,7 @@ def office_rows(
     now, party_id, term_id = FakeClock().now(), uuid.uuid7(), uuid.uuid7()
     edited = {"society_id": society_id, "version": 1, "created_at": now, "updated_at": now}
     # Each on another day, because a society has one committee for each first day.
-    starts = date(2000, 1, 1) + timedelta(days=party_id.int % 9000)
+    starts = date(2000, 1, 1) + timedelta(days=next(DAYS) % 9000)
     return [
         Party(
             id=party_id,

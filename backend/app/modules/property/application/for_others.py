@@ -1,4 +1,4 @@
-"""What the residency module asks about owners."""
+"""What other modules ask about owners."""
 
 import uuid
 from collections.abc import Collection
@@ -32,6 +32,19 @@ def current_ownership(
         )
     )
     return CurrentOwnership(tenure_id, owner_ids(uow, tenure_id)) if tenure_id else None
+
+
+def owners_to_bill(
+    uow: SocietyUnitOfWork, clock: Clock, unit_ids: Collection[uuid.UUID]
+) -> dict[uuid.UUID, uuid.UUID]:
+    """The owner to whom the society writes, for each of these flats that has one today."""
+    rows = uow.session.execute(
+        select(OwnershipTenure.unit_id, OwnershipTenure.primary_party_id).where(
+            holds_on(OwnershipTenure, uow.society_id, india_date(clock.now())),
+            OwnershipTenure.unit_id.in_(unit_ids),
+        )
+    )
+    return {row.unit_id: row.primary_party_id for row in rows}
 
 
 def my_tenures(uow: SocietyUnitOfWork, clock: Clock, permission: str) -> set[uuid.UUID]:

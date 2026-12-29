@@ -1,10 +1,11 @@
 """Public interface of the property module."""
 
 from app.modules.property.application.common import refuse_own
-from app.modules.property.application.for_residency import (
+from app.modules.property.application.for_others import (
     CurrentOwnership,
     current_ownership,
     my_tenures,
+    owners_to_bill,
 )
 from app.modules.property.application.occupancy import (
     NewLease,
@@ -29,5 +30,6 @@ __all__ = [
     "end_occupancy",
     "insert_occupancy",
     "my_tenures",
+    "owners_to_bill",
     "refuse_own",
 ]
