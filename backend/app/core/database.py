@@ -7,9 +7,8 @@ from dataclasses import dataclass, field
 from sqlalchemy import MetaData, create_engine, text
 from sqlalchemy.orm import DeclarativeBase, Session
 
-from app.core.access import AccessPolicy
+from app.core.access import AccessPolicy, Scope
 from app.core.context import PlatformContext, SocietyContext
-from app.core.errors import PermissionDenied
 
 
 class DataClass(enum.StrEnum):
@@ -64,13 +63,20 @@ class SocietyUnitOfWork:
     def society_id(self) -> uuid.UUID:
         return self.context.society_id
 
-    def authorise(self, permission: str) -> None:
+    def authorise(self, permission: str, target: Scope | None = None) -> None:
         """Every use case calls this first. System work has no user whose rights to check."""
-        if not self.context.actor.is_system and not self.access.is_allowed(
-            self.session, self.context, permission
-        ):
-            raise PermissionDenied
+        if not self.context.actor.is_system:
+            refusal = self.access.refusal(self.session, self.context, permission, target)
+            if refusal is not None:
+                raise refusal
         self._checked.add(permission)
+
+    def lock(self, name: str) -> None:
+        """Makes others in this society with the same name wait until this transaction ends."""
+        self.session.execute(
+            text("SELECT pg_advisory_xact_lock(hashtextextended(:name, 0))"),
+            {"name": f"{self.society_id}:{name}"},
+        )
 
     def require_checked(self, permission: str) -> None:
         if permission not in self._checked:
@@ -81,6 +87,17 @@ class SocietyUnitOfWork:
 class PlatformUnitOfWork:
     session: Session
     context: PlatformContext
+
+
+@dataclass
+class UserUnitOfWork:
+    """One transaction of a signed-in person who has not chosen a society."""
+
+    session: Session
+    user_id: uuid.UUID
+    session_id: uuid.UUID
+    request_id: str
+    access: AccessPolicy
 
 
 def enter_user(session: Session, user_id: uuid.UUID) -> None:

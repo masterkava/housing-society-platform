@@ -15,7 +15,9 @@ from fastapi.openapi.utils import get_openapi
 from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, GetJsonSchemaHandler
+from pydantic.json_schema import JsonSchemaValue
+from pydantic_core import CoreSchema
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.exc import TimeoutError as PoolTimeout
 from starlette.exceptions import HTTPException
@@ -24,7 +26,13 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 from app.core.access import AccessPolicy, Authenticator, Principal
 from app.core.clock import Clock
 from app.core.context import Actor, SocietyContext
-from app.core.database import Database, SocietyUnitOfWork, enter_society, enter_user
+from app.core.database import (
+    Database,
+    SocietyUnitOfWork,
+    UserUnitOfWork,
+    enter_society,
+    enter_user,
+)
 from app.core.errors import (
     Conflict,
     DomainError,
@@ -55,9 +63,19 @@ class ApiServices:
 
 
 class ApiModel(BaseModel):
-    """Base for request and response bodies. Unknown fields are refused."""
+    """Base for request and response bodies. Unknown fields in a request are refused."""
 
     model_config = ConfigDict(extra="forbid", from_attributes=True)
+
+    @classmethod
+    def __get_pydantic_json_schema__(
+        cls, core_schema: CoreSchema, handler: GetJsonSchemaHandler
+    ) -> JsonSchemaValue:
+        """A client must ignore fields it does not know, so that a response may get new ones."""
+        schema = handler(core_schema)
+        if handler.mode == "serialization":
+            handler.resolve_ref_schema(schema).pop("additionalProperties", None)
+        return schema
 
 
 # Problem details (RFC 9457)
@@ -323,7 +341,9 @@ def describe_problems(app: FastAPI) -> None:
     def openapi() -> dict[str, Any]:
         if app.openapi_schema is None:
             schema = get_openapi(title=app.title, version=app.version, routes=app.routes)
-            problem = Problem.model_json_schema(ref_template="#/components/schemas/{model}")
+            problem = Problem.model_json_schema(
+                ref_template="#/components/schemas/{model}", mode="serialization"
+            )
             nested = problem.pop("$defs")
             schema["components"]["schemas"] |= {**nested, "Problem": problem}
             app.openapi_schema = schema
@@ -353,6 +373,27 @@ def authenticate(request: Request, credentials: HTTPAuthorizationCredentials | N
         raise Unauthenticated
     add_to_log_context(user_id=principal.user_id)
     return principal
+
+
+def _user_transaction(request: Request, credentials: BearerCredentials) -> Iterator[UserUnitOfWork]:
+    services = _services(request)
+    principal = authenticate(request, credentials)
+    with services.database.transaction() as session:
+        enter_user(session, principal.user_id)
+        if not services.authenticator.is_session_active(session, principal):
+            raise Unauthenticated
+        yield UserUnitOfWork(
+            session,
+            principal.user_id,
+            principal.session_id,
+            request.state.request_id,
+            services.access,
+        )
+
+
+def as_user() -> Any:
+    """For operations on what belongs to the signed-in person, in no particular society."""
+    return Depends(_user_transaction, scope="function")
 
 
 class SocietyTransaction:
@@ -386,7 +427,7 @@ class SocietyTransaction:
             add_to_log_context(society_id=society_id)
             context = SocietyContext(
                 society_id=society_id,
-                actor=Actor(principal.user_id),
+                actor=Actor(principal.user_id, principal.session_id),
                 request_id=request.state.request_id,
             )
             uow = enter_society(session, context, services.access)

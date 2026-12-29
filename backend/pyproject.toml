@@ -79,6 +79,7 @@ type = "layers"
 layers = [
     "app.entrypoints",
     "app.modules.system",
+    "app.modules.access",
     "app.modules.platform",
     "app.modules.identity",
     "app.modules.notifications",
@@ -124,6 +125,17 @@ protected_modules = [
     "app.modules.platform.api",
 ]
 allowed_importers = ["app.modules.platform", "app.entrypoints"]
+
+[[tool.importlinter.contracts]]
+name = "Only the public part of access is used by others"
+type = "protected"
+protected_modules = [
+    "app.modules.access.domain",
+    "app.modules.access.application",
+    "app.modules.access.infrastructure",
+    "app.modules.access.api",
+]
+allowed_importers = ["app.modules.access", "app.entrypoints"]
 
 [[tool.importlinter.contracts]]
 name = "Only the public part of notifications is used by others"

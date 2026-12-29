@@ -11,6 +11,7 @@ from app.core.crypto import FieldCipher, KeyedHash
 from app.core.database import Database
 from app.modules.audit.public import Change, record_account_audit
 from app.modules.identity.application.access_tokens import AccessTokens
+from app.modules.identity.application.contact_vault import ContactVault
 from app.modules.identity.application.passwords import Passwords
 from app.modules.identity.domain.contact import Contact, ContactKind
 from app.modules.identity.infrastructure.tables import UserAccount
@@ -46,7 +47,7 @@ class IdentityServices:
     code_budget: CodeBudget
 
     def contact_hash(self, contact: Contact) -> str:
-        return self.hashes.of(f"contact:{contact.kind}", contact.value)
+        return ContactVault(self.cipher, self.hashes).hash(contact)
 
 
 @dataclass(frozen=True)

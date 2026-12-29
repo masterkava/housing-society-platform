@@ -64,7 +64,7 @@ jobs:
           for file in contracts/openapi/*.json; do
             if git cat-file -e "$BASE:$file" 2>/dev/null; then
               git show "$BASE:$file" > /tmp/before.json
-              oasdiff breaking --fail-on ERR /tmp/before.json "$file"
+              oasdiff breaking --fail-on ERR --severity-levels contracts/oasdiff-levels.txt /tmp/before.json "$file"
             else
               echo "$file is new"
             fi

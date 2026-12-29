@@ -30,8 +30,8 @@ A process refuses to start with another role, or with one that can bypass row-le
 2. The use case calls `uow.authorise(...)`. If it forgets, the transaction is rolled back.
 3. PostgreSQL applies the same limit again. A query without a society returns nothing.
 
-Sign-in is real. Until the access module exists, the shipped `DenyAll` policy keeps everybody out of
-every society.
+`uow.authorise` asks the `access` module for the person's roles in this society at that moment, and
+whether the society is suspended or closed.
 
 ## How work reaches a worker
 
@@ -48,13 +48,17 @@ A consumer runs inside a database transaction, so it must not call an outside se
 2. Write the migration with `protect_society_table` from `migrations/support.py`.
 3. Add a sample row in `tests/test_database_isolation.py`. The tests fail until you do.
 
-A table about one person uses `protect_user_table` instead.
+A table about one person uses `protect_user_table`, and one that a society shares with the person it
+names uses `protect_bridge_table`.
 
 ## Adding an endpoint
 
 1. Use `society_router` and `in_society`. Commands that must not act twice use `IdempotentCommand`.
-2. If the path has an object's id, add a factory to `OBJECT_FACTORIES` in `tests/test_api.py`.
-3. Run `make contracts` and review the difference.
+2. Add a new permission to `access/domain/catalogue.py`, say whether it works during a suspension,
+   and give it to roles. Extend the matrix in `tests/test_access.py`.
+3. If the path has an object's id, add a factory to `OBJECT_FACTORIES` in `tests/test_api.py`,
+   and if it takes a body, an example to `BODIES`.
+4. Run `make contracts` and review the difference.
 
 ## Adding a module
 

@@ -15,6 +15,7 @@ from app.core.http import (
     problem_responses,
 )
 from app.core.logging import add_to_log_context
+from app.modules.identity.public import ContactVault
 from app.modules.platform.application.staff_access import StaffUnitOfWork, find_staff
 from app.modules.platform.application.staff_tokens import StaffTokens
 
@@ -25,6 +26,7 @@ class PlatformServices:
 
     database: Database
     tokens: StaffTokens
+    vault: ContactVault
     clock: Clock
 
 

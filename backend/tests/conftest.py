@@ -13,11 +13,15 @@ from psycopg import sql
 from sqlalchemy import Engine, create_engine, make_url
 from sqlalchemy.orm import Session
 
-from app.core.access import Principal
+from app.core.access import Principal, Scope
 from app.core.context import Actor, SocietyContext
 from app.core.database import Base, Database
+from app.core.errors import DomainError, PermissionDenied
 from app.entrypoints.api import build_identity
+from app.entrypoints.composition import build_access, build_vault
 from app.entrypoints.provision_database import ROLES, provision
+from app.modules.access.api.society_routes import AccessHttp
+from app.modules.access.infrastructure.tables import RoleAssignment, SocietyMembership
 from app.modules.identity.api.dependencies import IdentityHttp
 from devtools.local_messages import LocalMailbox
 from devtools.local_settings import local_settings
@@ -111,6 +115,10 @@ class FakeClock:
         self.current += delta
 
 
+def session_id_of(user_id: uuid.UUID) -> uuid.UUID:
+    return uuid.uuid5(user_id, "session")
+
+
 @dataclass
 class FakeAccess:
     """Stands in for identity and access. A token is the user's id."""
@@ -121,9 +129,10 @@ class FakeAccess:
 
     def authenticate(self, access_token: str) -> Principal | None:
         try:
-            return Principal(uuid.UUID(access_token), uuid.UUID(int=0))
+            user_id = uuid.UUID(access_token)
         except ValueError:
             return None
+        return Principal(user_id, session_id_of(user_id))
 
     def is_session_active(self, session: Session, principal: Principal) -> bool:
         return principal.user_id not in self.signed_out
@@ -133,8 +142,10 @@ class FakeAccess:
     ) -> bool:
         return (user_id, society_id) in self.memberships
 
-    def is_allowed(self, session: Session, context: SocietyContext, permission: str) -> bool:
-        return permission not in self.denied
+    def refusal(
+        self, session: Session, context: SocietyContext, permission: str, target: Scope | None
+    ) -> DomainError | None:
+        return PermissionDenied() if permission in self.denied else None
 
 
 @pytest.fixture
@@ -176,6 +187,42 @@ def identity(
     return build_identity(
         local_settings("ci", "", ""), databases["identity"], clock, mailbox.providers(), breaches
     )
+
+
+@pytest.fixture
+def access_http(clock: FakeClock) -> AccessHttp:
+    return AccessHttp(build_access(clock), build_vault(local_settings("ci", "", "")))
+
+
+def add_member(
+    database: Database, society_id: uuid.UUID, user_id: uuid.UUID, *roles: str
+) -> uuid.UUID:
+    """Skips the invitation and the appointment. Returns the id of the membership."""
+    now, membership_id = FakeClock().now(), uuid.uuid7()
+    with database.society_transaction(context_for(society_id), FakeAccess()) as uow:
+        uow.session.add(
+            SocietyMembership(
+                id=membership_id,
+                society_id=society_id,
+                user_account_id=user_id,
+                display_name="Somebody",
+                started_at=now,
+            )
+        )
+        uow.session.flush()
+        for role in roles:
+            uow.session.add(
+                RoleAssignment(
+                    id=uuid.uuid7(),
+                    society_id=society_id,
+                    membership_id=membership_id,
+                    role=role,
+                    status="active",
+                    reason="test",
+                    proposed_at=now,
+                )
+            )
+    return membership_id
 
 
 def context_for(society_id: uuid.UUID, user_id: uuid.UUID | None = None) -> SocietyContext:

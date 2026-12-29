@@ -11,6 +11,7 @@ from app.core.config import PlatformApiSettings, load_platform_api_settings
 from app.core.database import Database
 from app.core.http import add_health, describe_problems, install_http
 from app.core.logging import configure_logging
+from app.entrypoints.composition import build_vault
 from app.modules.platform.api.dependencies import PlatformServices
 from app.modules.platform.api.routes import router
 from app.modules.platform.application.staff_tokens import StaffTokens
@@ -57,6 +58,7 @@ def build(settings: PlatformApiSettings | None = None) -> FastAPI:
             audience=settings.staff_client_id,
             find_key=lambda token: keys.get_signing_key_from_jwt(token).key,
         ),
+        vault=build_vault(settings),
         clock=SystemClock(),
     )
     return create_app(services, show_docs=settings.environment == "local")

@@ -17,6 +17,8 @@ from sqlalchemy import select, update
 
 from app.core.database import Database
 from app.core.http import StrictRoute
+from app.core.tables import OutboxDispatch
+from app.entrypoints.composition import build_vault
 from app.entrypoints.platform_api import create_app
 from app.modules.audit.infrastructure.tables import PlatformAuditRecord
 from app.modules.platform.api.dependencies import PlatformServices, staff_permission
@@ -24,9 +26,11 @@ from app.modules.platform.application.staff import add_staff
 from app.modules.platform.application.staff_tokens import StaffTokens
 from app.modules.platform.infrastructure.tables import SocietyRegistration, StaffMember
 from app.modules.platform.public import SocietyStatus, read_status
+from devtools.local_settings import local_settings
 from tests.conftest import FakeAccess, FakeClock, context_for
 
 KEY, OTHER_KEY = ec.generate_private_key(ec.SECP256R1()), ec.generate_private_key(ec.SECP256R1())
+VAULT = build_vault(local_settings("ci", "", ""))
 NEW = {
     "name": "Green Park",
     "organisation_type": "cooperative_housing_society",
@@ -54,7 +58,7 @@ def api(platform_db: Database, clock: FakeClock) -> FastAPI:
     with platform_db.transaction() as session:
         add_staff(session, clock, subject="admin", display_name="Admin", role="super_admin")
         add_staff(session, clock, subject="ops", display_name="Ops", role="operations")
-    return create_app(PlatformServices(platform_db, tokens, clock))
+    return create_app(PlatformServices(platform_db, tokens, VAULT, clock))
 
 
 def client_for(api: FastAPI, subject: str) -> TestClient:
@@ -107,7 +111,7 @@ def test_an_unreachable_identity_provider_is_not_a_refusal(
 ) -> None:
     keys = jwt.PyJWKClient("http://127.0.0.1:1/keys", timeout=1)
     tokens = StaffTokens(issuer="i", audience="a", find_key=keys.get_signing_key_from_jwt)
-    api = create_app(PlatformServices(platform_db, tokens, clock))
+    api = create_app(PlatformServices(platform_db, tokens, VAULT, clock))
     refused(client_for(api, "admin").get("/platform/v1/me"), 503, "service.unavailable")
 
 
@@ -190,6 +194,26 @@ def test_the_life_of_a_society(
         assert read_status(uow.session, society_id) is SocietyStatus.ACTIVE
     with app_db.society_transaction(context_for(society_b), FakeAccess()) as uow:
         assert read_status(uow.session, society_id) is None
+
+
+def test_an_administrator_is_invited_without_showing_the_contact(
+    api: FastAPI, admin: TestClient, platform_db: Database
+) -> None:
+    url = f"/platform/v1/societies/{register(admin).json()['society_id']}"
+    person = {"display_name": "Asha", "contact_kind": "phone", "contact": "9000000001"}
+    invited = client_for(api, "ops").post(f"{url}/invite-administrator", json=person)
+    assert invited.status_code == 200
+    assert "9000000001" not in invited.text
+    bad = admin.post(f"{url}/invite-administrator", json=person | {"contact": "12"})
+    refused(bad, 422, "request.invalid")
+    assert bad.json()["errors"][0]["field"] == "body.contact"
+
+    with platform_db.transaction() as session:
+        # The platform leaves an event for the society, which it cannot see afterwards.
+        assert session.scalars(select(OutboxDispatch)).all() == []
+        session.execute(update(SocietyRegistration).values(status="closed"))
+    closed = admin.post(f"{url}/invite-administrator", json=person)
+    refused(closed, 409, "society.status_change_refused")
 
 
 def test_registering_twice_with_one_key_creates_one_society(

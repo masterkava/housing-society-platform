@@ -11,13 +11,12 @@ from typing import Any
 
 from celery.signals import setup_logging, worker_process_init
 
-from app.core.access import AccessPolicy, DenyAll
 from app.core.clock import SystemClock
 from app.core.config import load_settings
 from app.core.database import Database
 from app.core.events import EventProcessor, Queue
 from app.core.logging import configure_logging
-from app.entrypoints.composition import build_catalogue
+from app.entrypoints.composition import build_access, build_catalogue
 from app.entrypoints.queue import TASK_NAME, create_celery, parse_message
 
 KINDS: dict[str, tuple[str, list[Queue]]] = {
@@ -26,7 +25,7 @@ KINDS: dict[str, tuple[str, list[Queue]]] = {
 }
 
 
-def run(kind: str, access: AccessPolicy | None = None) -> None:
+def run(kind: str) -> None:
     role, queues = KINDS[kind]
     settings = load_settings()
     configure_logging(settings.log_level)
@@ -38,7 +37,7 @@ def run(kind: str, access: AccessPolicy | None = None) -> None:
         settings.database_url.get_secret_value(), process=f"worker-{kind}", pool_size=2
     )
     database.require_role(role)
-    processor = EventProcessor(database, build_catalogue(clock), access or DenyAll(), clock)
+    processor = EventProcessor(database, build_catalogue(clock), build_access(clock), clock)
     celery = create_celery(settings.redis_url.get_secret_value())
 
     def fresh_connections(**_: Any) -> None:

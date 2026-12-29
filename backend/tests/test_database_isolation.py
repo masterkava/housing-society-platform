@@ -18,12 +18,15 @@ from app.core.database import (
     SocietyAlreadySet,
     UnsafeDatabaseRole,
     enter_society,
+    enter_user,
 )
 from app.core.tables import OutboxDispatch, OutboxEvent
 from tests.conftest import FakeAccess, FakeClock, context_for
 
 SOCIETY_TABLES = [
-    table for table in Base.metadata.sorted_tables if table.info["data_class"] is DataClass.SOCIETY
+    table
+    for table in Base.metadata.sorted_tables
+    if table.info["data_class"] in (DataClass.SOCIETY, DataClass.BRIDGE)
 ]
 USER_TABLES = [
     table for table in Base.metadata.sorted_tables if table.info["data_class"] is DataClass.USER
@@ -37,7 +40,7 @@ def names(tables: list[Table]) -> list[str]:
 
 def sample_rows(society_id: uuid.UUID, clock: FakeClock) -> dict[str, dict[str, Any]]:
     """One valid row for every society table. A new table without an entry fails the tests."""
-    now, event_id = clock.now(), uuid.uuid7()
+    now, event_id, membership_id = clock.now(), uuid.uuid7(), uuid.uuid7()
     return {
         "core.outbox_event": {
             "id": event_id, "society_id": society_id, "type": "t", "payload": {},
@@ -53,6 +56,19 @@ def sample_rows(society_id: uuid.UUID, clock: FakeClock) -> dict[str, dict[str, 
         "core.job": {
             "id": uuid.uuid7(), "society_id": society_id, "type": "t", "parameters": {},
             "status": "queued", "created_at": now,
+        },
+        "access.society_membership": {
+            "id": membership_id, "society_id": society_id, "user_account_id": uuid.uuid7(),
+            "display_name": "n", "started_at": now,
+        },
+        "access.invitation": {
+            "id": uuid.uuid7(), "society_id": society_id, "display_name": "n",
+            "contact_kind": "phone", "contact_hash": "h", "contact_encrypted": "e",
+            "founding": False, "status": "pending", "created_at": now, "expires_at": now,
+        },
+        "access.role_assignment": {
+            "id": uuid.uuid7(), "society_id": society_id, "membership_id": membership_id,
+            "role": "accountant", "status": "active", "reason": "r", "proposed_at": now,
         },
         "audit.audit_record": {
             "id": uuid.uuid7(), "society_id": society_id, "occurred_at": now,
@@ -105,6 +121,29 @@ def test_a_row_cannot_be_moved_to_another_society(
     with pytest.raises(DBAPIError, match=r"row-level security policy|permission denied"):
         with app_db.society_transaction(context_for(society_a), FakeAccess()) as uow:
             uow.session.execute(update(table).values(society_id=society_b))
+
+
+def test_a_bridge_row_is_also_shown_to_the_person_it_names(
+    app_db: Database, clock: FakeClock, society_a: uuid.UUID, society_b: uuid.UUID
+) -> None:
+    rows = {society: fill(app_db, society, clock) for society in (society_a, society_b)}
+    membership, invitation, role = (
+        Base.metadata.tables[f"access.{name}"]
+        for name in ("society_membership", "invitation", "role_assignment")
+    )
+    person = rows[society_a]["access.society_membership"]["user_account_id"]
+    with app_db.transaction() as session:
+        enter_user(session, person)
+        assert session.scalars(select(membership.c.society_id)).all() == [society_a]
+        assert (count(session, invitation), count(session, role)) == (0, 0)
+        session.execute(text("SELECT set_config('app.contact_hashes', 'x,h', true)"))
+        assert count(session, invitation) == 2
+        # Being named allows reading only.
+        assert session.execute(update(invitation).values(status="pending")).rowcount == 0  # type: ignore[attr-defined]
+        assert session.execute(update(membership).values(display_name="x")).rowcount == 0  # type: ignore[attr-defined]
+    with app_db.transaction() as session:
+        session.execute(text("SELECT set_config('app.contact_hashes', '', true)"))
+        assert (count(session, invitation), count(session, membership)) == (0, 0)
 
 
 def test_a_foreign_key_cannot_point_at_another_society(

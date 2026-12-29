@@ -2,11 +2,20 @@ import uuid
 from dataclasses import dataclass
 
 from sqlalchemy import select, text
-from sqlalchemy.orm import Session
 
+from app.core.access import DenyAll
 from app.core.clock import Clock
+from app.core.context import SYSTEM, SocietyContext
+from app.core.database import enter_society
 from app.core.errors import Conflict, FieldError, Invalid, NotFound
+from app.core.events import publish
+from app.core.paging import id_from_cursor
 from app.modules.audit.public import Change, record_platform_audit
+from app.modules.identity.public import ProtectedContact
+from app.modules.platform.application.registry import (
+    ADMINISTRATOR_INVITED,
+    AdministratorInvited,
+)
 from app.modules.platform.application.staff_access import StaffUnitOfWork
 from app.modules.platform.domain.societies import (
     CHANGES,
@@ -17,7 +26,7 @@ from app.modules.platform.domain.societies import (
 from app.modules.platform.domain.staff import CREATE_SOCIETY, MANAGE_SOCIETY, READ_SOCIETIES
 from app.modules.platform.infrastructure.tables import SocietyRegistration
 from app.shared.identifiers import new_id
-from app.shared.pagination import InvalidCursor, Page, decode_cursor, encode_cursor
+from app.shared.pagination import Page, encode_cursor
 
 
 class StatusChangeRefused(Conflict):
@@ -79,6 +88,34 @@ def register_society(
     return society
 
 
+def invite_administrator(
+    uow: StaffUnitOfWork, clock: Clock, society_id: uuid.UUID, name: str, contact: ProtectedContact
+) -> SocietyRegistration:
+    """Also corrects the person, or renews an invitation that has expired.
+
+    The platform cannot write into a society. It leaves an event, and the society's own worker
+    creates the invitation. The society ignores the event once it has an administrator, so the
+    platform cannot give itself access to a running society.
+    """
+    uow.authorise(CREATE_SOCIETY)
+    society = uow.session.get(SocietyRegistration, society_id, with_for_update=True)
+    if society is None:
+        raise NotFound
+    if society.status == SocietyStatus.CLOSED:
+        raise StatusChangeRefused
+    society.administrator_name = name
+    society.administrator_contact_kind = contact.kind
+    society.administrator_contact_hash = contact.hash
+    society.administrator_contact_encrypted = contact.encrypted
+    society.updated_at = clock.now()
+    society.version += 1
+    _audit(uow, clock, society, "platform.society.administrator_invited", {})
+    context = SocietyContext(society_id, SYSTEM, uow.request_id)
+    inside = enter_society(uow.session, context, DenyAll())
+    publish(inside, ADMINISTRATOR_INVITED, AdministratorInvited(), clock)
+    return society
+
+
 def list_societies(
     uow: StaffUnitOfWork, *, limit: int, cursor: str | None = None
 ) -> Page[SocietyRegistration]:
@@ -86,12 +123,7 @@ def list_societies(
     uow.authorise(READ_SOCIETIES)
     query = select(SocietyRegistration)
     if cursor is not None:
-        try:
-            query = query.where(SocietyRegistration.society_id < decode_cursor(cursor))
-        except InvalidCursor as error:
-            raise Invalid(
-                fields=[FieldError("query.cursor", "cursor_invalid", "Unknown cursor")]
-            ) from error
+        query = query.where(SocietyRegistration.society_id < id_from_cursor(cursor))
     rows = uow.session.scalars(
         query.order_by(SocietyRegistration.society_id.desc()).limit(limit + 1)
     ).all()
@@ -153,11 +185,3 @@ def _audit(
         reason=reason,
         request_id=uow.request_id,
     )
-
-
-def read_status(session: Session, society_id: uuid.UUID) -> SocietyStatus | None:
-    """For other modules, inside the society's own context."""
-    status = session.scalar(
-        select(SocietyRegistration.status).where(SocietyRegistration.society_id == society_id)
-    )
-    return None if status is None else SocietyStatus(status)

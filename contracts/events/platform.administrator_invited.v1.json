@@ -1,0 +1,7 @@
+{
+  "additionalProperties": false,
+  "description": "The person's name and contact are read from the registry, not carried in the event.",
+  "properties": {},
+  "title": "AdministratorInvited",
+  "type": "object"
+}
