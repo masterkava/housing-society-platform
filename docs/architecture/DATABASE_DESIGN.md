@@ -75,7 +75,9 @@ Class: P platform, A platform data about one society, U user, S society, B bridg
 | `property.vehicle` | Occupancy, registration number, type, period |
 | `property.register_confirmation` | Part (owners, residents, members, parking), number of records, who confirmed it and when. Append only |
 | `property.nomination` | Member record, nominee, percentage, registered on, revoked on. Not built yet |
-| `residency.application`, `verification_check`, `move_record` | Status history |
+| `residency.application` | Unit, the owners' tenure, dates, status, the people with encrypted contacts, the owner's confirmation, the occupancy it led to, the day they moved in |
+| `residency.verification_check` | Application, kind (identity, agreement, police), state, note |
+| `residency.application_step` | Each status with its reason. Append only |
 | `committee.term` | First day, planned end (a reminder), basis (first committee, election, order of an authority), document |
 | `committee.office_holding` | Term, party, office, kind (elected, co-opted, acting), status (proposed, approved, rejected, withdrawn), who proposed and who decided, period. One approved holder per single-seat office at a time |
 

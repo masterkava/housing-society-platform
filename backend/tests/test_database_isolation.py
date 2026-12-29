@@ -47,7 +47,7 @@ def sample_rows(society_id: uuid.UUID, clock: FakeClock) -> dict[str, Any]:
     party_id, other_party = uuid.uuid7(), uuid.uuid7()
     tenure_id, occupancy_id, slot_id, certificate_id = (uuid.uuid7() for _ in range(4))
 
-    term_id = uuid.uuid7()
+    term_id, application_id = uuid.uuid7(), uuid.uuid7()
 
     def dated(**values: Any) -> dict[str, Any]:
         return {
@@ -171,6 +171,19 @@ def sample_rows(society_id: uuid.UUID, clock: FakeClock) -> dict[str, Any]:
             term_id=term_id, party_id=party_id, office="chairman", kind="elected",
             status="approved", reason="r",
         ),
+        "residency.application": {
+            **edited, "id": application_id, "unit_id": unit_id, "tenure_id": tenure_id,
+            "kind": "let", "status": "draft", "starts_on": date(2027, 1, 1),
+            "ends_on": date(2027, 12, 1), "children_count": 0, "people": [{"name": "n"}],
+        },
+        "residency.verification_check": {
+            "id": uuid.uuid7(), "society_id": society_id, "application_id": application_id,
+            "kind": "police", "state": "pending", "updated_at": now,
+        },
+        "residency.application_step": {
+            "id": uuid.uuid7(), "society_id": society_id, "application_id": application_id,
+            "status": "draft", "at": now,
+        },
         "audit.audit_record": {
             "id": uuid.uuid7(), "society_id": society_id, "occurred_at": now,
             "actor_kind": "system", "action": "a", "object_type": "o", "object_id": uuid.uuid7(),

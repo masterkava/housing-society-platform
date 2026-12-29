@@ -79,6 +79,7 @@ type = "layers"
 layers = [
     "app.entrypoints",
     "app.modules.system",
+    "app.modules.residency",
     "app.modules.committee : app.modules.property",
     "app.modules.people",
     "app.modules.access",
@@ -205,6 +206,7 @@ source_modules = [
     "app.modules.committee.domain",
     "app.modules.platform.domain",
     "app.modules.property.domain",
+    "app.modules.residency.domain",
     "app.modules.society.domain",
 ]
 forbidden_modules = ["fastapi", "starlette", "sqlalchemy", "celery"]

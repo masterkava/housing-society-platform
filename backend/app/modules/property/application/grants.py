@@ -18,7 +18,13 @@ OF_POWER: Mapping[Power, frozenset[str]] = {
     Power.MANAGE_HOUSEHOLD: frozenset({HOUSEHOLD}),
     Power.MANAGE_VEHICLES: frozenset({VEHICLES}),
     Power.GIVE_PERMISSIONS: frozenset({DELEGATE}),
-    Power.CONFIRM_TENANTS: frozenset(),
+    Power.CONFIRM_TENANTS: frozenset(
+        {
+            "residency.application.confirm",
+            "residency.application.create",
+            "residency.application.read",
+        }
+    ),
 }
 # Without anything from the owner, whoever lives in a flat that is not theirs.
 OF_TENANT = frozenset({HOUSEHOLD, DELEGATE})
