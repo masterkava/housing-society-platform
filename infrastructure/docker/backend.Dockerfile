@@ -11,7 +11,9 @@ RUN uv sync --frozen --no-dev --no-cache
 FROM python:3.14-slim@sha256:6d1ef73b35eb9aa9e2e268517bc82e2e8ec7a74dbac397b46c70b020331084d0
 WORKDIR /srv
 ENV PATH=/opt/venv/bin:$PATH PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
-RUN useradd --system --uid 10001 --no-create-home hsp
+# The running image installs nothing. pip would only add its bundled libraries to the attack surface.
+RUN rm -rf /usr/local/bin/pip* /usr/local/lib/python3.14/ensurepip /usr/local/lib/python3.14/site-packages/pip* \
+    && useradd --system --uid 10001 --no-create-home hsp
 COPY --from=build /opt/venv /opt/venv
 COPY . .
 USER 10001
