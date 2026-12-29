@@ -117,6 +117,7 @@ Notes:
 - Areas from later modules (staff, assets, directory, community, amenities) get their rows when the module is designed. The Vendor role starts in Release 4. Platform Super Admin has no column, because it has no standing access here.
 - A reversal is prepared by the accountant and approved by the Treasurer. No role can do both for the same entry.
 - The Society Admin does not see member dues by default. Many societies will combine roles, which is allowed and visible in the audit report.
+- Tenant applications: owners ask and confirm, the office checks, and the Secretary approves. The Chairman may approve too, because nobody decides about their own flat.
 - The tenant sees dues only when the owner delegates it (PO-11).
 - A financial defaulter's restrictions, if bye-laws impose any, are policy and never remove gate or safety functions.
 

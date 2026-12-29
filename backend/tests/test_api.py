@@ -320,7 +320,51 @@ def an_office(client: TestClient, society: uuid.UUID, database: Database) -> Any
     return row_id
 
 
+def an_owned_unit(client: TestClient, society: uuid.UUID, database: Database) -> Any:
+    unit, owner = a_unit(client, society, database), a_party(client, society, database)
+    body = about("transferOwnership", owner)
+    assert client.post(f"{base(society)}/units/{unit}/ownership", json=body).is_success
+    return unit
+
+
+def an_application(*steps: tuple[str, str, dict[str, Any]], hand_in: bool = True) -> Factory:
+    """Taken through these steps by the office."""
+
+    def make(client: TestClient, society: uuid.UUID, database: Database) -> Any:
+        unit = an_owned_unit(client, society, database)
+        body = BODIES["createTenantApplication"] | {"hand_in": hand_in}
+        url = f"{base(society)}/units/{unit}/tenant-applications"
+        found = client.post(url, json=body).json()["id"]
+        for method, path, sent in steps:
+            url = f"{base(society)}/tenant-applications/{found}/{path}"
+            response = client.request(method, url, json=sent)
+            assert response.is_success, response.text
+        return found
+
+    return make
+
+
+LETTER: tuple[str, str, dict[str, Any]] = ("POST", "confirm", {"document": "letter"})
+CHECKED: list[tuple[str, str, dict[str, Any]]] = [
+    ("PUT", "checks", {"kind": kind, "state": "done"})
+    for kind in ("identity", "agreement", "police")
+]
+APPROVED = [LETTER, *CHECKED, ("POST", "approve", {"reason": "in order"})]
+
+
 OBJECT_FACTORIES: dict[str, Factory] = {
+    "createTenantApplication": an_owned_unit,
+    "getTenantApplication": an_application(),
+    "updateTenantApplication": an_application(hand_in=False),
+    "handInTenantApplication": an_application(hand_in=False),
+    "confirmTenantApplication": an_application(),
+    "withdrawTenantApplication": an_application(),
+    "askTenantApplication": an_application(LETTER),
+    "recordTenantCheck": an_application(LETTER),
+    "approveTenantApplication": an_application(LETTER, *CHECKED),
+    "rejectTenantApplication": an_application(LETTER),
+    "recordMoveIn": an_application(*APPROVED),
+    "recordNoShow": an_application(*APPROVED),
     "updateCommitteeTerm": a_term,
     "approveOfficeHolder": an_office,
     "rejectOfficeHolder": an_office,
@@ -394,8 +438,23 @@ OWNERSHIP = {
     "since": "2027-01-01",
     "basis": "resale",
 }
+APPLICATION = {
+    "starts_on": "2027-02-01",
+    "ends_on": "2027-12-31",
+    "people": [{"name": "Lee Chen", "phone": "9000000001"}],
+}
 ENDS = {"on": "2027-02-01", **REASON}
 BODIES: dict[str, dict[str, Any]] = {
+    "createTenantApplication": APPLICATION,
+    "updateTenantApplication": {**APPLICATION, "version": 1},
+    "confirmTenantApplication": {"document": "letter of 1 January"},
+    "withdrawTenantApplication": REASON,
+    "askTenantApplication": REASON,
+    "recordTenantCheck": {"kind": "police", "state": "done"},
+    "approveTenantApplication": REASON,
+    "rejectTenantApplication": REASON,
+    "recordMoveIn": {"on": "2027-02-01"},
+    "recordNoShow": REASON,
     "createCommitteeTerm": {"starts_on": "2027-01-01", "basis": "election"},
     "updateCommitteeTerm": {"version": 1, "starts_on": "1999-01-01", "basis": "election"},
     "proposeOfficeHolder": {

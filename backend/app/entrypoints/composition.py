@@ -9,6 +9,7 @@ import app.modules.notifications.infrastructure.tables
 import app.modules.people.infrastructure.tables
 import app.modules.platform.infrastructure.tables
 import app.modules.property.infrastructure.tables
+import app.modules.residency.infrastructure.tables
 import app.modules.society.infrastructure.tables  # noqa: F401
 from app.core.clock import Clock
 from app.core.config import ContactSettings

@@ -32,6 +32,7 @@ def check_parties(uow: SocietyUnitOfWork, ids: Collection[uuid.UUID]) -> None:
 
 
 def refuse_own(uow: SocietyUnitOfWork, ids: Collection[uuid.UUID]) -> None:
+    """The second half of `check_parties`."""
     mine = set(my_party_ids(uow))
     if not mine & all_ids_of(uow.session, uow.society_id, ids):
         return
