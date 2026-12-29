@@ -1,0 +1,35 @@
+"""An office gives its role from its first day to its last, and nothing else does."""
+
+import uuid
+from collections.abc import Sequence
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.core.clock import Clock
+from app.core.records import holds_on
+from app.modules.access.public import HeldRole, RoleKey
+from app.modules.committee.infrastructure.tables import OfficeHolding
+from app.modules.people.public import party_ids_of
+from app.shared.dates import india_date
+
+
+class OfficeRoles:
+    """Implements `access.RoleSource`."""
+
+    def __init__(self, clock: Clock) -> None:
+        self._clock = clock
+
+    def roles_of(
+        self, session: Session, society_id: uuid.UUID, membership_id: uuid.UUID
+    ) -> Sequence[HeldRole]:
+        offices = session.scalars(
+            select(OfficeHolding.office)
+            .where(
+                holds_on(OfficeHolding, society_id, india_date(self._clock.now())),
+                OfficeHolding.status == "approved",
+                OfficeHolding.party_id.in_(party_ids_of(session, society_id, membership_id)),
+            )
+            .distinct()
+        )
+        return [HeldRole(RoleKey(office)) for office in offices]

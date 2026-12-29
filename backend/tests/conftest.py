@@ -1,8 +1,8 @@
 import os
 import uuid
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -12,6 +12,7 @@ from alembic import command
 from alembic.config import Config
 from psycopg import sql
 from sqlalchemy import Engine, create_engine, make_url
+from sqlalchemy.dialects.postgresql import Range
 from sqlalchemy.orm import Session
 
 from app.core.access import Principal, Scope
@@ -22,8 +23,11 @@ from app.entrypoints.api import build_identity
 from app.entrypoints.composition import build_access, build_vault
 from app.entrypoints.provision_database import ROLES, provision
 from app.modules.access.api.dependencies import AccessHttp
+from app.modules.access.domain.catalogue import OFFICES
 from app.modules.access.infrastructure.tables import RoleAssignment, SocietyMembership
+from app.modules.committee.infrastructure.tables import OfficeHolding, Term
 from app.modules.identity.api.dependencies import IdentityHttp
+from app.modules.people.infrastructure.tables import Party
 from app.modules.people.public import link_joined_person
 from devtools.local_messages import LocalMailbox
 from devtools.local_settings import local_settings
@@ -217,7 +221,12 @@ def add_member(
             )
         )
         uow.session.flush()
-        for role in roles:
+        offices = [role for role in roles if role in OFFICES]
+        if offices:
+            for row in office_rows(society_id, membership_id, offices):
+                uow.session.add(row)
+                uow.session.flush()
+        for role in set(roles) - set(offices):
             uow.session.add(
                 RoleAssignment(
                     id=uuid.uuid7(),
@@ -230,6 +239,42 @@ def add_member(
                 )
             )
     return membership_id
+
+
+def office_rows(
+    society_id: uuid.UUID, membership_id: uuid.UUID, offices: Sequence[str]
+) -> list[Base]:
+    """An entry in the register, a committee of its own, and the offices in it."""
+    now, party_id, term_id = FakeClock().now(), uuid.uuid7(), uuid.uuid7()
+    edited = {"society_id": society_id, "version": 1, "created_at": now, "updated_at": now}
+    # Each on another day, because a society has one committee for each first day.
+    starts = date(2000, 1, 1) + timedelta(days=party_id.int % 9000)
+    return [
+        Party(
+            id=party_id,
+            kind="person",
+            display_name="Somebody",
+            sort_key="somebody",
+            membership_id=membership_id,
+            **edited,
+        ),
+        Term(id=term_id, starts_on=starts, basis="election", **edited),
+        *(
+            OfficeHolding(
+                id=uuid.uuid7(),
+                society_id=society_id,
+                term_id=term_id,
+                party_id=party_id,
+                office=office,
+                kind="elected",
+                status="approved",
+                reason="test",
+                period=Range(starts, None),
+                created_at=now,
+            )
+            for office in offices
+        ),
+    ]
 
 
 def context_for(society_id: uuid.UUID, user_id: uuid.UUID | None = None) -> SocietyContext:

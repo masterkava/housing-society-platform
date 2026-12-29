@@ -201,10 +201,13 @@ def get_assignments(
     responses=CONFLICT,
 )
 def post_assignment(
-    uow: Annotated[SocietyUnitOfWork, in_society(PROPOSE)], clock: ClockDep, body: AssignmentInput
+    uow: Annotated[SocietyUnitOfWork, in_society(PROPOSE)],
+    access: AccessDep,
+    clock: ClockDep,
+    body: AssignmentInput,
 ) -> AssignmentView:
     new = Appointment(body.membership_id, body.role, body.reason, body.valid_until, body.node_id)
-    return AssignmentView.model_validate(propose_assignment(uow, clock, new))
+    return AssignmentView.model_validate(propose_assignment(uow, clock, access.control, new))
 
 
 @router.post(
@@ -215,12 +218,15 @@ def post_assignment(
 )
 def post_approve(
     uow: Annotated[SocietyUnitOfWork, in_society(DECIDE)],
+    access: AccessDep,
     clock: ClockDep,
     assignment_id: uuid.UUID,
     body: ReasonInput,
 ) -> AssignmentView:
     return AssignmentView.model_validate(
-        decide_assignment(uow, clock, assignment_id, approve=True, reason=body.reason)
+        decide_assignment(
+            uow, clock, access.control, assignment_id, approve=True, reason=body.reason
+        )
     )
 
 
@@ -232,12 +238,15 @@ def post_approve(
 )
 def post_reject(
     uow: Annotated[SocietyUnitOfWork, in_society(DECIDE)],
+    access: AccessDep,
     clock: ClockDep,
     assignment_id: uuid.UUID,
     body: ReasonInput,
 ) -> AssignmentView:
     return AssignmentView.model_validate(
-        decide_assignment(uow, clock, assignment_id, approve=False, reason=body.reason)
+        decide_assignment(
+            uow, clock, access.control, assignment_id, approve=False, reason=body.reason
+        )
     )
 
 

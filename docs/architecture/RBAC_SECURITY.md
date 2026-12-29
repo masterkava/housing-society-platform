@@ -132,14 +132,14 @@ Delegation serves owners to tenants, and primary occupants to family members. An
 |---|---|---|
 | Guard, Society Staff, Vendor | Society Admin or Facility Manager | None |
 | Facility Manager | Society Admin | Secretary |
-| Office holder, recorded from an election or resolution | Society Admin or Secretary | Chairman, or another office holder if the Chairman is changing |
+| Office holder, recorded from an election or resolution in the committee register | Society Admin or Secretary | Chairman, or another office holder if the Chairman is changing |
 | Accountant | Society Admin | Treasurer |
 | Society Admin | Existing Society Admin | Chairman or Secretary |
 | Custom role | Society Admin | Chairman or Secretary, and the Treasurer if it has finance permissions |
 
 - The approver must be another person than the proposer, and neither may be the person appointed. The database refuses the first case too.
 - A society must always have at least one active administrator without an end date.
-- **The first people.** The platform names the first administrator, who joins by accepting an invitation. The platform has no such power once the society has an administrator. While a society is being set up, its administrator may appoint to an office as long as nobody holds a role that could approve it. The platform activates a society only after its offices are filled.
+- **The first people.** The platform names the first administrator, who joins by accepting an invitation. The platform has no such power once the society has an administrator. While a society is being set up, an office starts at once when nobody with a login could approve it. An administrator who proposes themselves always needs another person. The platform activates a society only after its offices are filled.
 - Granting finance or administrator roles needs a second approval and notifies the committee.
 - **Vacant offices.** The committee can name an acting holder for a limited time, recorded with its resolution. Where an authority appoints an administrator in place of the committee, the platform records that person and the order, after checking the document with two staff members. The person whose documents await approval cannot be the acting approver for them.
 - An access review is prompted every six months and at each committee change.

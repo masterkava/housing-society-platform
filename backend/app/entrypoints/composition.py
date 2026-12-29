@@ -3,6 +3,7 @@
 # Each of these registers its tables.
 import app.modules.access.infrastructure.tables
 import app.modules.audit.infrastructure.tables
+import app.modules.committee.infrastructure.tables
 import app.modules.identity.infrastructure.tables
 import app.modules.notifications.infrastructure.tables
 import app.modules.people.infrastructure.tables
@@ -16,6 +17,7 @@ from app.core.events import EventCatalogue
 from app.core.jobs import JobRunner
 from app.modules.access.application.invitations import FirstAdministratorInviter
 from app.modules.access.public import AccessControl, AppointedRoles
+from app.modules.committee.public import OfficeRoles
 from app.modules.identity.public import ContactVault
 from app.modules.platform.public import ADMINISTRATOR_INVITED
 from app.modules.property.public import RegisterRoles
@@ -23,7 +25,7 @@ from app.modules.system.public import system_check_job
 
 
 def build_access(clock: Clock) -> AccessControl:
-    return AccessControl([AppointedRoles(clock), RegisterRoles(clock)])
+    return AccessControl([AppointedRoles(clock), RegisterRoles(clock), OfficeRoles(clock)])
 
 
 def build_vault(settings: ContactSettings) -> ContactVault:

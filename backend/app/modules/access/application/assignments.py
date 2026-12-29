@@ -11,12 +11,10 @@ from app.core.clock import Clock
 from app.core.database import SocietyUnitOfWork
 from app.core.errors import Conflict, FieldError, Invalid, NotFound, PermissionDenied
 from app.core.paging import id_from_cursor
-from app.modules.access.application.policy import AppointedRoles, SocietySuspended, find_membership
+from app.modules.access.application.policy import AccessControl, SocietySuspended
 from app.modules.access.domain.catalogue import (
     FOR_ONE_BUILDING,
     GRANT_RULES,
-    OFFICES,
-    SINGLE_SEAT,
     RoleKey,
 )
 from app.modules.access.infrastructure.tables import RoleAssignment, SocietyMembership
@@ -55,11 +53,6 @@ class RoleAlreadyHeld(Conflict):
     title = "This person already has the role, or was already proposed for it"
 
 
-class SeatTaken(Conflict):
-    code = "access.seat_taken"
-    title = "Somebody else holds this office. End that appointment first"
-
-
 class NotOpen(Conflict):
     code = "access.assignment_not_open"
     title = "This appointment is no longer in a state that allows this"
@@ -79,10 +72,12 @@ class Appointment:
     node_id: uuid.UUID | None = None
 
 
-def propose_assignment(uow: SocietyUnitOfWork, clock: Clock, new: Appointment) -> RoleAssignment:
+def propose_assignment(
+    uow: SocietyUnitOfWork, clock: Clock, access: AccessControl, new: Appointment
+) -> RoleAssignment:
     uow.authorise(PROPOSE)
     rule = GRANT_RULES.get(new.role)
-    if rule is None or not rule.proposers & _my_roles(uow, clock):
+    if rule is None or not rule.proposers & _my_roles(uow, access):
         raise NotYourAppointment
     _lock_roles(uow)
     status = read_status(uow.session, uow.society_id)
@@ -105,9 +100,7 @@ def propose_assignment(uow: SocietyUnitOfWork, clock: Clock, new: Appointment) -
     _end_expired(uow, now)
     if _open_assignment(uow, member.id, new.role, new.node_id) is not None:
         raise RoleAlreadyHeld
-    immediate = not rule.approvers or _is_founding(uow, clock, new.role, status)
-    if immediate:
-        _require_free_seat(uow, new.role)
+    immediate = not rule.approvers
     assignment = RoleAssignment(
         id=new_id(),
         society_id=uow.society_id,
@@ -126,29 +119,20 @@ def propose_assignment(uow: SocietyUnitOfWork, clock: Clock, new: Appointment) -
     return assignment
 
 
-def _is_founding(
-    uow: SocietyUnitOfWork, clock: Clock, role: RoleKey, status: SocietyStatus | None
-) -> bool:
-    """A new society has no office holder who could agree to its first ones.
-
-    This ends for each office as soon as somebody can approve it, and for all when the platform
-    activates the society.
-    """
-    return (
-        role in OFFICES
-        and status is SocietyStatus.ONBOARDING
-        and not _holders(uow, GRANT_RULES[role].approvers, clock.now())
-    )
-
-
 def decide_assignment(
-    uow: SocietyUnitOfWork, clock: Clock, assignment_id: uuid.UUID, *, approve: bool, reason: str
+    uow: SocietyUnitOfWork,
+    clock: Clock,
+    access: AccessControl,
+    assignment_id: uuid.UUID,
+    *,
+    approve: bool,
+    reason: str,
 ) -> RoleAssignment:
     uow.authorise(DECIDE)
     _lock_roles(uow)
     assignment = _assignment(uow, assignment_id)
     role, actor = RoleKey(assignment.role), uow.context.actor.user_id
-    if not GRANT_RULES[role].approvers & _my_roles(uow, clock):
+    if not GRANT_RULES[role].approvers & _my_roles(uow, access):
         raise NotYourAppointment
     if assignment.status != "proposed":
         raise NotOpen
@@ -165,7 +149,6 @@ def decide_assignment(
         if assignment.valid_until is not None and assignment.valid_until <= now:
             raise NotOpen
         _end_expired(uow, now)
-        _require_free_seat(uow, role)
     assignment.status = "active" if approve else "rejected"
     assignment.decided_by = actor
     assignment.decided_at = now
@@ -293,13 +276,9 @@ def _lock_roles(uow: SocietyUnitOfWork) -> None:
     uow.lock("roles")
 
 
-def _my_roles(uow: SocietyUnitOfWork, clock: Clock) -> frozenset[RoleKey]:
-    """Roles of the whole society that the acting person holds by appointment."""
-    user_id = uow.context.actor.user_id
-    me = find_membership(uow.session, user_id, uow.society_id) if user_id else None
-    if me is None:
-        return frozenset()
-    held = AppointedRoles(clock).roles_of(uow.session, uow.society_id, me.id)
+def _my_roles(uow: SocietyUnitOfWork, access: AccessControl) -> frozenset[RoleKey]:
+    """Roles of the whole society that the acting person holds, by appointment or by office."""
+    held = access.roles_of(uow.session, uow.context)
     return frozenset(role.role for role in held if role.scope is None)
 
 
@@ -368,17 +347,6 @@ def _end_expired(uow: SocietyUnitOfWork, now: datetime) -> None:
         )
         .values(status="ended", ended_at=RoleAssignment.valid_until)
     )
-
-
-def _require_free_seat(uow: SocietyUnitOfWork, role: RoleKey) -> None:
-    if role in SINGLE_SEAT and uow.session.scalar(
-        select(RoleAssignment.id).where(
-            RoleAssignment.society_id == uow.society_id,
-            RoleAssignment.role == role,
-            RoleAssignment.status == "active",
-        )
-    ):
-        raise SeatTaken
 
 
 def _require_administrator(uow: SocietyUnitOfWork, clock: Clock) -> None:

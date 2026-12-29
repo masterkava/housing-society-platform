@@ -445,6 +445,14 @@ def known_parties(
     return found
 
 
+def who_sign_in(uow: SocietyUnitOfWork, ids: Collection[uuid.UUID]) -> set[uuid.UUID]:
+    """Those among them who are members of the society today, under the ids asked for."""
+    people = known_parties(uow, ids)
+    linked = {one.membership_id for one in people.values() if one.membership_id}
+    present = open_membership_ids(uow, linked)
+    return {party_id for party_id, one in people.items() if one.membership_id in present}
+
+
 def find_by_contacts(
     uow: SocietyUnitOfWork, hashes: Collection[str]
 ) -> dict[tuple[str, str], uuid.UUID]:

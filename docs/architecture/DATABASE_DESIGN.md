@@ -76,7 +76,8 @@ Class: P platform, A platform data about one society, U user, S society, B bridg
 | `property.register_confirmation` | Part (owners, residents, members, parking), number of records, who confirmed it and when. Append only |
 | `property.nomination` | Member record, nominee, percentage, registered on, revoked on. Not built yet |
 | `residency.application`, `verification_check`, `move_record` | Status history |
-| `committee.term`, `office_holding` | Office, party, kind (elected, acting, administrator), legal basis, period. One holder per single-seat office at a time |
+| `committee.term` | First day, planned end (a reminder), basis (first committee, election, order of an authority), document |
+| `committee.office_holding` | Term, party, office, kind (elected, co-opted, acting), status (proposed, approved, rejected, withdrawn), who proposed and who decided, period. One approved holder per single-seat office at a time |
 
 ### Finance
 

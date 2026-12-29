@@ -10,7 +10,7 @@ from app.core.clock import Clock
 from app.core.context import SocietyContext
 from app.core.errors import Conflict, DomainError, PermissionDenied
 from app.core.logging import get_logger
-from app.modules.access.domain.catalogue import PERMISSIONS, RoleKey
+from app.modules.access.domain.catalogue import OFFICES, PERMISSIONS, RoleKey
 from app.modules.access.domain.decision import HeldRole, allows
 from app.modules.access.infrastructure.tables import RoleAssignment, SocietyMembership
 from app.modules.platform.public import SocietyStatus, read_status
@@ -31,7 +31,7 @@ class SocietyClosed(Conflict):
 
 class RoleSource(Protocol):
     """Where roles come from. Appointments are one source. The property, people and committee
-    modules add owners, tenants, representatives, delegations and office holders in F2.
+    modules add owners, tenants, representatives, delegations and office holders.
 
     A source reads current facts, so a role ends at the moment its reason ends.
     """
@@ -42,6 +42,8 @@ class RoleSource(Protocol):
 
 
 class AppointedRoles:
+    """Offices are not among them. They come from the committee's register."""
+
     def __init__(self, clock: Clock) -> None:
         self._clock = clock
 
@@ -53,6 +55,7 @@ class AppointedRoles:
                 RoleAssignment.society_id == society_id,
                 RoleAssignment.membership_id == membership_id,
                 RoleAssignment.status == "active",
+                RoleAssignment.role.not_in(OFFICES),
                 or_(
                     RoleAssignment.valid_until.is_(None),
                     RoleAssignment.valid_until > self._clock.now(),
