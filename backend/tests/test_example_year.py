@@ -52,6 +52,19 @@ def test_the_example_itself_balances() -> None:
     assert len(written()) == 15 + 5 * 12 + 4 + 3
 
 
+def test_a_voucher_between_funds_keeps_the_total_that_was_entered(
+    example: tuple[ExampleBooks, Bookkeeping],
+) -> None:
+    keeper, books = example
+    keeper.open_month_of(date(2026, 9, 1))
+    entry = keeper.enter(next(one for one in written() if one.narration.startswith("New fixed")))
+    between = keeper.enter(next(one for one in written() if "set aside" in one.narration))
+    listed = {one["id"]: one["total"] for one in books.read("/journal-entries")["items"]}
+    assert (listed[str(entry)], listed[str(between)]) == ("150000.00", "20000.00")
+    shown = books.read(f"/journal-entries/{between}")
+    assert (shown["total"], len(shown["lines"])) == ("20000.00", 4)
+
+
 def test_the_opening_position(example: tuple[ExampleBooks, Bookkeeping]) -> None:
     _, books = example
     sheet = books.read("/reports/balance-sheet?as_of=2026-04-01")
@@ -92,6 +105,7 @@ def test_the_statements_of_the_year(example: tuple[ExampleBooks, Bookkeeping]) -
         "5130": "6450.75",
         "5230": "4000.00",
     }
+    assert {row["previous"] for part in income["income"] for row in part["rows"]} == {"0.00"}
     assert income["total_income"]["amount"] == "772320.25"
     assert income["total_expenses"]["amount"] == "749706.75"
     assert income["surplus"]["amount"] == "22613.50"

@@ -36,16 +36,9 @@ class OpeningLine(ApiModel):
         )
         return Line(self.account_id, self.fund_id, self.debit, self.credit, of)
 
-    @classmethod
-    def of(cls, line: Line) -> OpeningLine:
-        return cls(
-            account_id=line.account_id,
-            fund_id=line.fund_id,
-            debit=line.debit,
-            credit=line.credit,
-            sub_ledger_kind=line.sub_ledger.kind if line.sub_ledger else None,
-            sub_ledger_id=line.sub_ledger.id if line.sub_ledger else None,
-        )
+
+class OpeningLineView(OpeningLine):
+    party_name: str | None = Field(description="Whom it is about, if it is a person or company")
 
 
 class DueInput(ApiModel):
@@ -96,7 +89,7 @@ class OpeningView(ApiModel):
     status: OpeningStatus
     on: date = Field(description="The first day of the books here")
     interest_known: bool
-    lines: list[OpeningLine]
+    lines: list[OpeningLineView]
     dues: list[DueInput]
     advances: list[AdvanceInput]
     debit: Decimal

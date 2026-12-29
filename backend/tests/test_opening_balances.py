@@ -144,6 +144,17 @@ def test_accounts_that_do_not_belong_in_an_opening(
     assert code in {one for _, one in found}
 
 
+def test_a_draft_names_the_company_that_a_line_is_about(books: Bookkeeping) -> None:
+    guards = books.read("/parties?q=Eagle")["items"][0]
+    lines = [
+        books.line("1020", 100),
+        books.line("2020", -90, of=("party", guards["id"])),
+        books.line("2020", -10, of=("party", uuid.uuid4())),
+    ]
+    draft = save(books, lines=lines, dues=[], advances=[])
+    assert [line["party_name"] for line in draft["lines"]] == [None, "Eagle Eye Guards", None]
+
+
 def test_income_so_far_can_come_along_in_the_middle_of_a_year(town: Town) -> None:
     books = keep_books(town, since="2026-10-01", months=1)
     lines = [books.line("1020", 700), books.line("4010", -700)]

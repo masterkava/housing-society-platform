@@ -28,6 +28,7 @@ from app.modules.people.infrastructure.tables import Party
 from app.modules.platform.application.staff import add_staff
 from app.modules.platform.application.staff_access import find_staff
 from app.modules.platform.infrastructure.tables import SocietyRegistration
+from devtools.local_books import keep_example_books
 from devtools.local_staff_issuer import STAFF
 
 GREEN_PARK = uuid.UUID("01900000-0000-7000-8000-00000000000a")
@@ -35,6 +36,8 @@ LAKE_VIEW = uuid.UUID("01900000-0000-7000-8000-00000000000b")
 ASHA = uuid.UUID("01900000-0000-7000-8000-000000000001")
 BIMAL = uuid.UUID("01900000-0000-7000-8000-000000000002")
 CHITRA = uuid.UUID("01900000-0000-7000-8000-000000000003")
+DEVAN = uuid.UUID("01900000-0000-7000-8000-000000000004")
+ESHA = uuid.UUID("01900000-0000-7000-8000-000000000005")
 
 SOCIETIES = {GREEN_PARK: "Green Park", LAKE_VIEW: "Lake View"}
 # Invented addresses in a domain that is reserved for examples.
@@ -42,9 +45,16 @@ PEOPLE = {
     ASHA: ("Asha", "asha@example.com"),
     BIMAL: ("Bimal", "bimal@example.com"),
     CHITRA: ("Chitra", "chitra@example.com"),
+    DEVAN: ("Devan", "devan@example.com"),
+    ESHA: ("Esha", "esha@example.com"),
 }
 ROLES = {
-    GREEN_PARK: {ASHA: RoleKey.SOCIETY_ADMIN, CHITRA: RoleKey.TREASURER},
+    GREEN_PARK: {
+        ASHA: RoleKey.SOCIETY_ADMIN,
+        CHITRA: RoleKey.TREASURER,
+        DEVAN: RoleKey.CHAIRMAN,
+        ESHA: RoleKey.ACCOUNTANT,
+    },
     LAKE_VIEW: {
         ASHA: RoleKey.SOCIETY_ADMIN,
         BIMAL: RoleKey.SECRETARY,
@@ -129,6 +139,13 @@ def seed(settings: ApiSettings, platform_database_url: str) -> None:
                         proposed_at=now,
                     )
                 )
+    keep_example_books(
+        society_side,
+        identity_side,
+        SystemClock(),
+        GREEN_PARK,
+        {"accountant": ESHA, "treasurer": CHITRA},
+    )
     for database in (platform, society_side, identity_side):
         database.close()
 

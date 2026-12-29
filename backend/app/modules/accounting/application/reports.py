@@ -209,7 +209,14 @@ def _sections(
         amount, previous = now.get(account.id, ZERO), then.get(account.id, ZERO)
         if account.type == type_ and (amount or previous):
             grouped[account.parent_id].append(
-                Row(account.name, sign * amount, sign * previous, account.code, account.id)
+                # Adding zero turns "-0.00" into "0.00".
+                Row(
+                    account.name,
+                    sign * amount + ZERO,
+                    sign * previous + ZERO,
+                    account.code,
+                    account.id,
+                )
             )
     return [
         Section(books.accounts[parent].name if parent else "", rows, *_sums(rows))
@@ -696,9 +703,35 @@ def read_entry(uow: SocietyUnitOfWork, entry_id: uuid.UUID) -> EntryShown:
     return EntryShown(entry, lines, reversed_by, reverses, get_row(uow, Period, entry.period_id))
 
 
+def totals_of(uow: SocietyUnitOfWork, entries: Sequence[JournalEntry]) -> dict[uuid.UUID, Decimal]:
+    """What people entered. The lines that the program added between funds would count it twice."""
+    added = {
+        row.entry_id: row.debit
+        for row in uow.session.execute(
+            select(JournalLine.entry_id, func.sum(JournalLine.debit).label("debit"))
+            .join(
+                Account,
+                and_(
+                    Account.society_id == JournalLine.society_id,
+                    Account.id == JournalLine.account_id,
+                ),
+            )
+            .where(
+                JournalLine.society_id == uow.society_id,
+                JournalLine.entry_id.in_([entry.id for entry in entries]),
+                Account.system_key == SystemKey.INTER_FUND,
+            )
+            .group_by(JournalLine.entry_id)
+        )
+    }
+    return {entry.id: entry.total - added.get(entry.id, ZERO) for entry in entries}
+
+
 @dataclass(frozen=True)
 class DayBook:
     entries: Sequence[JournalEntry]
+    # By entry, see `totals_of`.
+    totals: Mapping[uuid.UUID, Decimal]
     reversed_ids: frozenset[uuid.UUID]
     next_cursor: str | None
 
@@ -738,6 +771,7 @@ def day_book(
     last = shown[-1] if len(rows) > limit else None
     return DayBook(
         shown,
+        totals_of(uow, shown),
         frozenset(found for found in reversed_ids if found),
         encode_key_cursor(str(last.entry_date), last.id) if last else None,
     )
