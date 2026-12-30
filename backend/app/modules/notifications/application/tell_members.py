@@ -46,6 +46,9 @@ class NewMessage:
     source_id: uuid.UUID
     # Rings at night too. Emergencies and the gate always do.
     urgent: bool = False
+    # Many people get one of their own at the same moment, such as their bills. Their alerts must
+    # not hold others back.
+    one_of_many: bool = False
 
 
 def tell_members(
@@ -105,7 +108,8 @@ def tell_members(
     if template.category in ALWAYS:
         queue = Queue.CRITICAL
     else:
-        queue = Queue.DEFAULT if len(ringing) <= FEW else Queue.BULK
+        mass = new.one_of_many or len(ringing) > FEW
+        queue = Queue.BULK if mass else Queue.DEFAULT
     publish(
         uow,
         MESSAGE_DUE,

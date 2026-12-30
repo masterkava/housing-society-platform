@@ -256,6 +256,61 @@ test("a bill explains itself, and a cheque's receipt says when it counts", async
   await noFaults();
 });
 
+const message = (id: string, more = {}) => ({
+  id, category: "finance", title: "Bill for November 2026", body: "A-902. ₹3,425 to be paid by 15 Nov 2026.",
+  source_type: "billing.invoice", source_id: "bill-1", created_at: "2026-11-01T04:30:00Z", read_at: null, ...more,
+}); // prettier-ignore
+
+test("a new bill stands on the first screen, and opening it takes it away", async () => {
+  let items = [message("m2", { title: "Receipt for ₹2,500", source_type: "payments.receipt", source_id: "r1" }), message("m1")];
+  const news = { [`GET ${at("/my-notifications")}`]: (): Answer => [200, { items, unread: items.length, next_cursor: null }] };
+  const first = open(<Homes />, { ...homes(home), ...news });
+  await first.user.click(await screen.findByRole("link", { name: /Bill for November 2026/ }));
+  await first.user.click(screen.getByRole("link", { name: /Receipt for ₹2,500/ }));
+  expect(went).toMatchObject([{ params: { invoiceId: "bill-1" } }, { params: { receiptId: "r1" } }]);
+  await noFaults();
+  first.close();
+
+  const second = open(<OneReceipt receiptId="r1" />, {
+    ...news,
+    [`GET ${at("/my-receipts/r1")}`]: () => [200, receipt],
+    [`POST ${at("/my-notifications/m2/read")}`]: () => {
+      items = items.slice(1);
+      return [204, null];
+    },
+  });
+  await waitFor(() => expect(items).toHaveLength(1));
+  second.close();
+
+  const third = open(<Dues />, {
+    ...news,
+    [`GET ${at("/my-dues")}`]: () => [200, { items: [] }],
+    [`POST ${at("/my-notifications/read")}`]: () => {
+      items = [];
+      return [204, null];
+    },
+  });
+  await waitFor(() => expect(third.sent(`POST ${at("/my-notifications/read")}`)).toEqual([{ up_to: "m1", category: "finance" }]));
+});
+
+test("a receipt is saved as a PDF under its number", async () => {
+  URL.createObjectURL = () => "blob:receipt";
+  const saved: string[] = [];
+  vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
+    saved.push(this.download);
+  });
+  let broken = true;
+  const { user } = open(<OneReceipt receiptId="r1" />, {
+    [`GET ${at("/my-receipts/r1")}`]: () => [200, receipt],
+    [`GET ${at("/my-receipts/r1/pdf")}`]: () => (broken ? problem(503, "service.unavailable") : [200, "%PDF-"]),
+  });
+  await user.click(await screen.findByRole("button", { name: m.dues.download }));
+  expect(await screen.findByText(m.errors["service.unavailable"]!)).toBeTruthy();
+  broken = false;
+  await user.click(screen.getByRole("button", { name: m.dues.download }));
+  await waitFor(() => expect(saved).toEqual(["Receipt-RC-2026-27-00004.pdf"]));
+});
+
 test("the statement begins with the latest", async () => {
   const { user } = open(<Statement accountId="acc" />, {
     [`GET ${at("/my-dues/acc/statement")}`]: () => [200, {

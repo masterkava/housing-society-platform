@@ -160,11 +160,8 @@ def seed(settings: ApiSettings, platform_database_url: str, files: LocalFiles) -
         GREEN_PARK,
         {"accountant": ESHA, "treasurer": CHITRA, "chairman": DEVAN},
         build_vault(settings),
+        lambda uow: _let_owner_in(uow, FARAH, now),
     )
-    with society_side.society_transaction(
-        SocietyContext(GREEN_PARK, SYSTEM, "local-seed"), DenyAll()
-    ) as uow:
-        _let_owner_in(uow, FARAH, now)
     put_up_example_notices(society_side, SystemClock(), GREEN_PARK, writer=ASHA, publisher=DEVAN)
     keep_example_documents(society_side, SystemClock(), files, GREEN_PARK, ASHA)
     keep_example_gate(

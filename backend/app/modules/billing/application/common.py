@@ -26,6 +26,8 @@ APPROVE_ADJUSTMENT = "billing.adjustment.approve"
 # A write-off and a transfer of arrears need another office after the treasurer.
 SECOND_ADJUSTMENT = "billing.adjustment.second"
 READ_OWN = "billing.own.read"
+# What a message about a bill names, so that the app can open it.
+INVOICE = "billing.invoice"
 
 
 def today(clock: Clock) -> date:

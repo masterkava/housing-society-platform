@@ -3,7 +3,7 @@
 People and organisations that one society knows, whether or not they use the app.
 
 - **Public**: `known_parties`, `my_party_ids`, `party_ids_of`, `require_parties`, `insert_parties`,
-  `find_by_contacts`, `represented_by`, and `link_joined_person`, which `access` calls when somebody
+  `find_by_contacts`, `represented_by`, `account_by_party`, and `link_joined_person`, which `access` calls when somebody
   accepts an invitation.
 - **Surface**: `parties`, `contact-points`, `representations`, `my-record` and `my-contact-points`
   inside a society.

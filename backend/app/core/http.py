@@ -49,6 +49,7 @@ from app.core.errors import (
 from app.core.events import EnterSociety
 from app.core.idempotency import IdempotencyKeyReused, fingerprint, run_once
 from app.core.logging import add_to_log_context, get_logger, start_log_context
+from app.core.paper import Paper, draw, file_name
 from app.shared.identifiers import new_id
 
 log = get_logger(__name__)
@@ -462,6 +463,27 @@ class SocietySteps(_InSociety):
         with enter(society_id, request, credentials) as uow:
             uow.authorise(self.permission)
         return lambda: enter(society_id, request, credentials)
+
+
+PDF_RESPONSE: dict[int | str, dict[str, Any]] = {
+    200: {
+        "description": "The paper",
+        "content": {"application/pdf": {"schema": {"type": "string", "format": "binary"}}},
+    }
+}
+
+
+def pdf_response(paper: Paper) -> Response:
+    """Drawn here, after the transaction."""
+    name = file_name(paper.title, paper.number)
+    return Response(
+        draw(paper),
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'inline; filename="{name}"',
+            "Content-Security-Policy": "sandbox; default-src 'none'",
+        },
+    )
 
 
 def society_router(tag: str) -> APIRouter:

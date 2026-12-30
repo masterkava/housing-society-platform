@@ -1,10 +1,12 @@
 import type { Schemas } from "@hsp/api-client";
 import { formatDay, formatMoney, howCharged, isNothing, monthsOf, spanName } from "@hsp/domain";
+import { type Given, pdfName, readPdf, savePdf } from "@hsp/society-client";
 import { Badge, Button, Failure, Loading } from "@hsp/ui-web";
+import { useMutation } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
-import { S, useMay, useRead, useSocietyId } from "../../app/api";
+import { S, useApi, useMay, useRead, useSocietyId } from "../../app/api";
 import { m } from "../../i18n";
 import { Facts, Figure } from "../books/shared";
 
@@ -35,6 +37,29 @@ export function Paper({ title, number, children }: { title: string; number: stri
   );
 }
 
+/** Above a bill or a receipt: what became of it, and the ways to put it on paper. */
+export function PaperActions({ given, children }: { given: Given; children: ReactNode }) {
+  const api = useApi();
+  const society_id = useSocietyId();
+  const get = useMutation({
+    mutationFn: async () => savePdf(pdfName(m[given.kind].title, given.number), await readPdf(api, { society_id }, given, false)),
+  });
+  return (
+    <>
+      <div className="page-head no-print">
+        {children}
+        <div className="actions">
+          <Button onClick={() => window.print()}>{m.ledger.print}</Button>
+          <Button look="main" busy={get.isPending} onClick={() => get.mutate()}>
+            {m.bill.download}
+          </Button>
+        </div>
+      </div>
+      {get.isError && <Failure error={get.error} />}
+    </>
+  );
+}
+
 export function InvoicePage({ invoiceId }: { invoiceId: string }) {
   const societyId = useSocietyId();
   const query = useRead(["billing", "invoice", invoiceId], (api, path) =>
@@ -48,10 +73,9 @@ export function InvoicePage({ invoiceId }: { invoiceId: string }) {
       <Link to="/s/$societyId/dues/$accountId" params={{ societyId, accountId: bill.account_id }} className="back">
         {m.bill.seeFlat}
       </Link>
-      <div className="page-head no-print">
+      <PaperActions given={{ kind: "bill", id: bill.id, number: bill.number }}>
         <Badge tone={BILL_TONES[bill.state]}>{m.billState[bill.state]}</Badge>
-        <Button onClick={() => window.print()}>{m.ledger.print}</Button>
-      </div>
+      </PaperActions>
       <Paper title={m.bill.titles[bill.kind]} number={bill.number}>
         <Facts
           items={[

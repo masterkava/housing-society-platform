@@ -1,7 +1,7 @@
 import type { Schemas } from "@hsp/api-client";
 import { spanName } from "@hsp/domain";
 import { screen, waitFor, within } from "@testing-library/react";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 
 import { readList } from "../src/features/billing/rules";
 import { m } from "../src/i18n";
@@ -177,6 +177,21 @@ test("a bill shows how it comes about and what is to be paid in all", async () =
   expect(screen.getByRole("row", { name: `${m.bill.payable} 7,061.00` })).toBeTruthy();
   expect(screen.getByText(m.bill.unpaid("₹61"))).toBeTruthy();
   await noFaults();
+});
+
+test("a receipt is saved as a PDF under its number", async () => {
+  URL.createObjectURL = () => "blob:receipt";
+  const saved: string[] = [];
+  vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
+    saved.push(this.download);
+  });
+  const { user } = open(`/s/${GREEN}/receipts/receipt-1`, {
+    ...BASE,
+    [`GET ${at("/receipts/receipt-1")}`]: () => [200, { ...payment().receipts[0], ...payment(), id: "receipt-1", number: "RC/1", payment_total: "3425.00" }],
+    [`GET ${at("/receipts/receipt-1/pdf")}`]: () => [200, "%PDF-"],
+  }, TREASURER); // prettier-ignore
+  await user.click(await screen.findByRole("button", { name: m.bill.download }));
+  await waitFor(() => expect(saved).toEqual(["Receipt-RC-1.pdf"]));
 });
 
 test("a payment that looks recorded is only taken as another one when somebody says so", async () => {

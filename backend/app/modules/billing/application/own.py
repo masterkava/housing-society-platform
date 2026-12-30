@@ -2,7 +2,7 @@
 the last owners on it. A co-owner who has left no longer sees what the others are billed."""
 
 import uuid
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from datetime import date
 
@@ -10,9 +10,11 @@ from sqlalchemy import select
 
 from app.core.database import SocietyUnitOfWork
 from app.core.errors import NotFound
+from app.core.paper import Paper
 from app.core.records import get_row
 from app.modules.billing.application.accounts import AccountDetail, account_detail, show_accounts
 from app.modules.billing.application.common import READ_OWN
+from app.modules.billing.application.papers import bill_paper
 from app.modules.billing.application.statements import (
     InvoiceDetail,
     InvoiceShown,
@@ -29,7 +31,7 @@ from app.modules.billing.infrastructure.tables import (
     Note,
     ReceivableAccount,
 )
-from app.modules.people.public import my_party_ids
+from app.modules.people.public import account_by_party, my_party_ids
 from app.modules.property.public import Tenure, tenures_by_id, tenures_of
 
 
@@ -39,16 +41,38 @@ def my_account_ids(uow: SocietyUnitOfWork) -> set[uuid.UUID]:
     if not mine:
         return set()
     tenures = {one.id for one in tenures_of(uow, mine)}
-    accounts = set(
-        uow.session.scalars(
-            select(AccountTenure.account_id).where(
-                AccountTenure.society_id == uow.society_id, AccountTenure.tenure_id.in_(tenures)
+    accounts = uow.session.scalars(
+        select(AccountTenure.account_id)
+        .where(AccountTenure.society_id == uow.society_id, AccountTenure.tenure_id.in_(tenures))
+        .union(
+            select(ReceivableAccount.id).where(
+                ReceivableAccount.society_id == uow.society_id,
+                ReceivableAccount.party_id.in_(mine),
             )
         )
-    )
+    ).all()
+    return {account for account, people in _whose(uow, accounts).items() if people & mine}
+
+
+def logins_of_accounts(
+    uow: SocietyUnitOfWork, account_ids: Collection[uuid.UUID]
+) -> dict[uuid.UUID, set[uuid.UUID]]:
+    """Who is told about a bill or a receipt: exactly those who can open it, if they sign in."""
+    whose = _whose(uow, account_ids)
+    logins = account_by_party(uow, {one for people in whose.values() for one in people})
+    return {
+        account: {logins[one] for one in people if one in logins}
+        for account, people in whose.items()
+    }
+
+
+def _whose(
+    uow: SocietyUnitOfWork, account_ids: Collection[uuid.UUID]
+) -> dict[uuid.UUID, set[uuid.UUID]]:
+    """The people whose account it is: the last owners on it."""
     links = uow.session.execute(
         select(AccountTenure.account_id, AccountTenure.tenure_id).where(
-            AccountTenure.society_id == uow.society_id, AccountTenure.account_id.in_(accounts)
+            AccountTenure.society_id == uow.society_id, AccountTenure.account_id.in_(account_ids)
         )
     ).all()
     known = tenures_by_id(uow, {link.tenure_id for link in links})
@@ -58,16 +82,15 @@ def my_account_ids(uow: SocietyUnitOfWork) -> set[uuid.UUID]:
         if before is None or (tenure.since or date.min) >= (before.since or date.min):
             latest[link.account_id] = tenure
     # From the old books, and not billed since.
-    unlinked = uow.session.scalars(
-        select(ReceivableAccount.id).where(
+    unlinked = uow.session.execute(
+        select(ReceivableAccount.id, ReceivableAccount.party_id).where(
             ReceivableAccount.society_id == uow.society_id,
-            ReceivableAccount.party_id.in_(mine),
-            ReceivableAccount.id.not_in(
-                select(AccountTenure.account_id).where(AccountTenure.society_id == uow.society_id)
-            ),
+            ReceivableAccount.id.in_(set(account_ids) - latest.keys()),
         )
     )
-    return {account for account, one in latest.items() if one.owners & mine} | set(unlinked)
+    return {account: set(one.owners) for account, one in latest.items()} | {
+        row.id: {row.party_id} for row in unlinked
+    }
 
 
 @dataclass(frozen=True)
@@ -103,6 +126,10 @@ def my_invoice(uow: SocietyUnitOfWork, invoice_id: uuid.UUID) -> InvoiceDetail:
     invoice = get_row(uow, Invoice, invoice_id)
     _mine(uow, invoice.account_id)
     return invoice_detail(uow, invoice)
+
+
+def my_bill_paper(uow: SocietyUnitOfWork, invoice_id: uuid.UUID) -> Paper:
+    return bill_paper(uow, my_invoice(uow, invoice_id))
 
 
 def my_note(uow: SocietyUnitOfWork, note_id: uuid.UUID) -> NoteDetail:

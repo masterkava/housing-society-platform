@@ -2,7 +2,7 @@
 
 The society's own details, its buildings and its flats.
 
-- **Public**: `containing_nodes`, `current_jurisdiction`.
+- **Public**: `containing_nodes`, `current_jurisdiction`, `letterhead` for the top of a paper.
 - **Surface**: `profile`, `structure-nodes` and `units` inside a society.
 
 ## Invariants

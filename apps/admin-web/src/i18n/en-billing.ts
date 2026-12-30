@@ -99,6 +99,7 @@ export const billing = {
     unpaid: (amount: string) => `${amount} of it is still unpaid.`,
     allFlats: "All bills",
     seeFlat: "What this flat owes",
+    download: "Download PDF",
     replaces: "It takes the place of a cancelled bill.",
     note: "Reason",
   },

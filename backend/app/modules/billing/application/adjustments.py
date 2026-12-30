@@ -36,6 +36,7 @@ from app.modules.accounting.public import (
 )
 from app.modules.billing.application.common import (
     APPROVE_ADJUSTMENT,
+    INVOICE,
     PREPARE_ADJUSTMENT,
     READ_ACCOUNTS,
     SECOND_ADJUSTMENT,
@@ -79,6 +80,7 @@ from app.modules.billing.infrastructure.tables import (
     TaxMonth,
 )
 from app.modules.identity.public import require_recent_second_factor
+from app.modules.notifications.public import withdraw_messages
 from app.shared.identifiers import new_id
 from app.shared.pagination import Page, encode_cursor
 
@@ -549,6 +551,7 @@ def _credit(
             )
             .values(released_at=clock.now())
         )
+        withdraw_messages(uow, clock, INVOICE, item.source_id)
     correct_interest(uow, clock, account, new.on)
     return note.id, note.entry_id
 

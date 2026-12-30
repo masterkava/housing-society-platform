@@ -17,6 +17,7 @@ A process refuses to start with another role, or with one that can bypass row-le
 ## Where things are
 
 - `app/core` is the kernel: transactions, errors, events, jobs, logging and HTTP behaviour.
+  `app/core/paper` draws papers of a society as PDF (ADR-046).
 - `app/shared` holds ideas without a business owner, such as identifiers and paging.
 - `app/modules/<name>` holds one module. Others may import only its `public` package.
 - `app/entrypoints` starts processes and puts the modules together.

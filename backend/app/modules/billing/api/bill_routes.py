@@ -5,14 +5,18 @@ from collections.abc import Sequence
 from datetime import timedelta
 from typing import Annotated, Any, Literal
 
-from fastapi import Depends, Query
+from fastapi import Depends, Query, Response
 
 from app.core.database import SocietyUnitOfWork
+from app.core.events import EnterSociety
 from app.core.fields import Cursor, Day, Limit
 from app.core.http import (
+    PDF_RESPONSE,
     ClockDep,
     IdempotentCommand,
     in_society,
+    in_society_steps,
+    pdf_response,
     problem_responses,
     society_router,
 )
@@ -63,7 +67,7 @@ from app.modules.billing.api.bill_schemas import (
 )
 from app.modules.billing.api.routes import account_values
 from app.modules.billing.api.schemas import ReasonInput, ReceivableAccountView
-from app.modules.billing.application import adjustments, own, runs, settings, statements
+from app.modules.billing.application import adjustments, own, papers, runs, settings, statements
 from app.modules.billing.application.accounts import show_accounts
 from app.modules.billing.application.common import (
     APPROVE_ADJUSTMENT,
@@ -484,6 +488,21 @@ def get_invoice(uow: Reads, invoice_id: uuid.UUID) -> InvoiceDetailView:
     return _invoice(statements.read_invoice(uow, invoice_id))
 
 
+@router.get(
+    "/invoices/{invoice_id}/pdf",
+    operation_id="getInvoicePdf",
+    summary="A bill as PDF",
+    response_class=Response,
+    responses=PDF_RESPONSE,
+)
+def get_invoice_pdf(
+    steps: Annotated[EnterSociety, in_society_steps(READ_ACCOUNTS)], invoice_id: uuid.UUID
+) -> Response:
+    with steps() as uow:
+        paper = papers.read_bill_paper(uow, invoice_id)
+    return pdf_response(paper)
+
+
 def _note(found: statements.NoteDetail) -> NoteView:
     names = NoteView.model_fields.keys() - {"lines"}
     return NoteView(
@@ -715,6 +734,21 @@ def get_my_statement(uow: ReadsOwn, account_id: uuid.UUID, start: Day, end: Day)
 @router.get("/my-invoices/{invoice_id}", operation_id="getMyInvoice", summary="One of one's bills")
 def get_my_invoice(uow: ReadsOwn, invoice_id: uuid.UUID) -> InvoiceDetailView:
     return _invoice(own.my_invoice(uow, invoice_id))
+
+
+@router.get(
+    "/my-invoices/{invoice_id}/pdf",
+    operation_id="getMyInvoicePdf",
+    summary="One of one's bills as PDF",
+    response_class=Response,
+    responses=PDF_RESPONSE,
+)
+def get_my_invoice_pdf(
+    steps: Annotated[EnterSociety, in_society_steps(READ_OWN)], invoice_id: uuid.UUID
+) -> Response:
+    with steps() as uow:
+        paper = own.my_bill_paper(uow, invoice_id)
+    return pdf_response(paper)
 
 
 @router.get(

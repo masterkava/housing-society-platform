@@ -39,6 +39,7 @@ from app.modules.billing.public import (
     charge_for_bounce,
     finish_undoing,
     lock_accounts,
+    logins_of_accounts,
     plan_receipts,
     prepare_undoing,
     record_credit,
@@ -46,10 +47,12 @@ from app.modules.billing.public import (
     show_accounts,
 )
 from app.modules.identity.public import require_recent_second_factor
+from app.modules.notifications.public import NewMessage, tell_members, withdraw_messages
 from app.modules.payments.domain.matching import reference_key
 from app.modules.payments.infrastructure.tables import IncomingPayment, Receipt
 from app.shared.dates import india_date
 from app.shared.identifiers import new_id
+from app.shared.wording import rupees
 
 READ = "payments.receipt.read"
 RECORD = "payments.receipt.record"
@@ -57,6 +60,10 @@ CONFIRM = "payments.deposit.confirm"
 APPROVE_CANCELLATION = "payments.cancellation.approve"
 
 SOURCE = "receipt"
+# What a message about a receipt names, so that the app can open it.
+RECEIPT = "payments.receipt"
+METHODS = {"cash": "Cash", "cheque": "Cheque", "bank_transfer": "Bank transfer"}
+UNTIL_CLEARED = "This receipt counts once the bank has the money of the cheque."
 # A cheque can be paid in for three months.
 CHEQUE_MONTHS = 3
 _MONEY_KIND = {"cash": "cash", "bank_transfer": "bank"}
@@ -314,6 +321,20 @@ def _give_receipts(
         record_credit(uow, clock, books, plan, source, entry_id)
     if plans:
         settle_up(uow, clock, accounts.keys(), day)
+        _tell_owners(uow, clock, payment)
+
+
+def _tell_owners(uow: SocietyUnitOfWork, clock: Clock, payment: IncomingPayment) -> None:
+    receipts = _receipts(uow, payment.id)
+    logins = logins_of_accounts(uow, {one.account_id for one in receipts})
+    for one in receipts:
+        parts = [one.flat, METHODS[payment.method].lower(), one.number]
+        what = ", ".join(part for part in parts if part) + "."
+        if payment.status == "in_hand":
+            what = f"{what} {UNTIL_CLEARED}"
+        values = {"amount": rupees(one.amount), "what": what}
+        new = NewMessage("payments.receipt_given", values, RECEIPT, one.id)
+        tell_members(uow, clock, new, logins[one.account_id])
 
 
 # Money that nobody recognised at first
@@ -532,6 +553,8 @@ def _take_back(
     finish_undoing(uow, clock, undoing, day, entry.id)
     payment.status = status
     uow.session.flush()
+    for one in receipts:
+        withdraw_messages(uow, clock, RECEIPT, one.id)
     if receipts:
         settle_up(uow, clock, {one.account_id for one in receipts}, day)
     return day

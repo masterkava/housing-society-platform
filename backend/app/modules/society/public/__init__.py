@@ -1,7 +1,11 @@
 """Public interface of the society module."""
 
 from app.modules.society.application.facts import UnitOnDay, units_on
-from app.modules.society.application.profile import current_jurisdiction, financial_year_start_month
+from app.modules.society.application.profile import (
+    current_jurisdiction,
+    financial_year_start_month,
+    letterhead,
+)
 from app.modules.society.application.structure import (
     MANAGE_STRUCTURE,
     NewNode,
@@ -42,6 +46,7 @@ __all__ = [
     "insert_node",
     "insert_units",
     "known_units",
+    "letterhead",
     "nodes_below",
     "present_nodes",
     "require_node",

@@ -164,13 +164,14 @@ flowchart LR
   C --> D["Exceptions and comparison with last bill"]
   D --> E["Approve"]
   E --> F["Issue: number and post each invoice"]
-  F --> G["Events: PDF, notifications"]
+  F --> G["Message in the app to each owner"]
 ```
 
 - A unit cannot be billed twice for the same head and period. The database enforces this for active regular bills. A fully credited bill can be replaced by one that links to it, and a supplementary bill needs a reason.
 - **Sale during a period**: the whole bill goes to the account that owns the unit on the first day of the period, unless the society's policy apportions by day (PO-22).
 - Each line stores its inputs (method, rate, quantity, policy version), so an invoice can be explained years later.
 - Issuing works in batches. Each invoice and its journal entry commit together, and an interrupted run resumes where it stopped.
+- The message to the owner commits with the bill, so nobody hears of a bill that does not exist. A cancelled bill takes its message back. The PDF is drawn when somebody asks for it (ADR-046).
 - Each line is rounded half up to the paisa. When a fixed total is shared among units, leftover paise go to the units with the largest rounding remainders, then by unit label, so the lines always add up to the total. Optional rounding of the total to the rupee is posted to the rounding account.
 
 ### 7.3 Penalties and interest
