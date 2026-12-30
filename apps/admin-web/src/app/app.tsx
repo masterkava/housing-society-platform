@@ -31,6 +31,7 @@ import { ReportsPage, reportSearch } from "../features/books/reports";
 import { EditVoucherPage, EntryPage, VoucherPage, VouchersPage } from "../features/books/vouchers";
 import { BuildingsPage } from "../features/buildings";
 import { CommitteePage } from "../features/committee";
+import { DocumentPage, DocumentsPage } from "../features/documents";
 import { FlatPage } from "../features/flat";
 import { ImportPage } from "../features/import";
 import { EditNoticePage, noticeSearch, NoticePage, NoticesPage } from "../features/notices/notices";
@@ -103,6 +104,7 @@ function SocietyFrame() {
   const seesRegister = useMay("property.register.read");
   const seesTenants = useMay("residency.application.read");
   const seesCommittee = useMay("committee.holding.read");
+  const seesDocuments = useMay("documents.document.read");
   const seesAccess = useMay("access.membership.read");
   const seesProfile = useMay("society.profile.read");
   const seesPeriods = useMay("accounting.period.read");
@@ -150,6 +152,11 @@ function SocietyFrame() {
         {seesCommittee && (
           <Link to="/s/$societyId/committee" params={params}>
             {m.nav.committee}
+          </Link>
+        )}
+        {seesDocuments && (
+          <Link to="/s/$societyId/documents" params={params}>
+            {m.nav.documents}
           </Link>
         )}
         {seesAccess && (
@@ -314,6 +321,15 @@ const editNotice = createRoute({
     return <EditNoticePage key={noticeId} noticeId={noticeId} />;
   },
 });
+const documents = createRoute({ getParentRoute: () => society, path: "/documents", component: DocumentsPage });
+const paper = createRoute({
+  getParentRoute: () => society,
+  path: "/documents/$documentId",
+  component: function OneDocument() {
+    const { documentId } = paper.useParams();
+    return <DocumentPage key={documentId} documentId={documentId} />;
+  },
+});
 const access = createRoute({ getParentRoute: () => society, path: "/access", component: AccessPage });
 const settings = createRoute({ getParentRoute: () => society, path: "/settings", component: SettingsPage });
 const books = createRoute({ getParentRoute: () => society, path: "/books", component: BooksPage });
@@ -444,6 +460,8 @@ const createAppRouter = (history?: RouterHistory) =>
         newNotice,
         notice,
         editNotice,
+        documents,
+        paper,
         access,
         settings,
         books,

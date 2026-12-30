@@ -13,8 +13,9 @@ import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
 import type { ReactNode } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 
+import { Documents } from "../src/features/documents";
 import { Dues, OneBill, OneReceipt, Statement } from "../src/features/dues";
 import { Homes } from "../src/features/home";
 import { NewTenant, OneApplication } from "../src/features/letting";
@@ -435,4 +436,49 @@ test("somebody decides what rings on their phone", async () => {
   await user.click(await screen.findByRole("switch", { name: community }));
   await waitFor(() => expect((screen.getByRole("switch", { name: community }) as HTMLInputElement).checked).toBe(false));
   expect(sent(`PUT ${at("/my-alert-choices")}`)).toEqual([{ category: "community", push: false }]);
+});
+
+const paper = (id: string, title: string, category: string, more = {}) => ({
+  id, title, category, audience: "everyone", dated_on: "2026-11-05", note: null, unit_id: null, unit_label: null,
+  file_name: `${title}.pdf`, content_type: "application/pdf", size: 240_000, number: 1, added_at: "2026-11-05T10:00:00Z",
+  restricted: false, withdrawn_at: null, ...more,
+}); // prettier-ignore
+
+test("documents stand under their kind, and one opens by a link that ends soon", async () => {
+  const tab = { opener: {}, location: { replace: vi.fn() }, close: vi.fn() };
+  vi.spyOn(window, "open").mockReturnValue(tab as unknown as Window);
+  let gone = false;
+  const { user } = open(<Documents />, {
+    [`GET ${at("/my-documents")}`]: () => [
+      200,
+      {
+        items: [
+          paper("d1", "Water supply", "circular", { note: "From December" }),
+          paper("d2", "Share certificate", "flat_paper", { unit_label: "A-902", restricted: true }),
+        ],
+        next_cursor: null,
+      },
+    ],
+    [`POST ${at("/documents/d1/link")}`]: () =>
+      gone ? problem(404, "resource.not_found") : [200, { url: "https://files.example/1", expires_at: "x" }],
+  });
+  await screen.findByText(m.documents.groups.circular);
+  expect(screen.getAllByRole("heading").slice(-2).map((one) => one.textContent)).toEqual(["Papers of your flat", "Circulars"]);
+  expect(screen.getByText(/A-902 · 5 Nov 2026 · PDF, 240 KB/)).toBeTruthy();
+  await noFaults();
+  await user.click(screen.getByRole("link", { name: m.documents.open("Water supply") }));
+  await waitFor(() => expect(tab.location.replace).toHaveBeenCalledWith("https://files.example/1"));
+  // Withdrawn in the meantime: the empty tab does not stay behind.
+  gone = true;
+  await user.click(screen.getByRole("link", { name: m.documents.open("Water supply") }));
+  expect(await screen.findByText(m.errors["resource.not_found"]!)).toBeTruthy();
+  expect(tab.close).toHaveBeenCalledOnce();
+});
+
+test("the society's page leads to the documents", async () => {
+  const { user } = open(<Society />, {
+    [`GET ${at("/committee")}`]: () => [200, { holders: [], in_office_since: null, planned_end: null }],
+  });
+  await user.click(await screen.findByRole("link", { name: m.documents.title }));
+  expect(went).toMatchObject([{ pathname: "/s/[societyId]/documents" }]);
 });

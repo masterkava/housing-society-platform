@@ -1,7 +1,7 @@
 import enum
 
 
-class Category(enum.StrEnum):
+class DocumentCategory(enum.StrEnum):
     BYE_LAWS = "bye_laws"
     MINUTES = "minutes"
     CIRCULAR = "circular"
@@ -12,7 +12,7 @@ class Category(enum.StrEnum):
     OTHER = "other"
 
 
-class Audience(enum.StrEnum):
+class DocumentAudience(enum.StrEnum):
     EVERYONE = "everyone"
     OWNERS = "owners"
     COMMITTEE = "committee"
@@ -22,6 +22,6 @@ class Audience(enum.StrEnum):
     FLAT_HOME = "flat_home"
 
 
-ABOUT_A_FLAT = frozenset({Audience.FLAT_OWNERS, Audience.FLAT_HOME})
+ABOUT_A_FLAT = frozenset({DocumentAudience.FLAT_OWNERS, DocumentAudience.FLAT_HOME})
 # Never opened by an address alone, because an address can be copied.
-RESTRICTED = ABOUT_A_FLAT | {Audience.COMMITTEE}
+RESTRICTED = ABOUT_A_FLAT | {DocumentAudience.COMMITTEE}

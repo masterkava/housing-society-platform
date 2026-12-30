@@ -6,7 +6,7 @@ from pydantic import Field, StringConstraints
 
 from app.core.fields import Day, Reason, Version
 from app.core.http import ApiModel
-from app.modules.documents.domain.documents import Audience, Category
+from app.modules.documents.domain.documents import DocumentAudience, DocumentCategory
 
 DocumentTitle = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=2, max_length=150)
@@ -38,8 +38,8 @@ class FileView(ApiModel):
 
 class DocumentFields(ApiModel):
     title: DocumentTitle
-    category: Category
-    audience: Audience
+    category: DocumentCategory
+    audience: DocumentAudience
     dated_on: Day | None = None
     note: Note | None = None
 
@@ -70,8 +70,8 @@ class WhichVersion(ApiModel):
 class DocumentSummary(ApiModel):
     id: uuid.UUID
     title: str
-    category: Category
-    audience: Audience
+    category: DocumentCategory
+    audience: DocumentAudience
     dated_on: date | None
     note: str | None
     unit_id: uuid.UUID | None
@@ -100,7 +100,7 @@ class VersionView(ApiModel):
     added_by: str | None
 
 
-class DocumentView(DocumentSummary):
+class SocietyDocumentView(DocumentSummary):
     version: int
     withdrawn_reason: str | None
     versions: list[VersionView]

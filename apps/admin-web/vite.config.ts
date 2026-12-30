@@ -1,8 +1,11 @@
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 
+// Files go straight to the storage, which is another site. Name it when you build, for example
+// FILE_STORAGE_ORIGIN=https://files.example.com
 const policy = [
   "default-src 'self'",
+  `connect-src 'self' ${process.env.FILE_STORAGE_ORIGIN ?? ""}`.trim(),
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data:",
   "object-src 'none'",

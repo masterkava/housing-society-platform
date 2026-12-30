@@ -3927,13 +3927,13 @@ export interface components {
         };
         /** AlertChoice */
         "AlertChoice-Input": {
-            category: components["schemas"]["app__modules__notifications__domain__templates__Category"];
+            category: components["schemas"]["Category"];
             /** Push */
             push: boolean;
         };
         /** AlertChoice */
         "AlertChoice-Output": {
-            category: components["schemas"]["app__modules__notifications__domain__templates__Category"];
+            category: components["schemas"]["Category"];
             /** Push */
             push: boolean;
         };
@@ -4207,11 +4207,6 @@ export interface components {
             ended_at: string | null;
         };
         /**
-         * Audience
-         * @enum {string}
-         */
-        Audience: "everyone" | "owners" | "committee" | "flat_owners" | "flat_home";
-        /**
          * AudienceInput
          * @description The union of the groups. Without a building or flat, the whole society is meant.
          */
@@ -4442,6 +4437,12 @@ export interface components {
             /** Permissions */
             permissions: string[];
         };
+        /**
+         * Category
+         * @description API_AND_INTEGRATIONS.md section 7.
+         * @enum {string}
+         */
+        Category: "emergency" | "gate" | "finance" | "service" | "community";
         /**
          * CertificateEnd
          * @enum {string}
@@ -5088,12 +5089,22 @@ export interface components {
              */
             in_books: string;
         };
+        /**
+         * DocumentAudience
+         * @enum {string}
+         */
+        DocumentAudience: "everyone" | "owners" | "committee" | "flat_owners" | "flat_home";
+        /**
+         * DocumentCategory
+         * @enum {string}
+         */
+        DocumentCategory: "bye_laws" | "minutes" | "circular" | "report" | "legal" | "form" | "flat_paper" | "other";
         /** DocumentChange */
         DocumentChange: {
             /** Title */
             title: string;
-            category: components["schemas"]["app__modules__documents__domain__documents__Category"];
-            audience: components["schemas"]["Audience"];
+            category: components["schemas"]["DocumentCategory"];
+            audience: components["schemas"]["DocumentAudience"];
             /** Dated On */
             dated_on?: string | null;
             /** Note */
@@ -5137,8 +5148,8 @@ export interface components {
             id: string;
             /** Title */
             title: string;
-            category: components["schemas"]["app__modules__documents__domain__documents__Category"];
-            audience: components["schemas"]["Audience"];
+            category: components["schemas"]["DocumentCategory"];
+            audience: components["schemas"]["DocumentAudience"];
             /** Dated On */
             dated_on: string | null;
             /** Note */
@@ -5171,6 +5182,17 @@ export interface components {
             restricted: boolean;
             /** Withdrawn At */
             withdrawn_at: string | null;
+        };
+        /** DocumentView */
+        DocumentView: {
+            kind: components["schemas"]["DocumentKind"];
+            /** Last Four */
+            last_four: string;
+            /**
+             * Verified At
+             * Format: date-time
+             */
+            verified_at: string;
         };
         /** DueInput */
         "DueInput-Input": {
@@ -6724,8 +6746,8 @@ export interface components {
         NewDocument: {
             /** Title */
             title: string;
-            category: components["schemas"]["app__modules__documents__domain__documents__Category"];
-            audience: components["schemas"]["Audience"];
+            category: components["schemas"]["DocumentCategory"];
+            audience: components["schemas"]["DocumentAudience"];
             /** Dated On */
             dated_on?: string | null;
             /** Note */
@@ -6995,7 +7017,7 @@ export interface components {
              * Format: uuid
              */
             id: string;
-            category: components["schemas"]["app__modules__notifications__domain__templates__Category"];
+            category: components["schemas"]["Category"];
             /** Title */
             title: string;
             /** Body */
@@ -7537,7 +7559,7 @@ export interface components {
              * Documents
              * @description Empty for those who may not see them
              */
-            documents: components["schemas"]["app__modules__people__api__schemas__DocumentView"][];
+            documents: components["schemas"]["DocumentView"][];
         };
         /** PasswordSignIn */
         PasswordSignIn: {
@@ -8971,6 +8993,56 @@ export interface components {
             /** Until */
             until: string | null;
         };
+        /** SocietyDocumentView */
+        SocietyDocumentView: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            category: components["schemas"]["DocumentCategory"];
+            audience: components["schemas"]["DocumentAudience"];
+            /** Dated On */
+            dated_on: string | null;
+            /** Note */
+            note: string | null;
+            /** Unit Id */
+            unit_id: string | null;
+            /** Unit Label */
+            unit_label: string | null;
+            /** File Name */
+            file_name: string;
+            /** Content Type */
+            content_type: string;
+            /** Size */
+            size: number;
+            /**
+             * Number
+             * @description Of the newest version
+             */
+            number: number;
+            /**
+             * Added At
+             * Format: date-time
+             * @description When the newest version came
+             */
+            added_at: string;
+            /**
+             * Restricted
+             * @description It has no link. Ask for the content
+             */
+            restricted: boolean;
+            /** Withdrawn At */
+            withdrawn_at: string | null;
+            /** Version */
+            version: number;
+            /** Withdrawn Reason */
+            withdrawn_reason: string | null;
+            /** Versions */
+            versions: components["schemas"]["VersionView"][];
+        };
         /** SocietyProfileView */
         SocietyProfileView: {
             /** Name */
@@ -9698,67 +9770,6 @@ export interface components {
             /** Periods */
             periods: components["schemas"]["PeriodView"][];
         };
-        /** DocumentView */
-        app__modules__documents__api__schemas__DocumentView: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Title */
-            title: string;
-            category: components["schemas"]["app__modules__documents__domain__documents__Category"];
-            audience: components["schemas"]["Audience"];
-            /** Dated On */
-            dated_on: string | null;
-            /** Note */
-            note: string | null;
-            /** Unit Id */
-            unit_id: string | null;
-            /** Unit Label */
-            unit_label: string | null;
-            /** File Name */
-            file_name: string;
-            /** Content Type */
-            content_type: string;
-            /** Size */
-            size: number;
-            /**
-             * Number
-             * @description Of the newest version
-             */
-            number: number;
-            /**
-             * Added At
-             * Format: date-time
-             * @description When the newest version came
-             */
-            added_at: string;
-            /**
-             * Restricted
-             * @description It has no link. Ask for the content
-             */
-            restricted: boolean;
-            /** Withdrawn At */
-            withdrawn_at: string | null;
-            /** Version */
-            version: number;
-            /** Withdrawn Reason */
-            withdrawn_reason: string | null;
-            /** Versions */
-            versions: components["schemas"]["VersionView"][];
-        };
-        /**
-         * Category
-         * @enum {string}
-         */
-        app__modules__documents__domain__documents__Category: "bye_laws" | "minutes" | "circular" | "report" | "legal" | "form" | "flat_paper" | "other";
-        /**
-         * Category
-         * @description API_AND_INTEGRATIONS.md section 7.
-         * @enum {string}
-         */
-        app__modules__notifications__domain__templates__Category: "emergency" | "gate" | "finance" | "service" | "community";
         /**
          * ShareInput
          * @description What part is for whom. Name a member's account, or a flat, whose owner then gets it.
@@ -9770,17 +9781,6 @@ export interface components {
             unit_id?: string | null;
             /** Amount */
             amount: number | string;
-        };
-        /** DocumentView */
-        app__modules__people__api__schemas__DocumentView: {
-            kind: components["schemas"]["DocumentKind"];
-            /** Last Four */
-            last_four: string;
-            /**
-             * Verified At
-             * Format: date-time
-             */
-            verified_at: string;
         };
         /** ShareInput */
         app__modules__people__api__schemas__ShareInput: {
@@ -18931,7 +18931,7 @@ export interface operations {
     listDocuments: {
         parameters: {
             query?: {
-                category?: components["schemas"]["app__modules__documents__domain__documents__Category"] | null;
+                category?: components["schemas"]["DocumentCategory"] | null;
                 unit_id?: string | null;
                 q?: string | null;
                 include_withdrawn?: boolean;
@@ -19041,7 +19041,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__modules__documents__api__schemas__DocumentView"];
+                    "application/json": components["schemas"]["SocietyDocumentView"];
                 };
             };
             /** @description Malformed request */
@@ -19136,7 +19136,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__modules__documents__api__schemas__DocumentView"];
+                    "application/json": components["schemas"]["SocietyDocumentView"];
                 };
             };
             /** @description Malformed request */
@@ -19226,7 +19226,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__modules__documents__api__schemas__DocumentView"];
+                    "application/json": components["schemas"]["SocietyDocumentView"];
                 };
             };
             /** @description Malformed request */
@@ -19325,7 +19325,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__modules__documents__api__schemas__DocumentView"];
+                    "application/json": components["schemas"]["SocietyDocumentView"];
                 };
             };
             /** @description Malformed request */
@@ -19424,7 +19424,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__modules__documents__api__schemas__DocumentView"];
+                    "application/json": components["schemas"]["SocietyDocumentView"];
                 };
             };
             /** @description Malformed request */
@@ -19504,7 +19504,7 @@ export interface operations {
     listMyDocuments: {
         parameters: {
             query?: {
-                category?: components["schemas"]["app__modules__documents__domain__documents__Category"] | null;
+                category?: components["schemas"]["DocumentCategory"] | null;
                 q?: string | null;
                 limit?: number;
                 cursor?: string | null;

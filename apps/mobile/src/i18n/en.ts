@@ -198,6 +198,27 @@ export const en = {
     help: "You find everything in the app either way. Emergencies always ring.",
     of: { community: "Notices", service: "Water, power and lift", finance: "Bills and payments" } as Record<string, string>,
   },
+  documents: {
+    title: "Documents",
+    lead: "Bye-laws, minutes, circulars, forms and the papers of your flat",
+    search: "Search by title",
+    none: "There is nothing for you to read yet.",
+    nothing: "Nothing has this in its title.",
+    open: (title: string) => `Open ${title}`,
+    opening: "Opening",
+    more: "Show more",
+    // In the order of the page.
+    groups: {
+      flat_paper: "Papers of your flat",
+      circular: "Circulars",
+      minutes: "Minutes",
+      bye_laws: "Bye-laws",
+      form: "Forms",
+      report: "Reports and accounts",
+      legal: "Legal papers",
+      other: "Other",
+    },
+  },
   me: {
     title: "About you",
     contacts: "Your numbers and addresses",

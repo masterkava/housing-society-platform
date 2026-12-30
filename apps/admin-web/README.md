@@ -32,6 +32,11 @@ months are billed. The next bills, a correction, a cheque and an unexplained tra
 - A statement prints without the rest of the page. The browser can save it as a PDF.
 - The pages about bills and receipts are in `src/features/billing`. A price is shown flat by flat before
   it is saved, and a bill flat by flat before it is issued. What both apps say about them is in `@hsp/domain`.
-- Every text is in `src/i18n/en.ts`, `en-books.ts` and `en-billing.ts`. The server's error codes are mapped to wording there.
+- A file goes from the browser straight to the storage, with `uploadFile` from `@hsp/society-client`. Any page
+  that takes a file uses it. The storage is another site, so name it when you build:
+  `FILE_STORAGE_ORIGIN=https://files.example.com pnpm build`. Without it the browser refuses uploads. The
+  storage must allow `PUT` and the header `Content-Type` from the office's address (CORS).
+- A paper opens in a new tab. A restricted one has no address of its own and is fetched with the access token.
+- Every text is in `src/i18n/en.ts` and the files `en-*.ts` beside it. The server's error codes are mapped to wording there.
 - The app and the API must share one origin. Serve `/api/` from the API and `index.html` for every
   other unknown path. Send `frame-ancestors 'none'` as a header, because a page cannot set it.
