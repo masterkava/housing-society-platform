@@ -5,6 +5,7 @@ from collections.abc import Sequence
 
 import app.modules.access.infrastructure.tables
 import app.modules.accounting.infrastructure.tables
+import app.modules.announcements.infrastructure.tables
 import app.modules.audit.infrastructure.tables
 import app.modules.billing.infrastructure.tables
 import app.modules.committee.infrastructure.tables
@@ -24,6 +25,7 @@ from app.core.jobs import JobRunner
 from app.modules.access.application.invitations import FirstAdministratorInviter
 from app.modules.access.public import AccessControl, AppointedRoles
 from app.modules.accounting.api.dependencies import AccountingHttp
+from app.modules.announcements.public import NOTICE_DUE, NoticeSender
 from app.modules.billing.public import (
     BILL_BATCH_DUE,
     BillIssuer,
@@ -65,6 +67,8 @@ def build_catalogue(clock: Clock, alerts: Sequence[AlertProvider] = ()) -> Event
     catalogue.add(ADMINISTRATOR_INVITED, ("access.first_administrator", inviter.handle, None))
     issuer = BillIssuer(clock)
     catalogue.add(BILL_BATCH_DUE, ("billing.issue_bills", issuer.handle, issuer.give_up))
+    notices = NoticeSender(clock)
+    catalogue.add(NOTICE_DUE, ("announcements.send", notices.handle, notices.give_up))
     sender = AlertSender(clock, alerts)
     catalogue.add_task(MESSAGE_DUE, "notifications.alerts", sender.run, sender.give_up)
     return catalogue

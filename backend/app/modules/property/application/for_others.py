@@ -16,6 +16,7 @@ from app.modules.property.application.ownership import owner_ids
 from app.modules.property.application.roles import RegisterRoles
 from app.modules.property.infrastructure.tables import (
     Occupancy,
+    Occupant,
     OwnershipShare,
     OwnershipTenure,
     ParkingAllotment,
@@ -144,6 +145,57 @@ def _tenures(uow: SocietyUnitOfWork, rows: Collection[OwnershipTenure]) -> list[
         )
         for row in rows
     ]
+
+
+@dataclass(frozen=True)
+class InFlat:
+    """Somebody who owns a flat, or lives in one. An owner who lives there has two of them."""
+
+    party_id: uuid.UUID
+    unit_id: uuid.UUID
+    owns: bool
+    # Lives in a flat that was let to them, or to somebody in the household.
+    rents: bool = False
+
+
+def people_of_flats(
+    uow: SocietyUnitOfWork, clock: Clock, party_ids: Collection[uuid.UUID] | None = None
+) -> list[InFlat]:
+    """Everybody who owns or lives in a flat today, or only these people."""
+    today = india_date(clock.now())
+    owners = (
+        select(OwnershipShare.party_id, OwnershipTenure.unit_id)
+        .join(
+            OwnershipTenure,
+            (OwnershipTenure.society_id == OwnershipShare.society_id)
+            & (OwnershipTenure.id == OwnershipShare.tenure_id),
+        )
+        .where(holds_on(OwnershipTenure, uow.society_id, today))
+    )
+    residents = (
+        select(Occupant.party_id, Occupancy.unit_id, Occupancy.kind)
+        .join(
+            Occupancy,
+            (Occupancy.society_id == Occupant.society_id) & (Occupancy.id == Occupant.occupancy_id),
+        )
+        .where(
+            holds_on(Occupancy, uow.society_id, today), holds_on(Occupant, uow.society_id, today)
+        )
+    )
+    if party_ids is not None:
+        owners = owners.where(OwnershipShare.party_id.in_(party_ids))
+        residents = residents.where(Occupant.party_id.in_(party_ids))
+    return [
+        *(InFlat(row.party_id, row.unit_id, owns=True) for row in uow.session.execute(owners)),
+        *(
+            InFlat(row.party_id, row.unit_id, owns=False, rents=row.kind in _LET)
+            for row in uow.session.execute(residents)
+        ),
+    ]
+
+
+# Used by somebody who does not own it.
+_LET = ("let", "company")
 
 
 @dataclass(frozen=True)

@@ -53,7 +53,7 @@ def sample_rows(society_id: uuid.UUID, clock: FakeClock) -> dict[str, Any]:
     account_id, item_id = uuid.uuid7(), uuid.uuid7()
     component_id, advance_id, credit_id, policy_id = (uuid.uuid7() for _ in range(4))
     head_id, run_id, invoice_id, note_id = (uuid.uuid7() for _ in range(4))
-    message_id = uuid.uuid7()
+    message_id, notice_id = uuid.uuid7(), uuid.uuid7()
     payment_id, first = uuid.uuid7(), date(2027, 1, 1)
     # Of a bill or a note.
     numbered = {
@@ -379,6 +379,14 @@ def sample_rows(society_id: uuid.UUID, clock: FakeClock) -> dict[str, Any]:
             "account_id": account_id, "year_id": year_id, "serial": 1, "number": "1",
             "receipt_date": first, "amount": 5, "advance": 0, "member": "m",
             "entry_id": entry_id, "created_at": now,
+        },
+        "announcements.notice": {
+            **edited, "id": notice_id, "kind": "general", "title": "t", "body": "b",
+            "urgent": False, "audience": {}, "show_until": first, "status": "draft",
+        },
+        "announcements.recipient": {
+            "id": uuid.uuid7(), "society_id": society_id, "notice_id": notice_id,
+            "user_account_id": uuid.uuid7(),
         },
         "notifications.message": {
             "id": message_id, "society_id": society_id, "template": "t", "category": "community",

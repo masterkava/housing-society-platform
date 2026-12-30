@@ -79,6 +79,7 @@ type = "layers"
 layers = [
     "app.entrypoints",
     "app.modules.system",
+    "app.modules.announcements",
     "app.modules.payments",
     "app.modules.billing",
     "app.modules.accounting : app.modules.residency",
@@ -220,6 +221,17 @@ protected_modules = [
 allowed_importers = ["app.modules.payments", "app.entrypoints"]
 
 [[tool.importlinter.contracts]]
+name = "Only the public part of announcements is used by others"
+type = "protected"
+protected_modules = [
+    "app.modules.announcements.domain",
+    "app.modules.announcements.application",
+    "app.modules.announcements.infrastructure",
+    "app.modules.announcements.api",
+]
+allowed_importers = ["app.modules.announcements", "app.entrypoints"]
+
+[[tool.importlinter.contracts]]
 name = "Only the public part of notifications is used by others"
 type = "protected"
 protected_modules = [
@@ -236,6 +248,7 @@ type = "forbidden"
 source_modules = [
     "app.shared",
     "app.modules.accounting.domain",
+    "app.modules.announcements.domain",
     "app.modules.billing.domain",
     "app.modules.identity.domain",
     "app.modules.notifications.domain",

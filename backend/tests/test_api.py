@@ -42,6 +42,7 @@ from app.modules.accounting.application.vouchers import (
 from app.modules.accounting.domain.charts import ChartKey
 from app.modules.accounting.domain.ledger import EntryType, Line
 from app.modules.accounting.infrastructure.tables import CloseRequest, Period
+from app.modules.announcements.application.notices import NoticeDue, NoticeSender
 from app.modules.audit.infrastructure.tables import AuditRecord
 from app.modules.audit.public import Change, record_audit
 from app.modules.billing.application.adjustments import AdjustmentDetails, prepare_adjustment
@@ -718,9 +719,39 @@ def a_notification(client: TestClient, society: uuid.UUID, database: Database) -
         )
 
 
+def a_notice(*steps: str, send: bool = False) -> Factory:
+    """For everyone, which includes the stranger."""
+
+    def make(client: TestClient, society: uuid.UUID, database: Database) -> Any:
+        found = client.post(f"{base(society)}/notices", json=NOTICE).json()["id"]
+        for step in steps:
+            body = {"version": 1} if step == "publish" else None
+            done = client.post(f"{base(society)}/notices/{found}/{step}", json=body)
+            assert done.is_success, done.text
+        if send:
+            with database.society_transaction(context_for(society), FakeAccess()) as uow:
+                due = NoticeDue(notice_id=uuid.UUID(found))
+                NoticeSender(FakeClock()).handle(
+                    uow, Received(uuid.uuid7(), due, FakeClock().now())
+                )
+        return found
+
+    return make
+
+
 LATEST_OPEN_DAY = select(func.max(Period.ends_on)).where(Period.status == "open")
 
 OBJECT_FACTORIES: dict[str, Factory] = {
+    "getNotice": a_notice(),
+    "updateNotice": a_notice(),
+    "submitNotice": a_notice(),
+    "discardNotice": a_notice(),
+    "returnNotice": a_notice("submit"),
+    "publishNotice": a_notice(),
+    "withdrawNotice": a_notice("publish"),
+    "listNoticeRecipients": a_notice("publish", send=True),
+    "getMyNotice": a_notice("publish", send=True),
+    "readMyNotice": a_notice("publish", send=True),
     "readMyNotification": a_notification,
     "updateChargeHead": in_books(a_charge),
     "addChargePrice": in_books(a_charge),
@@ -908,7 +939,26 @@ ADJUSTMENT = {
     "on": "2026-05-01",
     **REASON,
 }
+NOTICE: dict[str, Any] = {
+    "kind": "general",
+    "title": "Painting begins",
+    "body": "The outside walls are painted from Monday.",
+    "audience": {"groups": ["everyone"]},
+    "show_until": "2027-02-01",
+}
 BODIES: dict[str, dict[str, Any]] = {
+    "createNotice": NOTICE,
+    "updateNotice": {**NOTICE, "version": 1},
+    "countNoticeAudience": NOTICE["audience"],
+    "publishNotice": {"version": 1},
+    "returnNotice": REASON,
+    "withdrawNotice": REASON,
+    "sendEmergencyNotice": {
+        "title": "Gas leak",
+        "body": "Leave the building.",
+        "audience": NOTICE["audience"],
+        "confirmed": {"with_login": 1, "without_login": 0},
+    },
     "readMyNotifications": {"up_to": SOMEBODY},
     "saveMyAlertChoice": {"category": "community", "push": False},
     "addBillingPolicy": {

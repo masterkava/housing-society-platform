@@ -7,11 +7,24 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.clock import Clock
+from app.core.database import SocietyUnitOfWork
 from app.core.records import holds_on
 from app.modules.access.public import HeldRole, RoleKey
 from app.modules.committee.infrastructure.tables import OfficeHolding
 from app.modules.people.public import party_ids_of
 from app.shared.dates import india_date
+
+
+def parties_in_office(uow: SocietyUnitOfWork, clock: Clock) -> set[uuid.UUID]:
+    """The whole committee of today, as entries in the register of people."""
+    return set(
+        uow.session.scalars(
+            select(OfficeHolding.party_id).where(
+                holds_on(OfficeHolding, uow.society_id, india_date(clock.now())),
+                OfficeHolding.status == "approved",
+            )
+        )
+    )
 
 
 class OfficeRoles:

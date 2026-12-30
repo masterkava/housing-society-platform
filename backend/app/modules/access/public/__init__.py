@@ -3,6 +3,8 @@
 from app.modules.access.api.dependencies import VaultDep
 from app.modules.access.application.invitations import INVITE, invite_known
 from app.modules.access.application.memberships import (
+    accounts_of,
+    appointed_accounts,
     my_membership_id,
     names_of,
     open_membership_ids,
@@ -19,6 +21,8 @@ __all__ = [
     "RoleKey",
     "RoleSource",
     "VaultDep",
+    "accounts_of",
+    "appointed_accounts",
     "invite_known",
     "my_membership_id",
     "names_of",

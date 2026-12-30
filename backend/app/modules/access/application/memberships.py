@@ -3,11 +3,13 @@
 import uuid
 from collections.abc import Collection
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 
+from app.core.clock import Clock
 from app.core.database import SocietyUnitOfWork
 from app.modules.access.application.policy import find_membership
-from app.modules.access.infrastructure.tables import SocietyMembership
+from app.modules.access.domain.catalogue import RoleKey
+from app.modules.access.infrastructure.tables import RoleAssignment, SocietyMembership
 
 
 def my_membership_id(uow: SocietyUnitOfWork) -> uuid.UUID | None:
@@ -25,6 +27,44 @@ def open_membership_ids(uow: SocietyUnitOfWork, ids: Collection[uuid.UUID]) -> s
                 SocietyMembership.society_id == uow.society_id,
                 SocietyMembership.id.in_(ids),
                 SocietyMembership.ended_at.is_(None),
+            )
+        )
+    )
+
+
+def accounts_of(
+    uow: SocietyUnitOfWork, ids: Collection[uuid.UUID] | None = None
+) -> dict[uuid.UUID, uuid.UUID]:
+    """The accounts of these members, or of all, by membership. Without those that have ended."""
+    query = select(SocietyMembership.id, SocietyMembership.user_account_id).where(
+        SocietyMembership.society_id == uow.society_id, SocietyMembership.ended_at.is_(None)
+    )
+    if ids is not None:
+        query = query.where(SocietyMembership.id.in_(ids))
+    return {row.id: row.user_account_id for row in uow.session.execute(query)}
+
+
+def appointed_accounts(
+    uow: SocietyUnitOfWork, clock: Clock, roles: Collection[RoleKey]
+) -> set[uuid.UUID]:
+    """The accounts of those who are appointed to one of these roles now, also for one building."""
+    return set(
+        uow.session.scalars(
+            select(SocietyMembership.user_account_id)
+            .join(
+                RoleAssignment,
+                (RoleAssignment.society_id == SocietyMembership.society_id)
+                & (RoleAssignment.membership_id == SocietyMembership.id),
+            )
+            .where(
+                SocietyMembership.society_id == uow.society_id,
+                SocietyMembership.ended_at.is_(None),
+                RoleAssignment.status == "active",
+                RoleAssignment.role.in_(roles),
+                or_(
+                    RoleAssignment.valid_until.is_(None),
+                    RoleAssignment.valid_until > clock.now(),
+                ),
             )
         )
     )

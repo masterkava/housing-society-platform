@@ -3,12 +3,14 @@
 from app.modules.property.application.common import refuse_own
 from app.modules.property.application.for_others import (
     CurrentOwnership,
+    InFlat,
     Tenure,
     UseOnDay,
     current_ownership,
     my_tenures,
     owners_to_bill,
     ownership_on,
+    people_of_flats,
     tenures_by_id,
     tenures_of,
     use_on,
@@ -25,6 +27,7 @@ from app.modules.property.domain.register import OccupancyKind, PoliceCheck, Rel
 
 __all__ = [
     "CurrentOwnership",
+    "InFlat",
     "NewLease",
     "NewOccupancy",
     "NewOccupant",
@@ -40,6 +43,7 @@ __all__ = [
     "my_tenures",
     "owners_to_bill",
     "ownership_on",
+    "people_of_flats",
     "refuse_own",
     "tenures_by_id",
     "tenures_of",

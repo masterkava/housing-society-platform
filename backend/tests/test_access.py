@@ -29,6 +29,11 @@ COMMITTEE = "chairman secretary treasurer committee_member"
 
 # What each role may do. A change here is a change of the security design (RBAC_SECURITY.md).
 MATRIX = {
+    "announcements.emergency.send": "society_admin chairman secretary facility_manager",
+    "announcements.notice.manage": "society_admin chairman secretary facility_manager",
+    "announcements.notice.publish": "chairman secretary",
+    "announcements.notice.read": f"society_admin {COMMITTEE} facility_manager",
+    "announcements.notice.withdraw": "society_admin chairman secretary",
     "access.membership.read": "society_admin chairman secretary treasurer facility_manager",
     "access.membership.cancel": "society_admin",
     "access.invitation.read": "society_admin chairman secretary treasurer",

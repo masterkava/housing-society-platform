@@ -39,6 +39,13 @@ PERMISSIONS: Mapping[str, Permission] = {
     "accounting.period.confirm": Permission(),
     "accounting.period.prepare": Permission(),
     "accounting.period.read": ALWAYS,
+    # The one kind of notice that also goes out during a suspension.
+    "announcements.emergency.send": ALWAYS,
+    "announcements.notice.manage": Permission(),
+    "announcements.notice.publish": Permission(),
+    "announcements.notice.read": ALWAYS,
+    "announcements.notice.withdraw": ALWAYS,
+    "announcements.own.read": ALWAYS,
     "audit.record.read": ALWAYS,
     "committee.directory.read": ALWAYS,
     "billing.account.read": ALWAYS,
@@ -104,6 +111,7 @@ PERMISSIONS: Mapping[str, Permission] = {
 MEMBER_PERMISSIONS = frozenset(
     {
         "access.capability.read",
+        "announcements.own.read",
         "billing.own.read",
         "committee.directory.read",
         "notifications.inbox.read",
@@ -138,6 +146,7 @@ _READ_ACCESS = frozenset(
 _READ_SOCIETY = frozenset({"society.profile.read", "society.structure.read", "people.name.read"})
 # What the whole committee and the administrator see.
 _READ_REGISTERS = _READ_SOCIETY | {
+    "announcements.notice.read",
     "committee.holding.read",
     "people.party.read",
     "property.member.read",
@@ -157,6 +166,9 @@ _KEEP_REGISTERS = _HOUSEHOLD | {
     "residency.application.process",
 }
 
+_WRITE_NOTICES = frozenset({"announcements.notice.manage", "announcements.emergency.send"})
+_PUBLISH_NOTICES = frozenset({"announcements.notice.publish", "announcements.notice.withdraw"})
+
 _READ_BOOKS = frozenset(
     {
         "accounting.journal.read",
@@ -170,7 +182,9 @@ ROLE_PERMISSIONS: Mapping[RoleKey, frozenset[str]] = {
     RoleKey.SOCIETY_ADMIN: _READ_ACCESS
     | _READ_REGISTERS
     | _KEEP_REGISTERS
+    | _WRITE_NOTICES
     | {
+        "announcements.notice.withdraw",
         "committee.holding.cancel",
         "committee.holding.create",
         "committee.term.manage",
@@ -191,6 +205,8 @@ ROLE_PERMISSIONS: Mapping[RoleKey, frozenset[str]] = {
     RoleKey.CHAIRMAN: _READ_ACCESS
     | _READ_REGISTERS
     | _READ_BOOKS
+    | _WRITE_NOTICES
+    | _PUBLISH_NOTICES
     | {
         "access.assignment.approve",
         "accounting.period.confirm",
@@ -205,6 +221,8 @@ ROLE_PERMISSIONS: Mapping[RoleKey, frozenset[str]] = {
     RoleKey.SECRETARY: _READ_ACCESS
     | _READ_REGISTERS
     | _KEEP_REGISTERS
+    | _WRITE_NOTICES
+    | _PUBLISH_NOTICES
     | {
         "access.assignment.approve",
         # To agree to the reopening of a month. The books themselves stay closed to them.
@@ -258,7 +276,13 @@ ROLE_PERMISSIONS: Mapping[RoleKey, frozenset[str]] = {
         "property.register.read",
     },
     RoleKey.FACILITY_MANAGER: _READ_SOCIETY
-    | {"access.membership.read", "access.assignment.read", "access.assignment.create"},
+    | _WRITE_NOTICES
+    | {
+        "access.membership.read",
+        "access.assignment.read",
+        "access.assignment.create",
+        "announcements.notice.read",
+    },
     RoleKey.SOCIETY_STAFF: frozenset(),
     RoleKey.SECURITY_GUARD: frozenset(),
     # These three come from the property register, never from an appointment.

@@ -14,9 +14,14 @@ from app.core.database import SocietyUnitOfWork
 from app.core.errors import Conflict, FieldError, Invalid, PermissionDenied
 from app.core.paging import id_from_cursor
 from app.core.records import get_row
+from app.modules.access.public import accounts_of
 from app.modules.audit.public import Change, record_audit
 from app.modules.identity.public import require_recent_second_factor
-from app.modules.people.application.parties import my_party_ids, require_parties
+from app.modules.people.application.parties import (
+    known_parties,
+    my_party_ids,
+    require_parties,
+)
 from app.modules.people.domain.people import Basis, Power
 from app.modules.people.infrastructure.tables import Representation
 from app.shared.dates import india_date
@@ -134,6 +139,37 @@ def represented_by(
             Representation.period.contains(india_date(clock.now())),
         )
     ).all()
+
+
+def logins_of(
+    uow: SocietyUnitOfWork, clock: Clock, party_ids: Collection[uuid.UUID]
+) -> dict[uuid.UUID, set[uuid.UUID]]:
+    """The accounts through which these parties can be told something: their own, and those of
+    whoever may act for them today. A party without any is left out."""
+    acting = uow.session.execute(
+        select(Representation.represented_id, Representation.representative_id).where(
+            Representation.society_id == uow.society_id,
+            Representation.status == "active",
+            Representation.period.contains(india_date(clock.now())),
+        )
+    ).all()
+    people = known_parties(uow, {*party_ids, *(one for row in acting for one in row)})
+    accounts = accounts_of(uow, {one.membership_id for one in people.values() if one.membership_id})
+    # By the record in use, because somebody may have been entered twice.
+    own = {one.id: accounts.get(one.membership_id) for one in people.values() if one.membership_id}
+    found: dict[uuid.UUID, set[uuid.UUID]] = {}
+    for party_id in party_ids:
+        if party_id not in people:
+            continue
+        current = people[party_id].id
+        through = {current} | {
+            people[row.representative_id].id
+            for row in acting
+            if people[row.represented_id].id == current
+        }
+        if logins := {login for one in through if (login := own.get(one))}:
+            found[party_id] = logins
+    return found
 
 
 def _audit(

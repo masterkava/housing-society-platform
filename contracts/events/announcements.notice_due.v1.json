@@ -1,0 +1,15 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "notice_id": {
+      "format": "uuid",
+      "title": "Notice Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "notice_id"
+  ],
+  "title": "NoticeDue",
+  "type": "object"
+}
