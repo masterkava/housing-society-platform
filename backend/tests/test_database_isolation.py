@@ -504,6 +504,10 @@ def sample_rows(society_id: uuid.UUID, clock: FakeClock) -> dict[str, Any]:
         "expenses.budget": {
             **edited, "id": uuid.uuid7(), "year_id": year_id, "lines": [], "status": "draft",
         },
+        "assets.maintenance_contract": {
+            **edited, "id": uuid.uuid7(), "kind": "lift", "covers": "Both lifts",
+            "company": "Example Lifts", "starts_on": first, "ends_on": first,
+        },
         "announcements.notice": {
             **edited, "id": notice_id, "kind": "general", "title": "t", "body": "b",
             "urgent": False, "audience": {}, "show_until": first, "status": "draft",

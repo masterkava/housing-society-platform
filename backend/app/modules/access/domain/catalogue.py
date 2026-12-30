@@ -48,6 +48,8 @@ PERMISSIONS: Mapping[str, Permission] = {
     "announcements.notice.read": ALWAYS,
     "announcements.notice.withdraw": ALWAYS,
     "announcements.own.read": ALWAYS,
+    "assets.contract.manage": Permission(),
+    "assets.contract.read": ALWAYS,
     "audit.record.read": ALWAYS,
     "committee.directory.read": ALWAYS,
     "billing.account.read": ALWAYS,
@@ -197,6 +199,7 @@ _READ_SOCIETY = frozenset({"society.profile.read", "society.structure.read", "pe
 # What the whole committee and the administrator see.
 _READ_REGISTERS = _READ_SOCIETY | {
     "announcements.notice.read",
+    "assets.contract.read",
     "committee.holding.read",
     "complaints.complaint.read",
     "documents.document.read",
@@ -233,6 +236,7 @@ _READ_BOOKS = frozenset(
     {
         "accounting.journal.read",
         "accounting.period.read",
+        "assets.contract.read",
         "billing.account.read",
         "expenses.invoice.read",
         "expenses.payment.read",
@@ -250,6 +254,7 @@ ROLE_PERMISSIONS: Mapping[RoleKey, frozenset[str]] = {
     | _HANDLE_COMPLAINTS
     | {
         "announcements.notice.withdraw",
+        "assets.contract.manage",
         "committee.holding.cancel",
         "complaints.rule.manage",
         "committee.holding.create",
@@ -296,6 +301,7 @@ ROLE_PERMISSIONS: Mapping[RoleKey, frozenset[str]] = {
     | _WATCH_GATE
     | _HANDLE_COMPLAINTS
     | {
+        "assets.contract.manage",
         "complaints.rule.manage",
         "access.assignment.approve",
         # To agree to the reopening of a month. The books themselves stay closed to them.
@@ -381,6 +387,8 @@ ROLE_PERMISSIONS: Mapping[RoleKey, frozenset[str]] = {
         "expenses.invoice.prepare",
         "expenses.invoice.read",
         "announcements.notice.read",
+        "assets.contract.manage",
+        "assets.contract.read",
         "complaints.complaint.read",
         "visitors.incident.close",
     },

@@ -6,6 +6,7 @@ from typing import Annotated
 
 from fastapi import Depends, Query
 
+from app.core.clock import Clock
 from app.core.database import SocietyUnitOfWork
 from app.core.fields import Cursor, Limit
 from app.core.http import (
@@ -20,6 +21,8 @@ from app.modules.announcements.api.schemas import (
     AudienceInput,
     CountView,
     EmergencyInput,
+    MeetingInput,
+    MeetingView,
     MyNoticeList,
     MyNoticeView,
     NoticeInput,
@@ -42,6 +45,7 @@ from app.modules.announcements.application.notices import (
     SEND_EMERGENCY,
     WITHDRAW,
     Count,
+    Meeting,
     NoticeDetails,
 )
 from app.modules.announcements.infrastructure.tables import Notice
@@ -58,18 +62,23 @@ SendsEmergency = Annotated[SocietyUnitOfWork, in_society(SEND_EMERGENCY)]
 ReadsOwn = Annotated[SocietyUnitOfWork, in_society(reading.READ_OWN)]
 
 
-def _views(uow: SocietyUnitOfWork, found: Sequence[reading.Shown]) -> list[NoticeView]:
+def _views(
+    uow: SocietyUnitOfWork, clock: Clock, found: Sequence[reading.Shown]
+) -> list[NoticeView]:
     names = names_of(
         uow, {who for one in found for who in (one.notice.created_by, one.notice.published_by)}
     )
     audiences = {one.notice.id: from_stored(one.notice.audience) for one in found}
     units = known_units(uow, {unit for one in audiences.values() for unit in one.unit_ids})
+    rules = notices.MeetingRules(uow, clock)
     computed = {
         "groups", "node_ids", "units", "written_by", "written_by_me", "published_by", "reach",
+        "meeting",
     }  # fmt: skip
 
     def view(one: reading.Shown) -> NoticeView:
         row, audience = one.notice, audiences[one.notice.id]
+        meeting = rules.of(row)
         chosen = sorted((units[unit] for unit in audience.unit_ids), key=lambda u: u.sort_key)
         return NoticeView(
             **{name: getattr(row, name) for name in NoticeView.model_fields.keys() - computed},
@@ -79,6 +88,7 @@ def _views(uow: SocietyUnitOfWork, found: Sequence[reading.Shown]) -> list[Notic
             written_by=names.get(row.created_by) if row.created_by else None,
             written_by_me=row.created_by == uow.context.actor.user_id,
             published_by=names.get(row.published_by) if row.published_by else None,
+            meeting=MeetingView.model_validate(meeting) if meeting else None,
             reach=ReachView(
                 told=one.reach.told,
                 read=one.reach.read,
@@ -92,8 +102,8 @@ def _views(uow: SocietyUnitOfWork, found: Sequence[reading.Shown]) -> list[Notic
     return [view(one) for one in found]
 
 
-def _view(uow: SocietyUnitOfWork, row: Notice) -> NoticeView:
-    return _views(uow, [reading.with_reach(uow, row)])[0]
+def _view(uow: SocietyUnitOfWork, clock: Clock, row: Notice) -> NoticeView:
+    return _views(uow, clock, [reading.with_reach(uow, row)])[0]
 
 
 def _details(body: NoticeInput) -> NoticeDetails:
@@ -104,6 +114,7 @@ def _details(body: NoticeInput) -> NoticeDetails:
         audience=body.audience.parsed(),
         show_until=body.show_until,
         urgent=body.urgent,
+        meeting=Meeting(body.meeting.kind, body.meeting.on) if body.meeting else None,
     )
 
 
@@ -115,19 +126,20 @@ def _details(body: NoticeInput) -> NoticeDetails:
 )
 def get_notices(
     uow: Reads,
+    clock: ClockDep,
     show: Annotated[reading.NoticeShow, Query()] = "sent",
     cursor: Cursor = None,
     limit: Limit = 25,
 ) -> NoticeList:
     page = reading.list_notices(uow, show=show, cursor=cursor, limit=limit)
-    return NoticeList(items=_views(uow, page.items), next_cursor=page.next_cursor)
+    return NoticeList(items=_views(uow, clock, page.items), next_cursor=page.next_cursor)
 
 
 @router.post(
     "/notices", status_code=201, operation_id="createNotice", summary="Write a draft of a notice"
 )
 def post_notice(uow: Manages, clock: ClockDep, body: NoticeInput) -> NoticeView:
-    return _view(uow, notices.write_notice(uow, clock, _details(body)))
+    return _view(uow, clock, notices.write_notice(uow, clock, _details(body)))
 
 
 @router.post(
@@ -137,6 +149,17 @@ def post_notice(uow: Manages, clock: ClockDep, body: NoticeInput) -> NoticeView:
 )
 def post_audience(uow: Reads, clock: ClockDep, body: AudienceInput) -> CountView:
     return CountView.model_validate(notices.count_audience(uow, clock, body.parsed()))
+
+
+@router.post(
+    "/meeting-notice-checks",
+    operation_id="checkMeetingNotice",
+    summary="How many days a notice sent today would leave before the meeting. Changes nothing",
+)
+def post_meeting_check(uow: Reads, clock: ClockDep, body: MeetingInput) -> MeetingView:
+    return MeetingView.model_validate(
+        notices.preview_meeting(uow, clock, Meeting(body.kind, body.on))
+    )
 
 
 @router.post(
@@ -159,6 +182,7 @@ def post_emergency(
         NoticeView,
         lambda: _view(
             uow,
+            clock,
             notices.send_emergency(
                 uow,
                 clock,
@@ -172,8 +196,8 @@ def post_emergency(
 
 
 @router.get("/notices/{notice_id}", operation_id="getNotice", summary="One notice and its reach")
-def get_notice(uow: Reads, notice_id: uuid.UUID) -> NoticeView:
-    return _views(uow, [reading.read_notice(uow, notice_id)])[0]
+def get_notice(uow: Reads, clock: ClockDep, notice_id: uuid.UUID) -> NoticeView:
+    return _views(uow, clock, [reading.read_notice(uow, notice_id)])[0]
 
 
 @router.put(
@@ -185,7 +209,9 @@ def get_notice(uow: Reads, notice_id: uuid.UUID) -> NoticeView:
 def put_notice(
     uow: Manages, clock: ClockDep, notice_id: uuid.UUID, body: NoticeUpdate
 ) -> NoticeView:
-    return _view(uow, notices.change_notice(uow, clock, notice_id, body.version, _details(body)))
+    return _view(
+        uow, clock, notices.change_notice(uow, clock, notice_id, body.version, _details(body))
+    )
 
 
 @router.get(
@@ -224,7 +250,7 @@ def get_recipients(
     responses=CONFLICT,
 )
 def post_submit(uow: Manages, clock: ClockDep, notice_id: uuid.UUID) -> NoticeView:
-    return _view(uow, notices.submit_notice(uow, clock, notice_id))
+    return _view(uow, clock, notices.submit_notice(uow, clock, notice_id))
 
 
 @router.post(
@@ -247,7 +273,7 @@ def post_discard(uow: Manages, clock: ClockDep, notice_id: uuid.UUID) -> None:
 def post_return(
     uow: Publishes, clock: ClockDep, notice_id: uuid.UUID, body: ReasonInput
 ) -> NoticeView:
-    return _view(uow, notices.return_notice(uow, clock, notice_id, body.reason))
+    return _view(uow, clock, notices.return_notice(uow, clock, notice_id, body.reason))
 
 
 @router.post(
@@ -259,7 +285,18 @@ def post_return(
 def post_publish(
     uow: Publishes, clock: ClockDep, notice_id: uuid.UUID, body: PublishInput
 ) -> NoticeView:
-    return _view(uow, notices.publish_notice(uow, clock, notice_id, body.version, body.send_at))
+    return _view(
+        uow,
+        clock,
+        notices.publish_notice(
+            uow,
+            clock,
+            notice_id,
+            body.version,
+            body.send_at,
+            accept_short_notice=body.accept_short_notice,
+        ),
+    )
 
 
 @router.post(
@@ -271,7 +308,7 @@ def post_publish(
 def post_withdraw(
     uow: Withdraws, clock: ClockDep, notice_id: uuid.UUID, body: ReasonInput
 ) -> NoticeView:
-    return _view(uow, notices.withdraw_notice(uow, clock, notice_id, body.reason))
+    return _view(uow, clock, notices.withdraw_notice(uow, clock, notice_id, body.reason))
 
 
 # For the people it is meant for

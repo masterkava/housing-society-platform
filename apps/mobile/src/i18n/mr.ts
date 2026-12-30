@@ -513,6 +513,12 @@ export const mr: Texts = {
     statement: "सर्व बिले आणि भरलेल्या रकमा पाहा",
     download: "PDF डाउनलोड करा",
   },
+  contractNews: {
+    title: "कार्यालयासाठी",
+    ends: (day) => `देखभाल करार ${day} रोजी संपतो`,
+    what: (covers, company) => `${covers}, ${company}. कराराचे नूतनीकरण करा, किंवा गरज नसेल तर तो बंद करा.`,
+    seen: "मी हे पाहिले",
+  },
   billNews: {
     title: "नवीन बिले आणि पावत्या",
     paidOn: (amount, day) => `${amount}, ${day} रोजी`,

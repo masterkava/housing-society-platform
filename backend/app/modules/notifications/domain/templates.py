@@ -49,6 +49,12 @@ TEMPLATES: Mapping[str, Template] = {
         "{summary}",
         "EMERGENCY notice from your society. Open the app now.",
     ),
+    "assets.contract_ending": Template(
+        Category.SERVICE,
+        "A maintenance contract ends on {day}",
+        "{covers}, with {company}. Renew it, or close it if it is no longer needed.",
+        "A maintenance contract of your society ends soon.",
+    ),
     "visitors.at_gate": Template(
         Category.GATE,
         "{who} is at the gate",

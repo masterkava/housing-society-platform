@@ -80,7 +80,7 @@ type = "layers"
 layers = [
     "app.entrypoints",
     "app.modules.system",
-    "app.modules.announcements",
+    "app.modules.announcements : app.modules.assets",
     "app.modules.expenses : app.modules.payments",
     "app.modules.billing",
     "app.modules.accounting : app.modules.residency : app.modules.visitors : app.modules.complaints",
@@ -257,6 +257,17 @@ protected_modules = [
 allowed_importers = ["app.modules.expenses", "app.entrypoints"]
 
 [[tool.importlinter.contracts]]
+name = "Only the public part of assets is used by others"
+type = "protected"
+protected_modules = [
+    "app.modules.assets.domain",
+    "app.modules.assets.application",
+    "app.modules.assets.infrastructure",
+    "app.modules.assets.api",
+]
+allowed_importers = ["app.modules.assets", "app.entrypoints"]
+
+[[tool.importlinter.contracts]]
 name = "Only the public part of announcements is used by others"
 type = "protected"
 protected_modules = [
@@ -296,6 +307,7 @@ source_modules = [
     "app.shared",
     "app.modules.accounting.domain",
     "app.modules.announcements.domain",
+    "app.modules.assets.domain",
     "app.modules.billing.domain",
     "app.modules.expenses.domain",
     "app.modules.identity.domain",

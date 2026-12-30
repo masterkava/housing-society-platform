@@ -37,6 +37,10 @@ class JurisdictionProfile:
     # Least contributions, in percent of the construction cost for each year.
     sinking_fund_least_percent: Decimal | None = None
     repair_fund_least_percent: Decimal | None = None
+    # Clear days between the notice of a general meeting and the meeting. None: no rule known.
+    annual_meeting_notice_days: int | None = None
+    special_meeting_notice_days: int | None = None
+    redevelopment_meeting_notice_days: int | None = None
     confirmed_by_lawyer: bool = False
 
 
@@ -60,6 +64,10 @@ MAHARASHTRA_COOPERATIVE = JurisdictionProfile(
     non_occupancy_cap_percent=Decimal(10),
     sinking_fund_least_percent=Decimal("0.25"),
     repair_fund_least_percent=Decimal("0.75"),
+    # Model bye-law 99, and rule 106C-13(3) of the amended state rules of 2026.
+    annual_meeting_notice_days=14,
+    special_meeting_notice_days=5,
+    redevelopment_meeting_notice_days=14,
 )
 
 # Oldest version first. A version is never removed.

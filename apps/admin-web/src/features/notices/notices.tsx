@@ -10,6 +10,7 @@ import { m } from "../../i18n";
 import { asInput, type Audience, AudienceFields, audienceOf, everyone, unfinished, useAudienceName } from "./audience";
 import { Body } from "./body";
 import { EmergencyDialog } from "./emergency";
+import { MeetingFields, MeetingState, type MeetingChoice, tooLateOn } from "./meeting";
 
 type Notice = Schemas["NoticeView"];
 type Kind = Schemas["NoticeKind"];
@@ -169,6 +170,7 @@ function NoticeForm({ notice }: { notice: Notice | null }) {
   const [title, setTitle] = useState(notice?.title ?? "");
   const [body, setBody] = useState(notice?.body ?? "");
   const [audience, setAudience] = useState<Audience>(notice ? audienceOf(notice) : everyone);
+  const [meeting, setMeeting] = useState<MeetingChoice>({ kind: notice?.meeting?.kind ?? "annual", on: notice?.meeting?.on ?? "" });
   // Fixed when the form opens, so that a change by somebody else in the meantime is noticed.
   const [version] = useState(notice?.version ?? 1);
   const { emergency: _, ...kinds } = m.noticeKind;
@@ -183,6 +185,7 @@ function NoticeForm({ notice }: { notice: Notice | null }) {
         audience: asInput(audience),
         show_until: required(values, "show_until"),
         urgent: kind === "service" && values.has("urgent"),
+        meeting: kind === "meeting" ? meeting : null,
       };
       return notice
         ? api.PUT(`${S}/notices/{notice_id}`, {
@@ -213,6 +216,7 @@ function NoticeForm({ notice }: { notice: Notice | null }) {
               value={kind}
               onChange={(event) => setKind(event.target.value as Kind)}
             />
+            {kind === "meeting" && <MeetingFields value={meeting} change={setMeeting} />}
             <Text
               name="title"
               label={m.notices.heading}
@@ -318,6 +322,7 @@ export function NoticePage({ noticeId }: { noticeId: string }) {
         <Badge tone={TONES[notice.status]}>{m.notices.status[notice.status]}</Badge>
       </div>
       <State notice={notice} goingOut={goingOut} />
+      <MeetingState notice={notice} />
       <Actions notice={notice} />
       <div className="writing">
         <div>
@@ -327,6 +332,12 @@ export function NoticePage({ noticeId }: { noticeId: string }) {
           <dl className="facts">
             <dt>{m.notices.who}</dt>
             <dd>{audienceName(notice)}</dd>
+            {notice.meeting && (
+              <>
+                <dt>{m.noticeKind.meeting}</dt>
+                <dd>{m.notices.meetingFact(m.notices.meetingKind[notice.meeting.kind], formatDay(notice.meeting.on))}</dd>
+              </>
+            )}
             <dt>{m.notices.until}</dt>
             <dd>{formatDay(notice.show_until)}</dd>
           </dl>
@@ -454,6 +465,11 @@ function Actions({ notice }: { notice: Notice }) {
 function PublishDialog({ notice, close }: { notice: Notice; close: () => void }) {
   const [later, setLater] = useState(false);
   const [version] = useState(notice.version);
+  const [at, setAt] = useState("");
+  const { meeting } = notice;
+  // Without a time it is still open whether it will be late.
+  const day = later ? at.slice(0, 10) : today();
+  const late = tooLateOn(meeting, day);
   return (
     <FormDialog
       title={m.notices.publishTitle}
@@ -463,7 +479,11 @@ function PublishDialog({ notice, close }: { notice: Notice; close: () => void })
         api.POST(`${S}/notices/{notice_id}/publish`, {
           params: { path: { ...path, notice_id: notice.id } },
           // The field has no zone of its own. The society is in India wherever this browser is.
-          body: { version, send_at: later ? `${required(values, "send_at")}:00+05:30` : null },
+          body: {
+            version,
+            send_at: later ? `${required(values, "send_at")}:00+05:30` : null,
+            accept_short_notice: values.has("all_the_same"),
+          },
         })
       }
     >
@@ -478,18 +498,30 @@ function PublishDialog({ notice, close }: { notice: Notice; close: () => void })
           ))}
         </div>
       </fieldset>
-      <SendAt later={later} />
+      <SendAt later={later} change={setAt} />
+      {meeting?.send_by && (
+        <p className={late ? "notice warn" : "quiet"} role="status">
+          {(late ? m.notices.tooLateThen : m.notices.inTime)(m.notices.clearDays(meeting.days_needed ?? 0), formatDay(meeting.send_by))}
+        </p>
+      )}
+      {late && (
+        <label className="tick">
+          <input type="checkbox" name="all_the_same" required />
+          {m.notices.allTheSame}
+        </label>
+      )}
+      {meeting?.send_by && <p className="quiet">{m.notices.onPaper}</p>}
       <p className="quiet">{m.notices.publishHelp}</p>
     </FormDialog>
   );
 }
 
-function SendAt({ later }: { later: boolean }) {
+function SendAt({ later, change }: { later: boolean; change: (at: string) => void }) {
   const errors = useFormErrors();
   if (!later) return null;
   return (
     <Field label={m.notices.at} error={errors.send_at}>
-      {(field) => <input {...field} name="send_at" type="datetime-local" required min={`${today()}T00:00`} />}
+      {(field) => <input {...field} name="send_at" type="datetime-local" required min={`${today()}T00:00`} onChange={(event) => change(event.target.value)} />}
     </Field>
   );
 }

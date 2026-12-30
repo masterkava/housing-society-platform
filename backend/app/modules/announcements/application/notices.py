@@ -4,6 +4,7 @@ import uuid
 from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
+from functools import cached_property
 
 from sqlalchemy import insert
 
@@ -20,6 +21,7 @@ from app.modules.announcements.application.audience import (
     check,
     from_stored,
 )
+from app.modules.announcements.domain.meetings import MeetingCheck, MeetingKind, check_meeting
 from app.modules.announcements.domain.notices import (
     TEMPLATE_OF,
     Audience,
@@ -27,8 +29,9 @@ from app.modules.announcements.domain.notices import (
     NoticeStatus,
 )
 from app.modules.announcements.infrastructure.tables import Notice, Recipient
-from app.modules.audit.public import record_audit
+from app.modules.audit.public import Change, record_audit
 from app.modules.notifications.public import NewMessage, tell_members, withdraw_messages
+from app.modules.society.public import current_jurisdiction
 from app.shared.dates import india_date
 from app.shared.identifiers import new_id
 
@@ -69,6 +72,19 @@ class NobodyMeant(Conflict):
     title = "Nobody in the registers belongs to this group"
 
 
+class NoticeTooLate(Conflict):
+    code = "announcements.meeting_notice_too_late"
+    title = (
+        "The notice leaves fewer days than the rules ask for. Agree to that, or move the meeting"
+    )
+
+
+@dataclass(frozen=True)
+class Meeting:
+    kind: MeetingKind
+    on: date
+
+
 @dataclass(frozen=True)
 class NoticeDetails:
     kind: NoticeKind
@@ -77,6 +93,7 @@ class NoticeDetails:
     audience: Audience
     show_until: date
     urgent: bool = False
+    meeting: Meeting | None = None
 
 
 @dataclass(frozen=True)
@@ -124,6 +141,12 @@ def _checked(uow: SocietyUnitOfWork, clock: Clock, new: NoticeDetails) -> dict[s
         raise Invalid(fields=[FieldError("body.kind", "emergency_apart", "Send it at once")])
     if new.urgent and new.kind is not NoticeKind.SERVICE:
         raise Invalid(fields=[FieldError("body.urgent", "not_urgent", "Only for a service")])
+    if (new.meeting is None) != (new.kind is not NoticeKind.MEETING):
+        raise Invalid(
+            fields=[FieldError("body.meeting", "needs_meeting", "Say which meeting, and when")]
+        )
+    if new.meeting is not None and new.meeting.on < india_date(clock.now()):
+        raise Invalid(fields=[FieldError("body.meeting.on", "in_the_past", "Choose a later day")])
     check(uow, new.audience)
     _check_last_day(clock, new.show_until)
     return {
@@ -133,6 +156,8 @@ def _checked(uow: SocietyUnitOfWork, clock: Clock, new: NoticeDetails) -> dict[s
         "urgent": new.urgent,
         "audience": as_stored(new.audience),
         "show_until": new.show_until,
+        "meeting_kind": new.meeting.kind if new.meeting else None,
+        "meeting_on": new.meeting.on if new.meeting else None,
     }
 
 
@@ -144,6 +169,45 @@ def _check_last_day(clock: Clock, day: date) -> None:
         raise Invalid(
             fields=[FieldError("body.show_until", "too_far_ahead", "Choose an earlier day")]
         )
+
+
+# The days that a notice of a meeting leaves
+
+
+class MeetingRules:
+    """What the law of the society asks for. It is read once, when it is needed."""
+
+    def __init__(self, uow: SocietyUnitOfWork, clock: Clock) -> None:
+        self._uow = uow
+        self._today = india_date(clock.now())
+
+    @cached_property
+    def _needed(self) -> dict[MeetingKind, int | None]:
+        law = current_jurisdiction(self._uow)
+        return {
+            MeetingKind.ANNUAL: law.annual_meeting_notice_days,
+            MeetingKind.SPECIAL: law.special_meeting_notice_days,
+            MeetingKind.REDEVELOPMENT: law.redevelopment_meeting_notice_days,
+            MeetingKind.OTHER: None,
+        }
+
+    def check(self, meeting: Meeting, sent_on: date | None = None) -> MeetingCheck:
+        """Without a day, as if the notice went out today."""
+        needed = self._needed[meeting.kind]
+        return check_meeting(meeting.kind, meeting.on, sent_on or self._today, needed)
+
+    def of(self, row: Notice) -> MeetingCheck | None:
+        """Counted from the day on which it was sent, will be sent, or could be sent now."""
+        if row.meeting_kind is None or row.meeting_on is None:
+            return None
+        moment = row.sent_at or (row.send_at if row.status == NoticeStatus.SCHEDULED else None)
+        meeting = Meeting(MeetingKind(row.meeting_kind), row.meeting_on)
+        return self.check(meeting, india_date(moment) if moment else None)
+
+
+def preview_meeting(uow: SocietyUnitOfWork, clock: Clock, meeting: Meeting) -> MeetingCheck:
+    uow.authorise(READ)
+    return MeetingRules(uow, clock).check(meeting)
 
 
 def _in_state(
@@ -196,8 +260,11 @@ def publish_notice(
     notice_id: uuid.UUID,
     based_on: int,
     send_at: datetime | None = None,
+    *,
+    accept_short_notice: bool = False,
 ) -> Notice:
-    """The version makes sure that the text is the one that was read."""
+    """The version makes sure that the text is the one that was read. Too few days before a general
+    meeting do not stop the notice, but somebody has to agree to it by name (PO-02)."""
     uow.authorise(PUBLISH)
     row = _in_state(
         uow, notice_id, {NoticeStatus.DRAFT, NoticeStatus.SUBMITTED, NoticeStatus.FAILED}
@@ -217,8 +284,16 @@ def publish_notice(
         raise NobodyMeant
     row.status = NoticeStatus.SCHEDULED
     row.published_at, row.published_by, row.send_at = now, uow.context.actor.user_id, when
+    meeting = MeetingRules(uow, clock).of(row)
+    if meeting is not None and meeting.on < india_date(when):
+        raise Invalid(
+            fields=[FieldError("body.send_at", "after_meeting", "The meeting is over by then")]
+        )
+    short = meeting if meeting is not None and meeting.too_late else None
+    if short is not None and not accept_short_notice:
+        raise NoticeTooLate
     publish(uow, NOTICE_DUE, NoticeDue(notice_id=row.id), clock, not_before=when)
-    _audit(uow, clock, "published", row)
+    _audit(uow, clock, "published", row, short=short)
     return row
 
 
@@ -370,7 +445,12 @@ def _summary(body: str) -> str:
 
 
 def _audit(
-    uow: SocietyUnitOfWork, clock: Clock, what: str, row: Notice, reason: str | None = None
+    uow: SocietyUnitOfWork,
+    clock: Clock,
+    what: str,
+    row: Notice,
+    reason: str | None = None,
+    short: MeetingCheck | None = None,
 ) -> None:
     record_audit(
         uow,
@@ -378,5 +458,8 @@ def _audit(
         action=f"announcements.notice.{what}",
         object_type="announcements.notice",
         object_id=row.id,
+        changes=(
+            {"clear_days": Change(str(short.days_needed), str(short.days_given))} if short else None
+        ),
         reason=reason,
     )

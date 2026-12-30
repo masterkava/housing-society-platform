@@ -4,6 +4,7 @@ import { expect, test, vi } from "vitest";
 import { Complaints } from "../src/features/complaints/list";
 import { NewComplaint } from "../src/features/complaints/new";
 import { OneComplaint } from "../src/features/complaints/one";
+import { ContractNews } from "../src/features/contract-news";
 import { Documents } from "../src/features/documents";
 import { Dues, OneBill, OneReceipt, Statement } from "../src/features/dues";
 import { Homes } from "../src/features/home";
@@ -291,6 +292,31 @@ test("a new bill stands on the first screen, and opening it takes it away", asyn
     },
   });
   await waitFor(() => expect(third.sent(`POST ${at("/my-notifications/read")}`)).toEqual([{ up_to: "m1", category: "finance" }]));
+});
+
+test("the office is told of a contract that ends soon, until they have seen it", async () => {
+  let items = [
+    message("c1", {
+      category: "service", source_type: "assets.maintenance_contract", source_id: "lift",
+      title: "A maintenance contract ends on 31 Jan 2027", body: "Lift, with Swift Lifts. Renew it, or close it if it is no longer needed.",
+    }),
+    message("c2", { category: "service", source_type: "complaints.complaint", title: "New complaint C-1" }),
+  ]; // prettier-ignore
+  const { user } = open(<ContractNews />, {
+    [`GET ${at("/capabilities")}`]: () => [200, { society_status: "active", permissions: ["assets.contract.read"] }],
+    [`GET ${at("/maintenance-contracts/lift")}`]: () => [200, { ends_on: "2027-01-31", covers: "Both lifts", company_name: "Swift Lifts" }],
+    [`GET ${at("/my-notifications")}`]: (): Answer => [200, { items, unread: items.length, next_cursor: null }],
+    [`POST ${at("/my-notifications/c1/read")}`]: () => {
+      items = items.slice(1);
+      return [204, null];
+    },
+  });
+  expect(await screen.findByText(m.contractNews.ends("31 Jan 2027"))).toBeTruthy();
+  expect(screen.getByText(/^Both lifts, with Swift Lifts/)).toBeTruthy();
+  expect(screen.queryByText("New complaint C-1")).toBeNull();
+  await noFaults();
+  await user.click(screen.getByRole("button", { name: m.contractNews.seen }));
+  await waitFor(() => expect(screen.queryByText(m.contractNews.title)).toBeNull());
 });
 
 test("a receipt is saved as a PDF under its number", async () => {

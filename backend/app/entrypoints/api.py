@@ -23,6 +23,7 @@ from app.modules.access.api.me_routes import router as my_societies_router
 from app.modules.access.api.society_routes import router as access_router
 from app.modules.accounting.api.routes import router as accounting_router
 from app.modules.announcements.api.routes import router as announcements_router
+from app.modules.assets.api.routes import router as assets_router
 from app.modules.audit.api.routes import router as audit_router
 from app.modules.billing.api.bill_routes import router as bills_router
 from app.modules.billing.api.routes import router as billing_router
@@ -110,6 +111,7 @@ def create_app(
     app.include_router(payments_router)
     app.include_router(bank_router)
     app.include_router(announcements_router)
+    app.include_router(assets_router)
     app.include_router(notifications_router)
     app.include_router(expenses_router)
     app.include_router(gate_router)

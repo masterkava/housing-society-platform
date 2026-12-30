@@ -374,6 +374,15 @@ All records have status **Proposed** until the product owner approves the bluepr
 - **Rationale**: every program reads CSV, and the journal alone is enough to rebuild each statement. A file that is not stored cannot leak or need deletion.
 - **Trade-offs**: totals in a file are values, not formulas. Text that begins with a sign shows an extra apostrophe. States such as paid or bounced are those of the moment of the export, not of its last day. A society with tens of thousands of entries a year needs the background job after all. Tally import waits for a sample file from an accountant.
 
+## ADR-048 A society's own list is understood in the browser, and its old dues wait for the accountant
+
+- **Context**: a society has one spreadsheet with flats, owners, tenants, areas and what is outstanding. It has its own titles, rows above and between, two names in a cell and a minus for an advance. The person who brings it in is the Society Admin, who has no rights in the books (RBAC_SECURITY section 4).
+- **Options for reading**: a fixed template; the server finds the columns, as with bank files; the browser finds them and a person confirms.
+- **Options for old dues**: a second file for the accountant; the admin writes the opening balances; the list leaves a note that the accountant takes over.
+- **Decision**: the browser reads the file, guesses the columns, shows its guesses and asks about what is open. The server still receives one row for each person (ADR-035) and judges every value, so a wrong guess can bring in wrong words but never a broken register. What a flat owed is kept in `billing.brought_due`, outside the books. The accountant sees it beside the opening balances and copies it into the draft. The treasurer approves as before. `property` hands the dues over through a function that `billing` supplies, because it may not import a higher layer.
+- **Rationale**: no balances prove such a list, unlike a bank file, so a person has to look at it, and the guesses belong where they are shown. One file is chosen once, and the separation of duties stays.
+- **Trade-offs**: the reading rules are tested in TypeScript and are not available to other clients. The person who has the file knows the dues in it, but gets no right to read them later. After the opening balances are handed in, a list with old dues is refused.
+
 ## ADR-049 The app holds its three languages itself, and the server only those of its papers
 
 - **Context**: residents and guards read Marathi or Hindi more easily than English (PO-16). They have to find their language before the sign-in, and also without a network. Most texts are in the app. The server writes messages, papers and codes.
@@ -383,6 +392,21 @@ All records have status **Proposed** until the product owner approves the bluepr
 - **Rationale**: a missing translation fails the type check, and a new text cannot be forgotten. No library is needed for three languages. A phone shared in a family or at the gate keeps the language of whoever holds it. Money is compared across a bill, a bank and an office that all write 0 to 9.
 - **Trade-offs**: a new screen needs its texts in three languages at once. A text may be read only while something is drawn, which a test checks. What was typed into a form is lost when the language changes in the middle of it. Refusals that only the office can meet stay in English in all three catalogues. The amount in words on a receipt stays in English until a native speaker has checked the number words.
 - **Reconsider when**: a push service arrives, because the alert on a locked phone then has to be in the language of that phone, so each registered phone tells the server its language. A fourth language, or translators who do not work with code, may also justify files and a library.
+
+## ADR-050 A short notice of a general meeting is accepted by name, not blocked
+
+- **Context**: a general meeting needs a number of clear days between the notice and the meeting. The sources disagree about ordinary special meetings, bye-laws may allow a shorter notice in an emergency, and a meeting with a short notice can be challenged.
+- **Options**: block a late notice; warn and go on; warn, and publish only when the publisher accepts it by name.
+- **Decision**: the notice names the kind of meeting and its day. The days needed belong to the jurisdiction profile: 14 for an annual meeting, 5 for a special one and 14 for one about redevelopment in Maharashtra. Neither the day of sending nor the day of the meeting counts. The server counts again when the notice is published. If there are too few days, it refuses until the publisher says that they accept it, and the audit log keeps who did, with the days needed and given.
+- **Rationale**: this is the default of PO-02. A block would be wrong wherever the bye-laws allow less, and a warning that nobody has to answer is overlooked.
+- **Trade-offs**: a society cannot yet enter the days of its own bye-laws. Only a notice that is marked as a meeting is checked. The app cannot say whether a notice in the app counts as served.
+
+## ADR-051 One row is one term of a maintenance contract, and its reminder is an event held back
+
+- **Context**: contracts for lifts, tanks, pest control and fire extinguishers lapse because nobody looks at the date. The rest of `assets` waits until after the pilot.
+- **Options**: change the dates of one row at each renewal, or add a row for each term; a daily job that looks through all contracts, or an event per contract.
+- **Decision**: a renewal is a new row that names the one before it. Where a contract stands follows from its dates and is not stored. The reminder is an outbox event for 9:00 in India, 30 days before the last day, as with complaints (ADR-044). It names the last day it was meant for, and does nothing if that has changed. The company is a vendor of `expenses`, or only a name.
+- **Trade-offs**: there is one reminder, not a series. After it, the contract stays on the overview of the office until somebody renews or closes it. The amount is a note, and is not compared with the bills.
 
 ## Open decisions
 
@@ -396,12 +420,3 @@ Product-owner decisions are listed in [RISKS_AND_ASSUMPTIONS.md](RISKS_AND_ASSUM
 | Gate device model and management | Release 2 |
 | Secret ballot method | Release 4 |
 | Whether RDS permits every role in ADR-028 as designed. F0 tests set-up with an administrator that is not a superuser, as on RDS. Confirm on RDS itself | Staging |
-
-## ADR-048 A society's own list is understood in the browser, and its old dues wait for the accountant
-
-- **Context**: a society has one spreadsheet with flats, owners, tenants, areas and what is outstanding. It has its own titles, rows above and between, two names in a cell and a minus for an advance. The person who brings it in is the Society Admin, who has no rights in the books (RBAC_SECURITY section 4).
-- **Options for reading**: a fixed template; the server finds the columns, as with bank files; the browser finds them and a person confirms.
-- **Options for old dues**: a second file for the accountant; the admin writes the opening balances; the list leaves a note that the accountant takes over.
-- **Decision**: the browser reads the file, guesses the columns, shows its guesses and asks about what is open. The server still receives one row for each person (ADR-035) and judges every value, so a wrong guess can bring in wrong words but never a broken register. What a flat owed is kept in `billing.brought_due`, outside the books. The accountant sees it beside the opening balances and copies it into the draft. The treasurer approves as before. `property` hands the dues over through a function that `billing` supplies, because it may not import a higher layer.
-- **Rationale**: no balances prove such a list, unlike a bank file, so a person has to look at it, and the guesses belong where they are shown. One file is chosen once, and the separation of duties stays.
-- **Trade-offs**: the reading rules are tested in TypeScript and are not available to other clients. The person who has the file knows the dues in it, but gets no right to read them later. After the opening balances are handed in, a list with old dues is refused.

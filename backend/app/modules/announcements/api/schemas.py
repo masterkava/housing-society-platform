@@ -6,6 +6,7 @@ from pydantic import AwareDatetime, Field, StringConstraints
 
 from app.core.fields import Day, Reason, Version
 from app.core.http import ApiModel
+from app.modules.announcements.domain.meetings import MeetingKind
 from app.modules.announcements.domain.notices import Audience, Group, NoticeKind, NoticeStatus
 
 Title = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=120)]
@@ -28,6 +29,24 @@ class CountView(ApiModel):
     without_login: Annotated[int, Field(ge=0)]
 
 
+class MeetingInput(ApiModel):
+    kind: MeetingKind
+    on: Day
+
+
+class MeetingView(ApiModel):
+    kind: MeetingKind
+    on: date
+    days_needed: Annotated[
+        int | None, Field(description="Clear days. Empty if no rule is known for this meeting")
+    ]
+    send_by: Annotated[date | None, Field(description="The last day that is still in time")]
+    days_given: Annotated[
+        int, Field(description="Clear days from the day it was, will be or could be sent")
+    ]
+    too_late: bool
+
+
 class NoticeInput(ApiModel):
     kind: NoticeKind
     title: Title
@@ -35,6 +54,9 @@ class NoticeInput(ApiModel):
     audience: AudienceInput
     show_until: Day
     urgent: bool = False
+    meeting: Annotated[
+        MeetingInput | None, Field(description="Needed for a meeting, and only for that")
+    ] = None
 
 
 class NoticeUpdate(NoticeInput):
@@ -44,6 +66,10 @@ class NoticeUpdate(NoticeInput):
 class PublishInput(ApiModel):
     version: Version
     send_at: AwareDatetime | None = None
+    accept_short_notice: Annotated[
+        bool,
+        Field(description="Send it although it leaves too few days before the general meeting"),
+    ] = False
 
 
 class EmergencyInput(ApiModel):
@@ -93,6 +119,7 @@ class NoticeView(ApiModel):
     sent_at: datetime | None
     withdrawn_at: datetime | None
     withdraw_reason: str | None
+    meeting: MeetingView | None
     reach: ReachView
 
 

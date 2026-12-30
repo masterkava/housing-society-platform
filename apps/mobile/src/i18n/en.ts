@@ -262,6 +262,12 @@ export const en = {
     statement: "See all bills and payments",
     download: "Download PDF",
   },
+  contractNews: {
+    title: "For the office",
+    ends: (day: string) => `A maintenance contract ends on ${day}`,
+    what: (covers: string, company: string) => `${covers}, with ${company}. Renew it, or close it if it is no longer needed.`,
+    seen: "I have seen this",
+  },
   billNews: {
     title: "New bills and receipts",
     paidOn: (amount: string, day: string) => `${amount} on ${day}`,

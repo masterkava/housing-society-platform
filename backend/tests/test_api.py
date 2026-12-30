@@ -874,6 +874,16 @@ def a_vendor_payment(*steps: str) -> Factory:
     return a_vendor_document("payments", *steps)
 
 
+def a_contract(client: TestClient, society: uuid.UUID, database: Database) -> Any:
+    response = client.post(
+        f"{base(society)}/maintenance-contracts",
+        json={**CONTRACT, "file_id": a_file(client, society, database)},
+        headers={"Idempotency-Key": uuid.uuid4().hex},
+    )
+    assert response.is_success, response.text
+    return response.json()["id"]
+
+
 def a_notice(*steps: str, send: bool = False) -> Factory:
     """For everyone, which includes the stranger."""
 
@@ -1086,6 +1096,11 @@ OBJECT_FACTORIES: dict[str, Factory] = {
     "updateComplaint": a_complaint(),
     "assignComplaint": a_complaint(),
     "closeComplaint": a_complaint(),
+    "getMaintenanceContract": a_contract,
+    "updateMaintenanceContract": a_contract,
+    "renewMaintenanceContract": a_contract,
+    "closeMaintenanceContract": a_contract,
+    "createMaintenanceContractLink": a_contract,
     "getNotice": a_notice(),
     "updateNotice": a_notice(),
     "submitNotice": a_notice(),
@@ -1344,6 +1359,13 @@ BILL = {
     "lines": [],
     "total": "10.00",
 }
+CONTRACT: dict[str, Any] = {
+    "kind": "lift",
+    "covers": "Both lifts",
+    "company": "Example Lifts",
+    "starts_on": "2026-07-01",
+    "ends_on": "2027-06-30",
+}
 NOTICE: dict[str, Any] = {
     "kind": "general",
     "title": "Painting begins",
@@ -1407,6 +1429,11 @@ BODIES: dict[str, dict[str, Any]] = {
     "refuseVendorPaymentCancel": REASON,
     "saveBudget": {"year_id": SOMEBODY, "version": 0, "lines": []},
     "rejectBudget": REASON,
+    "createMaintenanceContract": CONTRACT,
+    "updateMaintenanceContract": {**CONTRACT, "version": 1},
+    "renewMaintenanceContract": {**CONTRACT, "starts_on": "2027-07-01", "ends_on": "2028-06-30"},
+    "closeMaintenanceContract": REASON,
+    "checkMeetingNotice": {"kind": "annual", "on": "2027-03-01"},
     "createNotice": NOTICE,
     "updateNotice": {**NOTICE, "version": 1},
     "countNoticeAudience": NOTICE["audience"],

@@ -1,14 +1,14 @@
 import type { Schemas } from "@hsp/api-client";
 import { ApiError, fieldErrors, isNothing, today } from "@hsp/domain";
 import { Button, Failure, Field, Loading } from "@hsp/ui-web";
-import { useMutation } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { type ComponentProps, type ReactNode, useId, useState } from "react";
 
-import { S, TAKEN_FILES, uploadFile, useApi, useChange, useRead, useSocietyId } from "../../app/api";
+import { S, useChange, useRead, useSocietyId } from "../../app/api";
 import { m, words } from "../../i18n";
 import { useSettled } from "../books/line-editor";
 import { typedAmount } from "../books/shared";
+import { FilePicker } from "../file-picker";
 import { useBill } from "./bills";
 import { BillFigures, BillWarnings } from "./figures";
 import { AMOUNT, type Bill, type Choices, named, ruleOptions, useChoices, useKeyFor, useVendors, type Vendor, whyTwo } from "./shared";
@@ -240,7 +240,7 @@ function BillForm(props: { choices: Choices; vendors: Vendor[]; from: Bill | und
             {input("narration", m.vendorBills.narration, "narration", { required: true })}
             {input("total", m.vendorBills.total, "total", { ...money, required: true, help: m.vendorBills.totalHelp })}
           </div>
-          <FilePicker file={file} change={setFile} />
+          <FilePicker words={m.vendorBills} file={file} change={setFile} />
         </section>
         <h2>{m.vendorBills.lines}</h2>
         <Lines rows={rows} sent={filled} change={setRows} choices={choices} problems={problems} />
@@ -307,43 +307,6 @@ function Tick({ label, on, change }: { label: ReactNode; on: boolean; change: (o
       <input type="checkbox" checked={on} onChange={(event) => change(event.target.checked)} />
       {label}
     </label>
-  );
-}
-
-/** Sends the file at once, so that saving the bill stays quick. It is attached on saving. */
-function FilePicker(props: { file: { id: string; name: string } | null; change: (file: { id: string; name: string } | null) => void }) {
-  const api = useApi();
-  const path = { society_id: useSocietyId() };
-  const send = useMutation({
-    mutationFn: async (file: File) => ({ id: await uploadFile(api, path, file), name: file.name }),
-    onSuccess: props.change,
-  });
-  if (props.file)
-    return (
-      <div className="field picked">
-        <span className="quiet">{m.vendorBills.file}</span>
-        <strong>{props.file.name}</strong>
-        <Button onClick={() => props.change(null)}>{m.common.remove}</Button>
-      </div>
-    );
-  const wrong = fieldErrors(send.error).file;
-  return (
-    <>
-      <label className="file">
-        <input
-          type="file"
-          accept={TAKEN_FILES}
-          disabled={send.isPending}
-          onChange={(event) => {
-            const file = event.target.files?.[0];
-            if (file) send.mutate(file);
-          }}
-        />
-        {send.isPending ? m.vendorBills.sending : m.vendorBills.file}
-        <span className="quiet under">{m.vendorBills.fileHelp}</span>
-      </label>
-      {wrong ? <p className="field-error">{words.fields[wrong] ?? words.fields.other}</p> : send.isError && <Failure error={send.error} />}
-    </>
   );
 }
 

@@ -46,6 +46,7 @@ import { BuildingsPage } from "../features/buildings";
 import { CommitteePage } from "../features/committee";
 import { ComplaintPage, ComplaintsPage, complaintSearch } from "../features/complaints/complaints";
 import { RulesPage } from "../features/complaints/rules";
+import { ContractPage, contractSearch, ContractsPage } from "../features/contracts";
 import { DocumentPage, DocumentsPage } from "../features/documents";
 import { FlatPage } from "../features/flat";
 import { GatePage, VisitorsPage, visitorSearch } from "../features/gate";
@@ -123,6 +124,7 @@ function SocietyFrame() {
   const seesTenants = useMay("residency.application.read");
   const seesCommittee = useMay("committee.holding.read");
   const seesComplaints = useMayAnywhere("complaints.complaint.read");
+  const seesContracts = useMay("assets.contract.read");
   const seesDocuments = useMay("documents.document.read");
   const seesAccess = useMay("access.membership.read");
   const seesProfile = useMay("society.profile.read");
@@ -182,6 +184,11 @@ function SocietyFrame() {
         {seesComplaints && (
           <Link to="/s/$societyId/complaints" params={params}>
             {m.nav.complaints}
+          </Link>
+        )}
+        {seesContracts && (
+          <Link to="/s/$societyId/contracts" params={params}>
+            {m.nav.contracts}
           </Link>
         )}
         {seesCommittee && (
@@ -434,6 +441,22 @@ const complaint = createRoute({
   component: function OneComplaint() {
     const { complaintId } = complaint.useParams();
     return <ComplaintPage key={complaintId} complaintId={complaintId} />;
+  },
+});
+const contracts = createRoute({
+  getParentRoute: () => society,
+  path: "/contracts",
+  component: function Contracts() {
+    return <ContractsPage show={contracts.useSearch().show} />;
+  },
+  validateSearch: contractSearch,
+});
+const contract = createRoute({
+  getParentRoute: () => society,
+  path: "/contracts/$contractId",
+  component: function OneContract() {
+    const { contractId } = contract.useParams();
+    return <ContractPage key={contractId} contractId={contractId} />;
   },
 });
 const documents = createRoute({ getParentRoute: () => society, path: "/documents", component: DocumentsPage });
@@ -718,6 +741,8 @@ const createAppRouter = (history?: RouterHistory) =>
         complaints,
         complaintRules,
         complaint,
+        contracts,
+        contract,
         documents,
         paper,
         access,

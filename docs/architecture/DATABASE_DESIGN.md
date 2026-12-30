@@ -160,10 +160,11 @@ Class: P platform, A platform data about one society, U user, S society, B bridg
 | `complaints.complaint` | Number per year, category, priority, place, flat and building, assignee, due at. The occupancy and the tenure say who may read it later |
 | `complaints.complaint_event`, `complaint_photo` | The timeline and its photos. Append only. A note of the office is marked `internal` |
 | `complaints.category_rule` | Hours allowed and who gets new ones, only for the kinds that the society decided about |
-| `assets.asset`, `maintenance_schedule`, `work_order`, `meter`, `meter_reading` | Meter readings unique per meter and time |
+| `assets.maintenance_contract` | One term of a contract: what it covers, company (a vendor or a name), first and last day, amount as a note, the term it renews, the last day people were reminded of, closed with a reason |
+| `assets.asset`, `maintenance_schedule`, `work_order`, `meter`, `meter_reading` | Not built yet. Meter readings unique per meter and time |
 | `directory.professional_profile` | Party, consent record, fields each with visibility |
 | `community.group`, `conversation`, `message`, `listing`, `moderation_case` | Retention per type |
-| `announcements.notice` | Kind, text, last day, status. The audience is a small JSON object of groups, buildings and flats, because it is always read whole. A trigger keeps the text of a sent notice |
+| `announcements.notice` | Kind, text, last day, status, and for a general meeting its kind and day. The audience is a small JSON object of groups, buildings and flats, because it is always read whole. A trigger keeps the text of a sent notice |
 | `announcements.recipient` | Whom a notice was meant for when it was sent, once per login, or per person without one. Append only |
 | `announcements.event`, `poll`, `poll_response` | Later |
 | `amenities.amenity`, `booking_rule`, `booking` | Overlap prevented by constraint for single-capacity amenities |

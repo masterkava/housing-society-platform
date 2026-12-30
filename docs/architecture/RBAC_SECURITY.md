@@ -111,6 +111,7 @@ R read, W create and update, A approve, P post, V reverse, X export, – none. "
 | Bank statements and their comparison | – | R | – | R, completes | – | RW, prepares | R | – | – | – | – | – | – |
 | Refunds and waivers | – | RA | – | RAP | – | RW | – | – | – | – | – | – | – |
 | Complaints | RW | R | RWA | R | R | – | – | RWA | Own RW | Own RW | Own RW | – | assigned |
+| Maintenance contracts | RW | R | RW | R | R | R | R | RW | – | – | – | – | – |
 | Visitors | R | – | R | – | – | – | – | R | Own RW, when living there | Own RW | Own RW | gate | – |
 | Incidents | R | R | RA | – | R | – | – | RWA | – | – | – | create, own shift R | – |
 | Member register | R | R | RWA | R | R | – | R | – | Own R | – | – | – | – |
@@ -123,7 +124,7 @@ R read, W create and update, A approve, P post, V reverse, X export, – none. "
 
 Notes:
 
-- Areas from later modules (staff, assets, directory, community, amenities) get their rows when the module is designed. The Vendor role starts in Release 4. Platform Super Admin has no column, because it has no standing access here.
+- Areas from later modules (staff, the rest of assets, directory, community, amenities) get their rows when the module is designed. The Vendor role starts in Release 4. Platform Super Admin has no column, because it has no standing access here.
 - A reversal is prepared by the accountant and approved by the Treasurer. No role can do both for the same entry.
 - The accountant opens months and asks to close them, and the Treasurer closes. The Treasurer asks to reopen, and the Chairman or the Secretary agrees. The Secretary sees the periods for this, but not the books.
 - Vendor bills and payments: the treasurer approves, and the Chairman agrees above the society's limit and for restricted funds. New bank details of a vendor are entered by the accountant and confirmed by the treasurer. Full account numbers are shown only to these two.

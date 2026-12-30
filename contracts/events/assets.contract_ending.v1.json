@@ -1,0 +1,21 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "contract_id": {
+      "format": "uuid",
+      "title": "Contract Id",
+      "type": "string"
+    },
+    "ends_on": {
+      "format": "date",
+      "title": "Ends On",
+      "type": "string"
+    }
+  },
+  "required": [
+    "contract_id",
+    "ends_on"
+  ],
+  "title": "ContractEnding",
+  "type": "object"
+}

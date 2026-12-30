@@ -58,6 +58,8 @@ MATRIX = {
     "billing.account.read": "chairman secretary treasurer accountant auditor",
     "billing.adjustment.approve": "treasurer",
     "billing.adjustment.prepare": "accountant",
+    "assets.contract.manage": "society_admin secretary facility_manager",
+    "assets.contract.read": f"society_admin {COMMITTEE} accountant auditor facility_manager",
     "billing.adjustment.second": "chairman secretary",
     "billing.charge.manage": "accountant",
     "billing.opening.approve": "treasurer",

@@ -246,6 +246,21 @@ def all_vendors(uow: SocietyUnitOfWork) -> dict[uuid.UUID, Vendor]:
     return {row.id: row for row in rows}
 
 
+@dataclass(frozen=True)
+class VendorName:
+    id: uuid.UUID
+    name: str
+    active: bool
+
+
+def vendor_names(uow: SocietyUnitOfWork) -> list[VendorName]:
+    """By name. For another module, which has checked its own permission."""
+    rows = all_vendors(uow).values()
+    names = names_of_vendors(uow, rows)
+    found = [VendorName(row.id, names[row.id], row.active) for row in rows]
+    return sorted(found, key=lambda one: one.name.casefold())
+
+
 # What the ledger and the old books bring
 
 

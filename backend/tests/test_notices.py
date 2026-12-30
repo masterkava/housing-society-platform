@@ -469,3 +469,105 @@ def test_an_emergency_goes_out_at_once_after_a_confirmation(office: Office) -> N
     refused(
         office.secretary.inside(office.id, "POST", "/notices", notice()), 409, "society.suspended"
     )
+
+
+# The days before a general meeting. The clock stands at 15 January 2027
+
+
+@pytest.mark.parametrize(
+    ("kind", "on", "needed", "send_by", "given", "too_late"),
+    [
+        # Neither the 15th nor the day of the meeting counts.
+        ("annual", "2027-01-30", 14, "2027-01-15", 14, False),
+        ("annual", "2027-01-29", 14, "2027-01-14", 13, True),
+        ("special", "2027-01-21", 5, "2027-01-15", 5, False),
+        ("special", "2027-01-20", 5, "2027-01-14", 4, True),
+        ("redevelopment", "2027-01-29", 14, "2027-01-14", 13, True),
+        ("other", "2027-01-16", None, None, 0, False),
+        ("annual", "2027-01-15", 14, "2026-12-31", 0, True),
+    ],
+)
+def test_the_days_before_a_meeting_are_clear_days(
+    office: Office, kind: str, on: str, needed: int | None, send_by: str | None, given: int,
+    too_late: bool,
+) -> None:  # fmt: skip
+    found = office.post("/meeting-notice-checks", {"kind": kind, "on": on}, by=office.secretary)
+    assert found == {
+        "kind": kind, "on": on, "days_needed": needed, "send_by": send_by, "days_given": given,
+        "too_late": too_late,
+    }  # fmt: skip
+
+
+def meeting(kind: str, on: str) -> dict[str, Any]:
+    return {"kind": "meeting", "meeting": {"kind": kind, "on": on}}
+
+
+def test_a_late_notice_of_a_meeting_needs_somebody_who_agrees_to_it(office: Office) -> None:
+    late = office.draft(**meeting("annual", "2027-01-25"))
+    assert late["meeting"]["too_late"]
+    path = f"/notices/{late['id']}/publish"
+    refused(
+        office.secretary.inside(office.id, "POST", path, {"version": 1}), 409,
+        "announcements.meeting_notice_too_late",
+    )  # fmt: skip
+    assert office.read(late["id"])["status"] == "draft"
+    office.post(path, {"version": 1, "accept_short_notice": True}, by=office.secretary)
+    office.town.run_workers()
+    office.town.clock.advance(timedelta(days=30))
+    office.secretary = office.town.person(ASHA)
+    # It stays counted from the day on which it was sent.
+    assert office.read(late["id"])["meeting"]["days_given"] == 9
+    with office.town.app_db.society_transaction(context_for(office.id), DenyAll()) as uow:
+        record = uow.session.execute(
+            text(
+                "SELECT changes FROM audit.audit_record"
+                " WHERE action = 'announcements.notice.published'"
+            )
+        ).scalar_one()
+    assert record["clear_days"]["old"] == "14"
+    assert record["clear_days"]["new"] == "9"
+
+
+def test_a_notice_for_later_is_counted_from_the_day_it_goes_out(office: Office) -> None:
+    draft = office.draft(**meeting("special", "2027-01-25"))
+    assert not draft["meeting"]["too_late"]
+    path = f"/notices/{draft['id']}/publish"
+    # Late in the evening of the 19th in India, which is the last day, and then the 20th.
+    body = {"version": 1, "send_at": "2027-01-20T00:10:00+05:30"}
+    refused(
+        office.secretary.inside(office.id, "POST", path, body), 409,
+        "announcements.meeting_notice_too_late",
+    )  # fmt: skip
+    over = {"version": 1, "send_at": "2027-01-26T10:00:00+05:30"}
+    found = refused(office.secretary.inside(office.id, "POST", path, over), 422, "request.invalid")
+    assert found["errors"][0]["code"] == "after_meeting"
+    sent = office.post(path, {**body, "send_at": "2027-01-19T23:50:00+05:30"}, by=office.secretary)
+    assert (sent["status"], sent["meeting"]["days_given"]) == ("scheduled", 5)
+
+
+@pytest.mark.parametrize(
+    ("change", "code"),
+    [
+        ({"kind": "meeting"}, "needs_meeting"),
+        ({"meeting": {"kind": "annual", "on": "2027-02-20"}}, "needs_meeting"),
+        (meeting("annual", "2027-01-14"), "in_the_past"),
+    ],
+)
+def test_only_a_meeting_has_a_day_and_it_is_still_to_come(
+    office: Office, change: dict[str, Any], code: str
+) -> None:
+    response = office.secretary.inside(office.id, "POST", "/notices", notice(**change))
+    body = refused(response, 422, "request.invalid")
+    assert [one["code"] for one in body["errors"]] == [code]
+
+
+def test_the_day_of_a_meeting_cannot_change_after_the_notice_was_sent(office: Office) -> None:
+    sent = office.send(**meeting("special", "2027-02-20"))
+    with (
+        pytest.raises(DBAPIError, match="never changes"),
+        office.town.app_db.society_transaction(context_for(office.id), DenyAll()) as uow,
+    ):
+        uow.session.execute(
+            text("UPDATE announcements.notice SET meeting_on = '2027-02-21' WHERE id = :id"),
+            {"id": sent},
+        )

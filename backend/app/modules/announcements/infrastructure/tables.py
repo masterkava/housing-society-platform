@@ -40,6 +40,14 @@ class Notice(EditedRow, Base):
         CheckConstraint("status <> 'sent' OR sent_at IS NOT NULL", name="sent"),
         CheckConstraint("(status = 'withdrawn') = (withdraw_reason IS NOT NULL)", name="withdrawn"),
         CheckConstraint("NOT urgent OR kind IN ('service', 'emergency')", name="urgent"),
+        CheckConstraint(
+            "meeting_kind IN ('annual', 'special', 'redevelopment', 'other')", name="meeting_kind"
+        ),
+        CheckConstraint(
+            "(meeting_kind IS NULL) = (meeting_on IS NULL)"
+            " AND (meeting_kind IS NULL OR kind = 'meeting')",
+            name="meeting",
+        ),
         Index("ix_notice_status", "society_id", "status", "id"),
         _IN_SCHEMA,
     )
@@ -54,6 +62,9 @@ class Notice(EditedRow, Base):
     audience: Mapped[dict[str, list[str]]] = mapped_column(JSONB)
     # The last day on which it counts as current.
     show_until: Mapped[date] = mapped_column(Date)
+    # Of a meeting. Empty for notices from before these were asked for.
+    meeting_kind: Mapped[str | None] = mapped_column(Text)
+    meeting_on: Mapped[date | None] = mapped_column(Date)
     status: Mapped[str] = mapped_column(Text)
     submitted_at: Mapped[datetime | None] = mapped_column(Instant)
     submitted_by: Mapped[uuid.UUID | None] = mapped_column(Uuid)

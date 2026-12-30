@@ -159,7 +159,7 @@ Areas and water inlets are dated measurements with a source, because laws and po
 | `visitors` | VisitorPass, RecurringPass, GateEntry, Incident, DeliveryPreference, GateDevice | An exit needs an entry |
 | `staff` | StaffMember, Shift, AttendanceRecord, LeaveRequest | Corrections to attendance keep the original |
 | `complaints` | Complaint, CategoryRule | Status changes are a timeline |
-| `assets` | Asset, MaintenanceSchedule, WorkOrder, MeterReading | A reading cannot fall without a meter-change record |
+| `assets` | MaintenanceContract. Later Asset, MaintenanceSchedule, WorkOrder, MeterReading | People are reminded once for each last day. A reading cannot fall without a meter-change record |
 | `directory` | ProfessionalProfile | Exists only while consent is active |
 | `community` | Group, Conversation, Listing, ModerationCase | Every item can be reported and removed |
 | `announcements` | Notice, Event, Poll | A poll is informal. A formal vote belongs to governance |
@@ -237,6 +237,7 @@ Names are past tense and versioned. Payloads carry identifiers and the minimum n
 | `visitors.answer_due.v1` | visitors | visitors (critical queue), when a flat has not answered in time. The question itself goes out with `tell_members` in the same transaction |
 | `complaints.deadline_passed.v1` | complaints, held back until the time allowed has passed | complaints (tells the office and the chairman) |
 | `complaints.confirmation_lapsed.v1` | complaints, held back for seven days | complaints (closes it) |
+| `assets.contract_ending.v1` | assets, held back until 30 days before the last day | assets (tells whoever looks after contracts, the chairman and the treasurer) |
 | `people.consent_withdrawn.v1` | people | directory, community, notifications |
 
 Access removal does not wait for an event. Permission checks read current property and committee facts, and events only clear caches.
@@ -255,8 +256,9 @@ State law differs in ways that change calculations. The examples below were curr
 | Funds | Sinking fund at least 0.25% and repair fund at least 0.75% a year of construction cost | Corpus and deposits handed over by the promoter |
 | Non-occupancy charge | 10% of service charges | Not stated in the summary reviewed |
 | General body quorum | Two-thirds of members or 20, whichever is less | Left to bye-laws in the summary reviewed |
+| Clear days before a general meeting | 14 for the annual one, 5 for a special one, 14 for one about redevelopment. Sources disagree about the 5 | Not checked |
 
-A profile holds defaults, limits on rates and amounts, required funds, arrears liability, transfer conditions, member classes, register formats and quorum rules. It is effective-dated, reviewed by a professional, and maintained by the platform. A society adopts a profile version and adds its own policies. A policy outside a limit is blocked or flagged according to the profile (PO-02).
+A profile holds defaults, limits on rates and amounts, required funds, arrears liability, transfer conditions, member classes, register formats, quorum rules and days of notice for meetings. It is effective-dated, reviewed by a professional, and maintained by the platform. A society adopts a profile version and adds its own policies. A policy outside a limit is blocked or flagged according to the profile (PO-02).
 
 ## 9. How the critical rules are met
 

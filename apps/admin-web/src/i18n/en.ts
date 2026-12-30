@@ -4,6 +4,7 @@ import { bank } from "./en-bank";
 import { billing } from "./en-billing";
 import { books } from "./en-books";
 import { complaints } from "./en-complaints";
+import { contracts } from "./en-contracts";
 import { notices } from "./en-notices";
 import { documents } from "./en-documents";
 import { expenses } from "./en-expenses";
@@ -22,6 +23,7 @@ export const en = {
   ...documents,
   ...gate,
   ...complaints,
+  ...contracts,
   ...societyList,
   product: "Society office",
   nav: {
@@ -38,6 +40,7 @@ export const en = {
     committee: "Committee",
     documents: "Documents",
     complaints: "Complaints",
+    contracts: "Contracts",
     access: "Access",
     settings: "Society details",
   },

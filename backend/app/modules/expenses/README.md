@@ -3,7 +3,8 @@
 What the society buys and pays: vendors, their bills, payments to them, tax that is kept back, and
 the budget. It records payments and never moves money.
 
-- **Public**: the taking over of vendors with the opening entry.
+- **Public**: the taking over of vendors with the opening entry, and the names of vendors for
+  `assets`.
 - **Surface**, inside a society: `vendors` with `bank-details`, `vendor-bills`, `payables`,
   `vendor-payments`, `budget`, `expense-policy`, and the reports `vendor-ageing`, `tds-register`,
   `tds-to-pay` and `gst-purchases`.

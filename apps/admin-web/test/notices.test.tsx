@@ -15,7 +15,7 @@ const draft = {
   groups: ["everyone"], node_ids: [] as string[], units: [] as { id: string; label: string }[], show_until: "2027-02-01",
   written_by: "Asha", written_by_me: false, updated_at: "2027-01-10T05:00:00Z", reject_reason: null as string | null,
   published_by: null as string | null, send_at: null as string | null, sent_at: null as string | null,
-  withdrawn_at: null, withdraw_reason: null, reach,
+  withdrawn_at: null, withdraw_reason: null, meeting: null, reach,
 }; // prettier-ignore
 const sent = {
   ...draft, status: "sent", published_by: "Devan", sent_at: "2027-01-11T05:00:00Z",
@@ -137,6 +137,7 @@ test("the secretary publishes for a later time in India", async () => {
   expect(calls.find((call) => call.route.endsWith("/publish"))!.body).toEqual({
     version: 3,
     send_at: "2099-01-20T09:00:00+05:30",
+    accept_short_notice: false,
   });
 });
 
@@ -218,4 +219,59 @@ test("an emergency names the number of people, and asks again when that number h
     { with_login: 40, without_login: 0 },
     { with_login: 41, without_login: 0 },
   ]);
+});
+
+const annual = { kind: "annual", on: "2099-02-10", days_needed: 14, send_by: "2099-01-26", days_given: 20, too_late: false };
+
+test("whoever writes about a meeting sees by when it has to go out", async () => {
+  const { calls, user } = open(
+    `${here}/new`,
+    {
+      [`POST ${at("/notice-audiences")}`]: count(90),
+      [`POST ${at("/meeting-notice-checks")}`]: async (request) => {
+        const { on } = (await request.clone().json()) as { on: string };
+        return [200, on === annual.on ? annual : { ...annual, on, days_given: 9, too_late: true }];
+      },
+      [`POST ${at("/notices")}`]: () => [201, { ...draft, kind: "meeting", meeting: annual }],
+      ...one({ ...draft, kind: "meeting", meeting: annual }),
+    },
+    SECRETARY,
+  );
+  await user.selectOptions(await screen.findByLabelText(m.notices.kind), "meeting");
+  const day = screen.getByLabelText(m.notices.meetingOn);
+  await user.type(day, "2099-02-01");
+  expect(await screen.findByText(m.notices.tooLateNow("14 clear days", "9 clear days"))).toBeTruthy();
+  await user.clear(day);
+  await user.type(day, "2099-02-10");
+  expect(await screen.findByText(m.notices.inTime("14 clear days", "26 Jan 2099"))).toBeTruthy();
+  await noFaults();
+  await user.type(screen.getByLabelText(m.notices.heading), "Annual meeting");
+  await user.type(screen.getByLabelText(m.notices.body), "In the hall");
+  await user.click(screen.getByRole("button", { name: m.notices.saveDraft }));
+  expect(await screen.findByText("Annual general meeting, 10 Feb 2099")).toBeTruthy();
+  expect(calls.find((call) => call.route === `POST ${at("/notices")}`)!.body).toMatchObject({
+    kind: "meeting",
+    meeting: { kind: "annual", on: "2099-02-10" },
+  });
+});
+
+test("a late notice of a meeting is published only by somebody who says so", async () => {
+  const { calls, user } = open(
+    `${here}/n1`,
+    {
+      ...one({ ...draft, kind: "meeting", meeting: annual }),
+      [`POST ${at("/notices/n1/publish")}`]: () => [200, { ...draft, kind: "meeting", meeting: annual }],
+    },
+    SECRETARY,
+  );
+  await user.click(await screen.findByRole("button", { name: m.notices.publish }));
+  const dialog = within(screen.getByRole("dialog"));
+  expect(dialog.queryByLabelText(m.notices.allTheSame)).toBeNull();
+  await user.click(dialog.getByRole("radio", { name: m.notices.later }));
+  await user.type(dialog.getByLabelText(m.notices.at), "2099-01-27T09:00");
+  expect(dialog.getByText(m.notices.tooLateThen("14 clear days", "26 Jan 2099"))).toBeTruthy();
+  await noFaults();
+  await user.click(dialog.getByLabelText(m.notices.allTheSame));
+  await user.click(dialog.getByRole("button", { name: m.notices.publish }));
+  await waitFor(() => expect(calls.find((call) => call.route.endsWith("/publish"))?.body).toMatchObject({ accept_short_notice: true }));
 });

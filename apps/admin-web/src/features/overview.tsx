@@ -4,6 +4,7 @@ import { Link } from "@tanstack/react-router";
 
 import { S, useMay, useMySocieties, useRead, useSocietyId } from "../app/api";
 import { m } from "../i18n";
+import { ContractsToWatch } from "./contracts";
 import { asTree, useNodes, useProfile } from "./queries";
 
 export function OverviewPage() {
@@ -35,6 +36,7 @@ function Office() {
   const parts = new Map(confirmations.data?.items.map((row) => [row.part, row]));
   const count = (part: Schemas["RegisterPart"]) => parts.get(part)?.records_now ?? 0;
   const mayManage = useMay("society.structure.manage");
+  const seesContracts = useMay("assets.contract.read");
   if (nodes.isPending || profile.isPending) return <Loading />;
   const top = asTree(nodes.data ?? []).filter(({ depth }) => depth === 0);
   const flats = top.reduce((sum, { units }) => sum + units, 0);
@@ -62,6 +64,7 @@ function Office() {
           <dd>{(nodes.data ?? []).filter((node) => node.kind === "tower" || node.kind === "building").length}</dd>
         </div>
       </dl>
+      {seesContracts && <ContractsToWatch />}
       {mayManage && steps.some((step) => !step.done) && (
         <section className="panel">
           <h2>{m.overview.start}</h2>

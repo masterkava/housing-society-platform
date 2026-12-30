@@ -16,6 +16,14 @@ The version in the request makes sure that the text is the one that was read.
 An emergency has no second person and no queue. It is sent inside the request, also while the
 society is suspended. The sender names the number of people they saw, and it has to be right still.
 
+## General meetings
+
+A notice may name a general meeting: its kind and its day. The days of notice that it needs come from
+the jurisdiction profile, and neither the day of sending nor the day of the meeting counts. The
+office sees the last day to send it while writing. The server counts again on publishing. A notice
+with too few days is refused until the publisher accepts that by name, and the audit log keeps it
+(ADR-050). Without a profile for the state, nothing is checked.
+
 ## Who gets it
 
 An audience is a union of groups: everyone, owners, residents, tenants, committee, staff. The first

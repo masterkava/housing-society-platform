@@ -31,6 +31,7 @@ from app.modules.platform.application.staff_access import find_staff
 from app.modules.platform.infrastructure.tables import SocietyRegistration
 from devtools.local_books import keep_example_books
 from devtools.local_complaints import keep_example_complaints
+from devtools.local_contracts import keep_example_contracts
 from devtools.local_documents import keep_example_documents
 from devtools.local_files import LocalFiles
 from devtools.local_gate import keep_example_gate
@@ -171,6 +172,7 @@ def seed(settings: ApiSettings, platform_database_url: str, files: LocalFiles) -
     ) as uow:
         keep_example_members(uow, SystemClock())
     put_up_example_notices(society_side, SystemClock(), GREEN_PARK, writer=ASHA, publisher=DEVAN)
+    keep_example_contracts(society_side, SystemClock(), GREEN_PARK, ASHA)
     keep_example_documents(society_side, SystemClock(), files, GREEN_PARK, ASHA)
     keep_example_gate(
         society_side, SystemClock(), GREEN_PARK, guard=GOPAL, resident=PEOPLE[FARAH][0]

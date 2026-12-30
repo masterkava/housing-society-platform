@@ -27,6 +27,7 @@ import {
 } from "../components/ui";
 import { m } from "../i18n";
 import { BillNews } from "./bill-news";
+import { ContractNews } from "./contract-news";
 import { ComplaintsCard } from "./complaints/list";
 import { type Home, type Other, others, useHomes } from "./homes";
 import { OpenApplications } from "./letting";
@@ -65,6 +66,7 @@ export function Homes() {
       <AtTheGate />
       <NewNotices />
       <BillNews />
+      <ContractNews />
       {guard && homes.data && homes.data.items.length > 0 && (
         <Button title={m.gate.open} onPress={() => router.navigate(gate)} />
       )}

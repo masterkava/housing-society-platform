@@ -513,6 +513,12 @@ export const hi: Texts = {
     statement: "सभी बिल और भुगतान देखें",
     download: "PDF डाउनलोड करें",
   },
+  contractNews: {
+    title: "कार्यालय के लिए",
+    ends: (day) => `रखरखाव अनुबंध ${day} को समाप्त होता है`,
+    what: (covers, company) => `${covers}, ${company}। इसका नवीनीकरण करें, या ज़रूरत न हो तो इसे बंद करें।`,
+    seen: "मैंने इसे देख लिया",
+  },
   billNews: {
     title: "नए बिल और रसीदें",
     paidOn: (amount, day) => `${amount}, ${day} को`,

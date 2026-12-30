@@ -6,6 +6,7 @@ from collections.abc import Sequence
 import app.modules.access.infrastructure.tables
 import app.modules.accounting.infrastructure.tables
 import app.modules.announcements.infrastructure.tables
+import app.modules.assets.infrastructure.tables
 import app.modules.audit.infrastructure.tables
 import app.modules.billing.infrastructure.tables
 import app.modules.committee.infrastructure.tables
@@ -31,6 +32,7 @@ from app.modules.access.application.invitations import FirstAdministratorInviter
 from app.modules.access.public import AccessControl, AppointedRoles
 from app.modules.accounting.api.dependencies import AccountingHttp
 from app.modules.announcements.public import NOTICE_DUE, NoticeSender
+from app.modules.assets.public import CONTRACT_ENDING, ContractReminder
 from app.modules.billing.api.dependencies import BillingHttp
 from app.modules.billing.public import (
     BILL_BATCH_DUE,
@@ -99,6 +101,7 @@ def build_catalogue(clock: Clock, alerts: Sequence[AlertProvider] = ()) -> Event
     clockwork = Clockwork(clock)
     catalogue.add(DEADLINE_PASSED, ("complaints.escalate", clockwork.escalate, None))
     catalogue.add(CONFIRMATION_LAPSED, ("complaints.close", clockwork.close, None))
+    catalogue.add(CONTRACT_ENDING, ("assets.remind", ContractReminder(clock).handle, None))
     sender = AlertSender(clock, alerts)
     catalogue.add_task(MESSAGE_DUE, "notifications.alerts", sender.run, sender.give_up)
     return catalogue
