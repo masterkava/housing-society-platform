@@ -17,6 +17,7 @@ from app.core.http import (
     society_router,
 )
 from app.modules.access.public import names_of
+from app.modules.accounting.public import ZERO
 from app.modules.billing.api.bill_schemas import (
     AdjustmentInput,
     AdjustmentList,
@@ -459,6 +460,7 @@ def _invoice(found: statements.InvoiceDetail) -> InvoiceDetailView:
         account_id=row.account_id,
         replaces_id=row.replaces_id,
         brought_forward=row.brought_forward,
+        payable=max(row.total + row.brought_forward, ZERO),
         payment_note=row.payment_note,
         lines=[InvoiceLineView.model_validate(line) for line in found.lines],
         interest=[

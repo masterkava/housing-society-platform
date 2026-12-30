@@ -38,6 +38,7 @@ BIMAL = uuid.UUID("01900000-0000-7000-8000-000000000002")
 CHITRA = uuid.UUID("01900000-0000-7000-8000-000000000003")
 DEVAN = uuid.UUID("01900000-0000-7000-8000-000000000004")
 ESHA = uuid.UUID("01900000-0000-7000-8000-000000000005")
+FARAH = uuid.UUID("01900000-0000-7000-8000-000000000006")
 
 SOCIETIES = {GREEN_PARK: "Green Park", LAKE_VIEW: "Lake View"}
 # Invented addresses in a domain that is reserved for examples.
@@ -47,6 +48,7 @@ PEOPLE = {
     CHITRA: ("Chitra", "chitra@example.com"),
     DEVAN: ("Devan", "devan@example.com"),
     ESHA: ("Esha", "esha@example.com"),
+    FARAH: ("Farah Khan", "farah@example.com"),
 }
 ROLES = {
     GREEN_PARK: {
@@ -146,6 +148,10 @@ def seed(settings: ApiSettings, platform_database_url: str) -> None:
         GREEN_PARK,
         {"accountant": ESHA, "treasurer": CHITRA},
     )
+    with society_side.society_transaction(
+        SocietyContext(GREEN_PARK, SYSTEM, "local-seed"), DenyAll()
+    ) as uow:
+        _let_owner_in(uow, FARAH, now)
     for database in (platform, society_side, identity_side):
         database.close()
 
@@ -184,6 +190,30 @@ def _put_in_office(
             created_at=now,
         )
     )
+
+
+def _let_owner_in(uow: SocietyUnitOfWork, user_id: uuid.UUID, now: datetime) -> None:
+    """An owner of the example books signs in to the residents' app."""
+    name = PEOPLE[user_id][0]
+    party = uow.session.scalar(
+        select(Party).where(
+            Party.society_id == uow.society_id,
+            Party.display_name == name,
+            Party.membership_id.is_(None),
+        )
+    )
+    if party is None:
+        return
+    membership = SocietyMembership(
+        id=uuid.uuid7(),
+        society_id=uow.society_id,
+        user_account_id=user_id,
+        display_name=name,
+        started_at=now,
+    )
+    uow.session.add(membership)
+    uow.session.flush()
+    party.membership_id = membership.id
 
 
 class _NoBreaches:

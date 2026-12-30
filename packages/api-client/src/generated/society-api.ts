@@ -5336,6 +5336,11 @@ export interface components {
              * @description Owed before it. Below zero: paid in advance
              */
             brought_forward: string;
+            /**
+             * Payable
+             * @description This bill and what was owed before it, at least 0
+             */
+            payable: string;
             /** Payment Note */
             payment_note: string | null;
             /** Lines */
@@ -23519,7 +23524,10 @@ export interface operations {
     };
     getReceivableAccount: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Paid dues too, because they can still be corrected */
+                also_paid?: boolean;
+            };
             header?: never;
             path: {
                 account_id: string;

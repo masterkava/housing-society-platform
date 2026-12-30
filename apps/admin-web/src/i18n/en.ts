@@ -1,5 +1,6 @@
 import { labels } from "@hsp/domain";
 
+import { billing } from "./en-billing";
 import { books } from "./en-books";
 
 /** Every text of the app. What both apps say is in `labels` of `@hsp/domain`. Another
@@ -7,6 +8,7 @@ import { books } from "./en-books";
 export const en = {
   ...labels,
   ...books,
+  ...billing,
   product: "Society office",
   nav: {
     label: "Main",
@@ -42,6 +44,7 @@ export const en = {
     until: "Until",
     on: "Date",
     end: "End",
+    close: "Close",
     agree: "Approve",
     refuse: "Refuse",
     propose: "Propose",

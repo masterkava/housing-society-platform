@@ -4,6 +4,8 @@ import uuid
 from collections.abc import Sequence
 from typing import Annotated, Any
 
+from fastapi import Query
+
 from app.core.clock import Clock
 from app.core.database import SocietyUnitOfWork
 from app.core.http import ClockDep, in_society, problem_responses, society_router
@@ -223,8 +225,14 @@ def get_accounts(uow: Reads) -> ReceivableAccountList:
     operation_id="getReceivableAccount",
     summary="Every unpaid due of one member, the oldest first",
 )
-def get_account(uow: Reads, account_id: uuid.UUID) -> ReceivableAccountDetail:
-    found = read_account(uow, account_id)
+def get_account(
+    uow: Reads,
+    account_id: uuid.UUID,
+    also_paid: Annotated[
+        bool, Query(description="Paid dues too, because they can still be corrected")
+    ] = False,
+) -> ReceivableAccountDetail:
+    found = read_account(uow, account_id, also_paid=also_paid)
     heads = {one.head.id: one.head.name for one in list_heads(uow)}
     return ReceivableAccountDetail(
         **account_values(found.shown),

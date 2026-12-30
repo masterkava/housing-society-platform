@@ -110,16 +110,20 @@ class AccountDetail:
     advances: Sequence[AdvanceLeft]
 
 
-def read_account(uow: SocietyUnitOfWork, account_id: uuid.UUID) -> AccountDetail:
+def read_account(
+    uow: SocietyUnitOfWork, account_id: uuid.UUID, *, also_paid: bool = False
+) -> AccountDetail:
     uow.authorise(READ_ACCOUNTS)
-    return account_detail(uow, account_id)
+    return account_detail(uow, account_id, also_paid=also_paid)
 
 
-def account_detail(uow: SocietyUnitOfWork, account_id: uuid.UUID) -> AccountDetail:
+def account_detail(
+    uow: SocietyUnitOfWork, account_id: uuid.UUID, *, also_paid: bool = False
+) -> AccountDetail:
     account = get_row(uow, ReceivableAccount, account_id)
     (shown,) = _show(uow, [account])
     items: dict[uuid.UUID, tuple[OpenItem, list[Due]]] = {}
-    for due in dues_of(uow, [account_id], only_unpaid=True):
+    for due in dues_of(uow, [account_id], only_unpaid=not also_paid):
         items.setdefault(due.item.id, (due.item, []))[1].append(due)
     advances = [one for one in advances_of(uow, [account_id]) if one.left]
     return AccountDetail(shown, list(items.values()), advances)
