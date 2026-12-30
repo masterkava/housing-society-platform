@@ -48,6 +48,7 @@ def sample_rows(society_id: uuid.UUID, clock: FakeClock) -> dict[str, Any]:
     tenure_id, occupancy_id, slot_id, certificate_id = (uuid.uuid7() for _ in range(4))
 
     term_id, application_id = uuid.uuid7(), uuid.uuid7()
+    file_id, document_id = uuid.uuid7(), uuid.uuid7()
     year_id, period_id, snapshot_id, entry_id = (uuid.uuid7() for _ in range(4))
     bank_id, surplus_id, fund_id = (uuid.uuid7() for _ in range(3))
     account_id, item_id = uuid.uuid7(), uuid.uuid7()
@@ -188,6 +189,18 @@ def sample_rows(society_id: uuid.UUID, clock: FakeClock) -> dict[str, Any]:
             term_id=term_id, party_id=party_id, office="chairman", kind="elected",
             status="approved", reason="r",
         ),
+        "documents.stored_file": {
+            "id": file_id, "society_id": society_id, "file_name": "a.pdf",
+            "content_type": "application/pdf", "size": 5, "status": "pending", "created_at": now,
+        },
+        "documents.document": {
+            **edited, "id": document_id, "title": "Bye-laws", "category": "bye_laws",
+            "audience": "everyone", "latest": 1,
+        },
+        "documents.document_version": {
+            "id": uuid.uuid7(), "society_id": society_id, "document_id": document_id,
+            "number": 1, "file_id": file_id, "created_at": now,
+        },
         "residency.application": {
             **edited, "id": application_id, "unit_id": unit_id, "tenure_id": tenure_id,
             "kind": "let", "status": "draft", "starts_on": date(2027, 1, 1),

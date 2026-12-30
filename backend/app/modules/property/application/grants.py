@@ -8,6 +8,7 @@ from app.modules.property.domain.register import OccupancyKind, UnitPower
 HOUSEHOLD = "property.household.manage"
 VEHICLES = "property.vehicle.manage"
 DELEGATE = "property.delegation.manage"
+PAPERS = "documents.flat.read"
 
 OF_UNIT_POWER: Mapping[UnitPower, str] = {
     UnitPower.MANAGE_HOUSEHOLD: HOUSEHOLD,
@@ -27,7 +28,7 @@ OF_POWER: Mapping[Power, frozenset[str]] = {
     ),
 }
 # Without anything from the owner, whoever lives in a flat that is not theirs.
-OF_TENANT = frozenset({HOUSEHOLD, DELEGATE})
+OF_TENANT = frozenset({HOUSEHOLD, DELEGATE, PAPERS})
 
 
 def allowed_by(powers: Collection[str]) -> frozenset[str]:

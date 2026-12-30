@@ -6,6 +6,7 @@ import app.modules.accounting.infrastructure.tables
 import app.modules.audit.infrastructure.tables
 import app.modules.billing.infrastructure.tables
 import app.modules.committee.infrastructure.tables
+import app.modules.documents.infrastructure.tables
 import app.modules.identity.infrastructure.tables
 import app.modules.notifications.infrastructure.tables
 import app.modules.payments.infrastructure.tables

@@ -30,6 +30,7 @@ from app.modules.committee.infrastructure.tables import OfficeHolding, Term
 from app.modules.identity.api.dependencies import IdentityHttp
 from app.modules.people.infrastructure.tables import Party
 from app.modules.people.public import link_joined_person
+from devtools.local_files import LocalFiles
 from devtools.local_messages import LocalMailbox
 from devtools.local_settings import local_settings
 
@@ -296,6 +297,11 @@ def society_b() -> uuid.UUID:
 
 
 @pytest.fixture
+def files(tmp_path: Path, clock: FakeClock) -> LocalFiles:
+    return LocalFiles(tmp_path / "files", "https://testserver", clock)
+
+
+@pytest.fixture
 def town(
     app_db: Database,
     platform_db: Database,
@@ -304,8 +310,9 @@ def town(
     mailbox: LocalMailbox,
     identity: IdentityHttp,
     access_http: AccessHttp,
+    files: LocalFiles,
 ) -> Town:
     # Imported here, because that module needs this one.
     from tests.town import build_town
 
-    return build_town(app_db, platform_db, relay_db, clock, mailbox, identity, access_http)
+    return build_town(app_db, platform_db, relay_db, clock, mailbox, identity, access_http, files)

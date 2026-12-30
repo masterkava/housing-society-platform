@@ -4,6 +4,7 @@ import re
 import time
 import uuid
 from collections.abc import Callable, Iterator
+from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass
 from typing import Annotated, Any
 
@@ -396,7 +397,7 @@ def as_user() -> Any:
     return Depends(_user_transaction, scope="function")
 
 
-class SocietyTransaction:
+class _InSociety:
     """Dependency that turns the society in the path into a verified transaction.
 
     The path value is only a request. Membership is checked first, and an unknown society and a
@@ -409,12 +410,11 @@ class SocietyTransaction:
     def __init__(self, permission: str) -> None:
         self.permission = permission
 
-    def __call__(
+    def _enter(
         self,
-        # Declared as a path value, so a route without it in its path fails at start-up.
-        society_id: Annotated[uuid.UUID, Path()],
+        society_id: uuid.UUID,
         request: Request,
-        credentials: BearerCredentials,
+        credentials: HTTPAuthorizationCredentials | None,
     ) -> Iterator[SocietyUnitOfWork]:
         services = _services(request)
         principal = authenticate(request, credentials)
@@ -435,6 +435,36 @@ class SocietyTransaction:
             uow.require_checked(self.permission)
 
 
+# Declared as a path value, so a route without it in its path fails at start-up.
+SocietyInPath = Annotated[uuid.UUID, Path()]
+
+
+class SocietyTransaction(_InSociety):
+    def __call__(
+        self, society_id: SocietyInPath, request: Request, credentials: BearerCredentials
+    ) -> Iterator[SocietyUnitOfWork]:
+        yield from self._enter(society_id, request, credentials)
+
+
+Steps = Callable[[], AbstractContextManager[SocietyUnitOfWork]]
+
+
+class SocietySteps(_InSociety):
+    """For an operation that asks an outside service, which no transaction may wait for.
+
+    It gets a way to open transactions, one before and one after the outside call. Each checks
+    everything again. The first check happens here, before the body is looked at.
+    """
+
+    def __call__(
+        self, society_id: SocietyInPath, request: Request, credentials: BearerCredentials
+    ) -> Steps:
+        enter = contextmanager(self._enter)
+        with enter(society_id, request, credentials) as uow:
+            uow.authorise(self.permission)
+        return lambda: enter(society_id, request, credentials)
+
+
 def society_router(tag: str) -> APIRouter:
     """Router for operations inside one society. The prefix is complete here, not added when the
     router is included, because `StrictRoute` must know which values belong to the path."""
@@ -451,10 +481,14 @@ def in_society(permission: str) -> Any:
     return Depends(SocietyTransaction(permission), scope="function")
 
 
+def in_society_steps(permission: str) -> Any:
+    return Depends(SocietySteps(permission))
+
+
 def declared_permission(dependant: Dependant) -> str | None:
-    """The permission an operation declares through `in_society`, or None."""
+    """The permission an operation declares through `in_society` or `in_society_steps`."""
     for child in all_dependants(dependant):
-        if isinstance(child.call, SocietyTransaction):
+        if isinstance(child.call, _InSociety):
             return child.call.permission
     return None
 

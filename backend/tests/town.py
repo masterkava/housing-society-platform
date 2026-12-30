@@ -24,6 +24,7 @@ from app.modules.identity.public import Contact, ContactKind, SessionAuthenticat
 from app.modules.platform.application.societies import invite_administrator
 from app.modules.platform.application.staff_access import StaffUnitOfWork
 from app.modules.platform.infrastructure.tables import SocietyRegistration
+from devtools.local_files import LocalFiles
 from devtools.local_messages import LocalMailbox
 from tests.conftest import FakeClock, add_member, context_for
 from tests.test_events import FakeQueue
@@ -161,11 +162,14 @@ def build_town(
     mailbox: LocalMailbox,
     identity: IdentityHttp,
     access_http: AccessHttp,
+    files: LocalFiles,
 ) -> Town:
     services = ApiServices(
         app_db, SessionAuthenticator(identity.services.tokens, clock), access_http.control, clock
     )
-    client = TestClient(create_app(services, identity, access_http), base_url="https://testserver")
+    app = create_app(services, identity, access_http, files=files.storage())
+    files.serve(app)
+    client = TestClient(app, base_url="https://testserver")
     world = World(client, clock, mailbox, identity)
     return Town(world, app_db, platform_db, relay_db, access_http)
 
