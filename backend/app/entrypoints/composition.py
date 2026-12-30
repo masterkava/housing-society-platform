@@ -8,6 +8,7 @@ import app.modules.billing.infrastructure.tables
 import app.modules.committee.infrastructure.tables
 import app.modules.identity.infrastructure.tables
 import app.modules.notifications.infrastructure.tables
+import app.modules.payments.infrastructure.tables
 import app.modules.people.infrastructure.tables
 import app.modules.platform.infrastructure.tables
 import app.modules.property.infrastructure.tables

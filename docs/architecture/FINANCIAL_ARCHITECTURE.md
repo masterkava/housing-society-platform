@@ -190,7 +190,7 @@ Example: ₹4,500 overdue by 31 days at 12% a year is 4,500 × 0.12 × 31 ÷ 365
 | Cleared on | When the bank confirms the money |
 | Accounting date | The ledger date. It must fall in an open period, so it may be later than the others |
 
-When a payment is recorded late, interest already billed for days after it stopped is corrected by an automatic credit note, shown on the member statement. Which date stops interest is a society policy, and the table shows the default.
+When a payment is recorded late, interest already billed for days after it stopped is corrected by an automatic credit note, shown on the member statement. Which date stops interest is a society policy, and the table shows the default, which is the only choice so far.
 
 Waivers are credit notes with a reason and approval. They never edit an invoice.
 

@@ -75,6 +75,13 @@ from app.modules.billing.infrastructure.tables import (
 from app.modules.committee.infrastructure.tables import OfficeHolding
 from app.modules.identity.api.dependencies import IdentityHttp
 from app.modules.identity.infrastructure.tables import UserAccount, UserSession
+from app.modules.payments.application.recording import (
+    NewPayment,
+    Share,
+    ask_to_cancel,
+    record_payment,
+)
+from app.modules.payments.infrastructure.tables import Receipt
 from app.modules.people.infrastructure.tables import ContactPoint, Party, Representation
 from app.modules.platform.infrastructure.tables import SocietyRegistration
 from app.modules.property.infrastructure.tables import Occupancy
@@ -630,6 +637,43 @@ def a_note(client: TestClient, society: uuid.UUID, database: Database) -> uuid.U
         return note
 
 
+def a_payment(method: str = "cash", *, cancel: bool = False) -> Factory:
+    """Taken by somebody else, for a new flat. A bank transfer is not recognised yet."""
+
+    def make(client: TestClient, society: uuid.UUID, database: Database) -> uuid.UUID:
+        account = a_receivable_account(client, society, database)
+
+        def record(uow: SocietyUnitOfWork, clock: FakeClock) -> uuid.UUID:
+            a_charge(uow, clock)
+            day = uow.session.scalar(LATEST_OPEN_DAY)
+            assert day
+            ten, code = Decimal(10), {"cash": "1010", "bank_transfer": "1020"}.get(method)
+            new = NewPayment(
+                method=method,
+                amount=ten,
+                received_on=day,
+                shares=[] if method == "bank_transfer" else [Share(ten, account_id=account)],
+                reference=uuid.uuid4().hex,
+                cheque_date=day if method == "cheque" else None,
+                money_account_id=an_account(code)(uow, clock) if code else None,
+            )
+            payment = record_payment(uow, clock, new)
+            if cancel:
+                ask_to_cancel(uow, clock, payment.id, "typed twice")
+            return payment.id
+
+        payment: uuid.UUID = in_books(record)(client, society, database)
+        return payment
+
+    return make
+
+
+def a_receipt(client: TestClient, society: uuid.UUID, database: Database) -> uuid.UUID:
+    payment = a_payment()(client, society, database)
+    with database.society_transaction(context_for(society), FakeAccess()) as uow:
+        return uow.session.scalars(select(Receipt.id).where(Receipt.payment_id == payment)).one()
+
+
 def of_the_caller(make: Factory, table: Any) -> Factory:
     """The flat of this document belongs to the stranger, who asks for it in the test below."""
 
@@ -683,6 +727,15 @@ OBJECT_FACTORIES: dict[str, Factory] = {
     "declineAdjustment": a_write_off,
     "getMyInvoice": of_the_caller(an_invoice, Invoice),
     "getMyBillingNote": of_the_caller(a_note, Note),
+    "getPayment": a_payment(),
+    "matchPayment": a_payment("bank_transfer"),
+    "clearCheque": a_payment("cheque"),
+    "bounceCheque": a_payment("cheque"),
+    "requestPaymentCancel": a_payment(),
+    "cancelPayment": a_payment(cancel=True),
+    "refusePaymentCancel": a_payment(cancel=True),
+    "getReceipt": a_receipt,
+    "getMyReceipt": of_the_caller(a_receipt, Receipt),
     "getMyStatement": of_the_caller(an_adjustment(), Adjustment),
     "getReceivableAccount": a_receivable_account,
     "openPeriod": in_books(a_period("future")),
@@ -780,6 +833,7 @@ OBJECT_FACTORIES: dict[str, Factory] = {
 SECOND_OBJECT: dict[str, tuple[str, Factory]] = {
     "mergeParty": ("into", a_party),
     "allotParkingSlot": ("unit_id", a_unit),
+    "clearCheque": ("bank_account_id", in_books(an_account("1020"))),
 }
 # Days that an operation needs in its query.
 DAYS = {
@@ -859,6 +913,17 @@ BODIES: dict[str, dict[str, Any]] = {
     "rejectBillRun": REASON,
     "prepareAdjustment": ADJUSTMENT,
     "rejectAdjustment": REASON,
+    "recordPayment": {
+        "method": "cash",
+        "amount": "10",
+        "received_on": "2026-04-01",
+        "shares": [],
+    },
+    "matchPayment": {"shares": [{"account_id": SOMEBODY, "amount": "10"}]},
+    "clearCheque": {"on": "2026-04-01", "bank_account_id": SOMEBODY},
+    "bounceCheque": {"on": "2026-04-01", "reason": "funds insufficient"},
+    "requestPaymentCancel": REASON,
+    "refusePaymentCancel": REASON,
     "declineAdjustment": REASON,
     "saveOpeningBalance": {"version": 0, "lines": [], "dues": [], "advances": []},
     "rejectOpeningBalance": REASON,
@@ -1116,6 +1181,12 @@ def test_every_operation_hides_objects_of_other_societies(
                     home = select(Occupancy.primary_party_id).where(Occupancy.id == ids[id_name])
                     person = uow.session.scalar(home)
             body = about(name, person)
+        if name == "matchPayment":
+            account = str(a_receivable_account(stranger, society_b, app_db))
+            body = {"shares": [{"account_id": account, "amount": "10"}]}
+        if name in ("clearCheque", "bounceCheque"):
+            with app_db.society_transaction(context_for(society_b), FakeAccess()) as uow:
+                body = {**(body or {}), "on": str(uow.session.scalar(LATEST_OPEN_DAY))}
         if name == "updateDeposit":
             fund = in_books(a_general_fund)(stranger, society_b, app_db)
             body = {**(body or {}), "fund_id": str(fund)}

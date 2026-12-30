@@ -122,8 +122,8 @@ Class: P platform, A platform data about one society, U user, S society, B bridg
 | `payments.payment_intent` | Total amount, purpose, provider order id, status |
 | `payments.payment_intent_line` | Intent, receivable account, amount, chosen open items |
 | `payments.gateway_event` | Provider event id unique per gateway account, raw payload, processing status |
-| `payments.incoming_payment` | One movement of money. Method, amount, payer, provider payment id (unique per gateway account), bank or cheque reference, paid on, received on, cleared on, status, journal entry |
-| `payments.receipt` | Number, incoming payment, receivable account, amount, journal entry |
+| `payments.incoming_payment` | One movement of money. Method, amount, payer, bank or cheque reference, money account, share of each fund, paid on, received on, entered on, cleared on, status, who asked to cancel it and who agreed, journal entry. From 1C also the provider's payment id (unique per gateway account) |
+| `payments.receipt` | Number, incoming payment, receivable account, amount, the part that became an advance, flat and member as they were called, journal entry. Immutable |
 | `payments.dispute` | Incoming payment, provider dispute id, amount, reason, deadline, outcome |
 | `payments.refund` | Incoming payment, advance, amount, status, provider refund id |
 | `payments.settlement`, `settlement_line` | Gateway payout, fees, tax, UTR |
