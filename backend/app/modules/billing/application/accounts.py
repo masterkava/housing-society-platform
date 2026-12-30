@@ -1,12 +1,11 @@
 """What each member owes, and what this module tells the ledger."""
 
 import uuid
-from collections import defaultdict
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from decimal import Decimal
 
-from sqlalchemy import and_, func, select
+from sqlalchemy import func, select
 
 from app.core.database import SocietyUnitOfWork
 from app.core.records import get_row
@@ -19,10 +18,20 @@ from app.modules.accounting.public import (
     balances_of_control,
 )
 from app.modules.billing.application.common import READ_ACCOUNTS
+from app.modules.billing.application.owed import (
+    AdvanceLeft,
+    Due,
+    advances_by_fund,
+    advances_of,
+    balances_of,
+    dues_of,
+    unpaid_by_fund,
+)
 from app.modules.billing.infrastructure.tables import (
-    Advance,
+    BillRun,
+    Invoice,
+    Note,
     OpenItem,
-    OpenItemComponent,
     ReceivableAccount,
 )
 from app.modules.people.public import known_parties
@@ -60,76 +69,60 @@ def list_accounts(uow: SocietyUnitOfWork) -> AccountList:
 
 
 def _show(uow: SocietyUnitOfWork, rows: Sequence[ReceivableAccount]) -> list[AccountShown]:
-    ids = [row.id for row in rows]
-    # Nothing is paid here yet, so all of every item is still owed.
-    owed = {
-        row.account_id: row.amount
-        for row in uow.session.execute(
-            select(OpenItem.account_id, func.sum(OpenItem.total).label("amount"))
-            .where(OpenItem.society_id == uow.society_id, OpenItem.account_id.in_(ids))
-            .group_by(OpenItem.account_id)
-        )
-    }
-    advances = {
-        row.account_id: row.amount
-        for row in uow.session.execute(
-            select(Advance.account_id, func.sum(Advance.amount).label("amount"))
-            .where(Advance.society_id == uow.society_id, Advance.account_id.in_(ids))
-            .group_by(Advance.account_id)
-        )
-    }
+    balances = balances_of(uow, [row.id for row in rows])
     units = known_units(uow, {row.unit_id for row in rows if row.unit_id})
     people = known_parties(uow, {row.party_id for row in rows})
 
-    def order(row: ReceivableAccount) -> tuple[str, str]:
+    def order(row: ReceivableAccount) -> tuple[str, bool, str]:
         unit = units.get(row.unit_id) if row.unit_id else None
-        return unit.sort_key if unit else "", people[row.party_id].display_name
+        former = row.closed_to_bills_on is not None
+        return unit.sort_key if unit else "", former, people[row.party_id].display_name
 
     return [
         AccountShown(
             row,
             units[row.unit_id].label if row.unit_id else None,
             people[row.party_id].display_name,
-            owed.get(row.id, ZERO),
-            advances.get(row.id, ZERO),
+            balances[row.id].owed,
+            balances[row.id].advance,
         )
         for row in sorted(rows, key=order)
     ]
 
 
+def show_accounts(uow: SocietyUnitOfWork, ids: Collection[uuid.UUID]) -> list[AccountShown]:
+    """For use cases that have checked their own permission. In the order of the flats."""
+    return _show(
+        uow,
+        uow.session.scalars(
+            select(ReceivableAccount).where(
+                ReceivableAccount.society_id == uow.society_id, ReceivableAccount.id.in_(ids)
+            )
+        ).all(),
+    )
+
+
 @dataclass(frozen=True)
 class AccountDetail:
     shown: AccountShown
-    # Each with its components, the oldest first.
-    items: Sequence[tuple[OpenItem, Sequence[OpenItemComponent]]]
-    advances: Sequence[Advance]
+    # Unpaid, each with its components, the oldest first.
+    items: Sequence[tuple[OpenItem, Sequence[Due]]]
+    advances: Sequence[AdvanceLeft]
 
 
 def read_account(uow: SocietyUnitOfWork, account_id: uuid.UUID) -> AccountDetail:
     uow.authorise(READ_ACCOUNTS)
+    return account_detail(uow, account_id)
+
+
+def account_detail(uow: SocietyUnitOfWork, account_id: uuid.UUID) -> AccountDetail:
     account = get_row(uow, ReceivableAccount, account_id)
-    items = uow.session.scalars(
-        select(OpenItem)
-        .where(OpenItem.society_id == uow.society_id, OpenItem.account_id == account_id)
-        .order_by(OpenItem.original_due_on, OpenItem.id)
-    ).all()
-    components = defaultdict(list)
-    for row in uow.session.scalars(
-        select(OpenItemComponent)
-        .where(
-            OpenItemComponent.society_id == uow.society_id,
-            OpenItemComponent.item_id.in_([item.id for item in items]),
-        )
-        .order_by(OpenItemComponent.id)
-    ):
-        components[row.item_id].append(row)
-    advances = uow.session.scalars(
-        select(Advance)
-        .where(Advance.society_id == uow.society_id, Advance.account_id == account_id)
-        .order_by(Advance.id)
-    ).all()
     (shown,) = _show(uow, [account])
-    return AccountDetail(shown, [(item, components[item.id]) for item in items], advances)
+    items: dict[uuid.UUID, tuple[OpenItem, list[Due]]] = {}
+    for due in dues_of(uow, [account_id], only_unpaid=True):
+        items.setdefault(due.item.id, (due.item, []))[1].append(due)
+    advances = [one for one in advances_of(uow, [account_id]) if one.left]
+    return AccountDetail(shown, list(items.values()), advances)
 
 
 # For the ledger
@@ -148,38 +141,42 @@ class ReceivableNames:
                 ReceivableAccount.society_id == uow.society_id, ReceivableAccount.id.in_(ids)
             )
         ).all()
+        units = known_units(uow, {row.unit_id for row in rows if row.unit_id})
+        people = known_parties(uow, {row.party_id for row in rows})
         return {
-            one.account.id: f"{one.flat}, {one.party}" if one.flat else one.party
-            for one in _show(uow, rows)
+            row.id: f"{units[row.unit_id].label}, {people[row.party_id].display_name}"
+            if row.unit_id
+            else people[row.party_id].display_name
+            for row in rows
         }
 
 
 def open_items_agree(uow: SocietyUnitOfWork) -> CheckResult:
     """Implements `accounting.LedgerCheck`: what is unpaid equals the receivables (invariant 6)."""
     books = Books(uow)
-    items = uow.session.execute(
-        select(OpenItem.account_id, OpenItemComponent.fund_id, func.sum(OpenItemComponent.amount))
-        .join(
-            OpenItemComponent,
-            and_(
-                OpenItemComponent.society_id == OpenItem.society_id,
-                OpenItemComponent.item_id == OpenItem.id,
-            ),
-        )
-        .where(OpenItem.society_id == uow.society_id)
-        .group_by(OpenItem.account_id, OpenItemComponent.fund_id)
-    )
-    advances = uow.session.execute(
-        select(Advance.account_id, Advance.fund_id, func.sum(Advance.amount))
-        .where(Advance.society_id == uow.society_id)
-        .group_by(Advance.account_id, Advance.fund_id)
-    )
-    for key, sign, rows in (
-        (SystemKey.MEMBER_RECEIVABLES, 1, items),
-        (SystemKey.ADVANCES_RECEIVED, -1, advances),
+    for key, sign, here in (
+        (SystemKey.MEMBER_RECEIVABLES, 1, unpaid_by_fund(uow, None)),
+        (SystemKey.ADVANCES_RECEIVED, -1, advances_by_fund(uow, None)),
     ):
-        here = {(account, fund): sign * amount for account, fund, amount in rows}
         account = books.system[key]
-        if here != balances_of_control(uow, account.id):
+        signed = {pair: sign * amount for pair, amount in here.items()}
+        if signed != balances_of_control(uow, account.id):
             return CheckResult("open_items", False, account.name)
     return CheckResult("open_items", True)
+
+
+def bills_complete(uow: SocietyUnitOfWork) -> CheckResult:
+    """Implements `accounting.LedgerCheck`: no bills are half issued, and no number is missing."""
+    if uow.session.scalar(
+        select(BillRun.id).where(BillRun.society_id == uow.society_id, BillRun.status == "issuing")
+    ):
+        return CheckResult("bills_complete", False)
+    gaps = select(Invoice.year_id).where(Invoice.society_id == uow.society_id)
+    notes = select(Note.year_id).where(Note.society_id == uow.society_id)
+    for query in (
+        gaps.group_by(Invoice.year_id).having(func.max(Invoice.serial) != func.count()),
+        notes.group_by(Note.year_id, Note.kind).having(func.max(Note.serial) != func.count()),
+    ):
+        if uow.session.scalar(query.limit(1)):
+            return CheckResult("bills_complete", False)
+    return CheckResult("bills_complete", True)

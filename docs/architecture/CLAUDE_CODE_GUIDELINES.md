@@ -45,7 +45,7 @@ These rules apply to every future implementation prompt. "Must" is not optional.
 - Raise typed domain errors with stable codes. The API layer maps them.
 - Get time from the injected clock, and accounting dates from the shared date helper.
 - List queries are paginated. Avoid repeated queries in loops.
-- Lock rows in a fixed order: period, number series, receivable account, incoming payment, open item.
+- Lock rows in a fixed order: receivable accounts by id, incoming payment or adjustment, period, number series. The number series comes last, because every document of the society waits for it.
 
 ## 5. Client standards
 

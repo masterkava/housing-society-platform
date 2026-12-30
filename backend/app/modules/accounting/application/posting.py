@@ -3,6 +3,7 @@
 It runs inside the transaction of the document that causes the entry, so both exist or neither.
 """
 
+import enum
 import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -101,7 +102,7 @@ def post(uow: SocietyUnitOfWork, clock: Clock, new: Posting) -> JournalEntry:
         raise PostingKeyReused
     adjustment = new.entry_type in IN_ADJUSTMENT_PERIOD
     period = open_period_for(uow, new.entry_date, adjustment=adjustment, reason=new.reason)
-    serial, number = _next_number(uow, period.year_id)
+    serial, number = _next_number(uow, period.year_id, "journal")
     entry = JournalEntry(
         id=new_id(),
         society_id=uow.society_id,
@@ -192,10 +193,63 @@ def open_period_for(
     return period
 
 
-def _next_number(uow: SocietyUnitOfWork, year_id: uuid.UUID) -> tuple[int, str]:
+class DocumentKind(enum.StrEnum):
+    """Documents with a number series of their own. The value is what the series is called."""
+
+    BILL = "bill"
+    DEBIT_NOTE = "debit_note"
+    CREDIT_NOTE = "credit_note"
+    RECEIPT = "receipt"
+
+
+# With the year and five digits this is 16 characters, the most that a tax document may have.
+_PREFIXES = {
+    "journal": "JV",
+    DocumentKind.BILL: "BL",
+    DocumentKind.DEBIT_NOTE: "DN",
+    DocumentKind.CREDIT_NOTE: "CN",
+    DocumentKind.RECEIPT: "RC",
+}
+
+
+@dataclass(frozen=True)
+class DocumentNumber:
+    year_id: uuid.UUID
+    serial: int
+    text: str
+
+
+def number_document(uow: SocietyUnitOfWork, kind: DocumentKind, day: date) -> DocumentNumber:
+    """The next number of the financial year of that day."""
+    period = find_period(uow, day, adjustment=False)
+    if period is None:
+        raise PeriodNotOpen
+    return DocumentNumber(period.year_id, *_next_number(uow, period.year_id, kind))
+
+
+def first_open_day(uow: SocietyUnitOfWork, day: date) -> date:
+    """That day, or the first later one in an open month. Money that is reported late is entered
+    there, and keeps the day on which it was paid beside it."""
+    found = uow.session.scalar(
+        select(Period.starts_on)
+        .where(
+            Period.society_id == uow.society_id,
+            Period.kind == "month",
+            Period.status == PeriodStatus.OPEN,
+            Period.ends_on >= day,
+        )
+        .order_by(Period.starts_on)
+        .limit(1)
+    )
+    if found is None:
+        raise PeriodNotOpen
+    return max(found, day)
+
+
+def _next_number(uow: SocietyUnitOfWork, year_id: uuid.UUID, kind: str) -> tuple[int, str]:
     """The row stays locked until the transaction ends, so a number is never lost or skipped."""
     statement = insert(NumberSeries).values(
-        id=new_id(), society_id=uow.society_id, year_id=year_id, kind="journal", last_number=1
+        id=new_id(), society_id=uow.society_id, year_id=year_id, kind=kind, last_number=1
     )
     serial = uow.session.scalars(
         statement.on_conflict_do_update(
@@ -208,7 +262,7 @@ def _next_number(uow: SocietyUnitOfWork, year_id: uuid.UUID) -> tuple[int, str]:
             FinancialYear.society_id == uow.society_id, FinancialYear.id == year_id
         )
     ).one()
-    return serial, f"JV/{label}/{serial:05}"
+    return serial, f"{_PREFIXES[kind]}/{label}/{serial:05}"
 
 
 def lines_of(uow: SocietyUnitOfWork, entry_id: uuid.UUID) -> list[Line]:

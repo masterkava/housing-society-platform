@@ -309,6 +309,22 @@ All records have status **Proposed** until the product owner approves the bluepr
 - **Decision**: a sub-ledger is a receivable account, a party, or an investment. Fixed deposits are a control account, so what is in a deposit is worked out from its lines and cannot differ. `accounting` stores ids only, and other modules hand in the names and their own checks. Each fund is *direct* or *through the statement*, and a voucher that does not follow this is refused.
 - **Trade-offs**: a deposit has to be recorded before money can move to it. After a change of treatment within a year, the income statement shows both ways. The change belongs at the start of a year.
 
+## ADR-040 Interest is recounted, and what settles dues is one kind of record
+
+- **Context**: payments are reported late, cheques bounce after weeks, and bills are corrected. Each of these changes how much was owed on past days, and so the interest that was already billed.
+- **Options**: correct each case by its own formula; keep a running balance for each day; recount from dated facts.
+- **Decision**: whatever reduces dues (a receipt, an advance, a credit note, a write-off, a transfer) is a `credit` with an effective date and its allocations. Taking one back adds a second one below zero with the same effective date. Interest is worked out from components and credits from the first day on, and compared with the days that were charged. Wrong charges are released and replaced, and the difference becomes a credit note or part of the next bill.
+- **Rationale**: one calculation covers every case, and its result does not depend on the order in which things became known.
+- **Trade-offs**: a recount reads the whole history of an account. That is some hundred rows for ten years of monthly bills. Rounding follows the stretches that were billed, so they are kept as cuts.
+
+## ADR-041 A member's account follows the register when it is needed
+
+- **Context**: a sale closes one account and opens another. DOMAIN_MODEL planned an event from `property`. A sale can also be recorded late, or corrected.
+- **Options**: react to `property.ownership_transferred`; read the register when bills are worked out.
+- **Decision**: `billing` reads the owners of the day in question through the public interface of `property`, and closes, opens or continues accounts then. Documents that were issued stay where they are.
+- **Rationale**: no event can be missed or arrive in the wrong order, and a corrected register is right without a second step.
+- **Trade-offs**: between a sale and the next bill or receipt, the list of accounts still shows the seller. Two people who work at the same time wait for each other for a moment.
+
 ## Open decisions
 
 Product-owner decisions are listed in [RISKS_AND_ASSUMPTIONS.md](RISKS_AND_ASSUMPTIONS.md). Technical choices that can wait:

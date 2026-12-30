@@ -194,6 +194,13 @@ When a payment is recorded late, interest already billed for days after it stopp
 
 Waivers are credit notes with a reason and approval. They never edit an invoice.
 
+How the program does it (ADR-040):
+
+- A bill charges interest up to the day before the bill date. Nothing is charged between bills.
+- Interest is always recounted from the first overdue day. If it comes to less than was billed, a credit note is issued at once. If it comes to more, the next bill adds the rest.
+- A leap year does not cost more than the yearly rate: each day of it is a 366th part.
+- Dues of a closed account stop bearing interest, because no further bill is sent. No profile limits the amount of interest yet, so only the rate is checked (**CA**, legal).
+
 ### 7.4 GST
 
 Tax treatment is a dated configuration, because the rules are disputed and may change:
@@ -233,7 +240,7 @@ An **open item** is anything owed. It has a source, a due date and one or more c
 | Invoice | Monthly maintenance |
 | Debit note | Interest, bounce charge, tax correction |
 | Opening due | Imported arrears |
-| Transferred arrear | Dues accepted by a buyer |
+| Transferred arrear | Dues accepted by a buyer. The interest that was already billed moves as interest |
 
 Each **component** has a charge head, a kind (principal, interest or tax), a fund and an amount. Components never change. Their unpaid amount is derived from allocations.
 

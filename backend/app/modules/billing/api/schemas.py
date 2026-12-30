@@ -114,6 +114,7 @@ class ReceivableAccountView(ApiModel):
     flat: str | None
     party_name: str
     opened_on: date
+    closed_to_bills_on: date | None = Field(description="Set when the flat was sold")
     owed: Decimal
     advance: Decimal
 
@@ -125,18 +126,24 @@ class ReceivableAccountList(ApiModel):
 
 
 class ComponentView(ApiModel):
+    id: uuid.UUID
     kind: ComponentKind
+    charge: str | None = Field(description="Which charge, unless it is from the old books")
     fund_id: uuid.UUID
     amount: Decimal
+    unpaid: Decimal
 
 
 class OpenItemView(ApiModel):
     id: uuid.UUID
+    source: Literal["opening", "invoice", "debit_note", "transfer"]
+    source_id: uuid.UUID
     reference: str | None
     due_on: date
     original_due_on: date
     interest_known: bool
     total: Decimal
+    unpaid: Decimal
     components: list[ComponentView]
 
 
@@ -145,6 +152,7 @@ class AdvanceView(ApiModel):
     reference: str | None
     fund_id: uuid.UUID
     amount: Decimal
+    left: Decimal = Field(description="Not used for dues yet")
 
 
 class ReceivableAccountDetail(ReceivableAccountView):
