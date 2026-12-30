@@ -382,7 +382,7 @@ def test_a_representative_acts_for_an_owner_within_the_stated_powers(office: Off
     ok(office.post(f"/representations/{proposal}/approve", WHY, office.secretary))
     (seen,) = office.homes(helper)
     assert seen["acting_for"]["display_name"] == "Aunt"
-    assert seen["may_at_home"] == ["property.household.manage"]
+    assert seen["may_at_home"] == ["complaints.home.create", "property.household.manage"]
     person = {"display_name": "Nurse", "relationship": "employee"}
     ok(office.post(f"/occupancies/{home}/occupants", person, helper))
     car = {"kind": "car", "registration_number": "MH12AB1"}

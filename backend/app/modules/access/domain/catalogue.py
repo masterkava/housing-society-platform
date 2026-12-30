@@ -78,6 +78,14 @@ PERMISSIONS: Mapping[str, Permission] = {
     "expenses.policy.approve": Permission(),
     "expenses.policy.propose": Permission(),
     "expenses.vendor.manage": Permission(),
+    # Raising and working on complaints goes on during a suspension.
+    "complaints.complaint.manage": ALWAYS,
+    "complaints.complaint.read": ALWAYS,
+    "complaints.complaint.work": ALWAYS,
+    "complaints.home.create": ALWAYS,
+    "complaints.own.read": ALWAYS,
+    "complaints.own.update": ALWAYS,
+    "complaints.rule.manage": Permission(),
     "documents.document.manage": Permission(),
     "documents.document.read": ALWAYS,
     "documents.file.upload": Permission(),
@@ -142,6 +150,9 @@ MEMBER_PERMISSIONS = frozenset(
         "announcements.own.read",
         "billing.own.read",
         "committee.directory.read",
+        # Those they raised, those of their home, and those given to them.
+        "complaints.own.read",
+        "complaints.own.update",
         # A file stays with whoever uploaded it, until something that they may write uses it.
         "documents.file.upload",
         "documents.own.read",
@@ -180,6 +191,7 @@ _READ_SOCIETY = frozenset({"society.profile.read", "society.structure.read", "pe
 _READ_REGISTERS = _READ_SOCIETY | {
     "announcements.notice.read",
     "committee.holding.read",
+    "complaints.complaint.read",
     "documents.document.read",
     "people.party.read",
     "property.member.read",
@@ -189,8 +201,10 @@ _READ_REGISTERS = _READ_SOCIETY | {
 # Permissions about a household. Residents have them for their own, see `property.RegisterRoles`.
 _HOUSEHOLD = frozenset({"property.household.manage", "property.vehicle.manage"})
 # The office may look a visitor up, but never answers for a household.
-_AT_HOME = _HOUSEHOLD | {"visitors.household.manage"}
+_AT_HOME = _HOUSEHOLD | {"complaints.home.create", "visitors.household.manage"}
 _WATCH_GATE = frozenset({"visitors.entry.read", "visitors.gate.manage", "visitors.incident.read"})
+# `work` says who can be given a complaint.
+_HANDLE_COMPLAINTS = frozenset({"complaints.complaint.manage", "complaints.complaint.work"})
 _KEEP_REGISTERS = _HOUSEHOLD | {
     "documents.document.manage",
     # Sale deeds and agreements name people, so the rest of the committee does not see them.
@@ -225,9 +239,11 @@ ROLE_PERMISSIONS: Mapping[RoleKey, frozenset[str]] = {
     | _KEEP_REGISTERS
     | _WRITE_NOTICES
     | _WATCH_GATE
+    | _HANDLE_COMPLAINTS
     | {
         "announcements.notice.withdraw",
         "committee.holding.cancel",
+        "complaints.rule.manage",
         "committee.holding.create",
         "committee.term.manage",
         "people.representation.create",
@@ -270,7 +286,9 @@ ROLE_PERMISSIONS: Mapping[RoleKey, frozenset[str]] = {
     | _WRITE_NOTICES
     | _PUBLISH_NOTICES
     | _WATCH_GATE
+    | _HANDLE_COMPLAINTS
     | {
+        "complaints.rule.manage",
         "access.assignment.approve",
         # To agree to the reopening of a month. The books themselves stay closed to them.
         "accounting.period.confirm",
@@ -337,6 +355,7 @@ ROLE_PERMISSIONS: Mapping[RoleKey, frozenset[str]] = {
     RoleKey.FACILITY_MANAGER: _READ_SOCIETY
     | _WRITE_NOTICES
     | _WATCH_GATE
+    | _HANDLE_COMPLAINTS
     | {
         "access.membership.read",
         "access.assignment.read",
@@ -345,9 +364,10 @@ ROLE_PERMISSIONS: Mapping[RoleKey, frozenset[str]] = {
         "expenses.invoice.prepare",
         "expenses.invoice.read",
         "announcements.notice.read",
+        "complaints.complaint.read",
         "visitors.incident.close",
     },
-    RoleKey.SOCIETY_STAFF: frozenset(),
+    RoleKey.SOCIETY_STAFF: frozenset({"complaints.complaint.work"}),
     # Nothing else. The gate has answers of its own, without numbers or registers.
     RoleKey.SECURITY_GUARD: frozenset({"visitors.entry.record", "visitors.incident.report"}),
     # These three come from the property register, never from an appointment.
@@ -388,3 +408,7 @@ GRANT_RULES: Mapping[RoleKey, GrantRule] = {
     RoleKey.ACCOUNTANT: GrantRule(_ADMIN, frozenset({RoleKey.TREASURER})),
     RoleKey.SOCIETY_ADMIN: GrantRule(_ADMIN, frozenset({RoleKey.CHAIRMAN, RoleKey.SECRETARY})),
 }
+
+
+def roles_with(permission: str) -> frozenset[RoleKey]:
+    return frozenset(role for role, granted in ROLE_PERMISSIONS.items() if permission in granted)

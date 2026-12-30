@@ -38,6 +38,8 @@ export function open(page: ReactNode, routes: Record<string, Handler> = {}, kept
     [`GET ${at("/capabilities")}`]: () => [200, { society_status: "active", permissions: [] }],
     [`GET ${at("/my-visitors")}`]: () => [200, { homes: [], open: [], passes: [] }],
     [`GET ${at("/my-tenant-applications")}`]: () => [200, { items: [] }],
+    [`GET ${at("/my-complaints")}`]: () => [200, { items: [], next_cursor: null }],
+    [`GET ${at("/my-complaint-work")}`]: () => [200, { items: [], next_cursor: null }],
     [`GET ${at("/my-notices")}`]: () => [200, { items: [], next_cursor: null }],
     [`GET ${at("/my-alert-choices")}`]: () => [200, { items: [] }],
     ...routes,
@@ -71,7 +73,7 @@ export function open(page: ReactNode, routes: Record<string, Handler> = {}, kept
     </Shell>
   );
   const metrics = { frame: { x: 0, y: 0, width: 390, height: 800 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } };
-  render(
+  const view = render(
     <SafeAreaProvider initialMetrics={metrics}>
       <QueryClientProvider client={createQueryClient()}>
         <AppContext api={api} session={session}>
@@ -81,7 +83,7 @@ export function open(page: ReactNode, routes: Record<string, Handler> = {}, kept
     </SafeAreaProvider>,
   );
   const sent = (route: string) => calls.filter((call) => call.route === route).map((call) => call.body);
-  return { calls, sent, session, user: userEvent.setup(), kept: () => kept };
+  return { calls, close: view.unmount, sent, session, user: userEvent.setup(), kept: () => kept };
 }
 
 export const noFaults = async () => {

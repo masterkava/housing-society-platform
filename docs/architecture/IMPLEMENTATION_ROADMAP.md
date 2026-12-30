@@ -166,7 +166,11 @@ Accepted when:
 
 *Built and tested with invented data*: the first point, on the server, in the office and in the residents' app. The alert on a phone goes to a pretend service until there is a push account. SMS, WhatsApp and email wait for a provider. Attachments, writing notices in the app and removal of old notices are not built yet.
 
-*Built and tested with invented data on the server, in the office and in the residents' app*: file storage for every module, and documents with their readers, versions, withdrawal and papers of flats. The third point holds: a restricted document has no link at all, and the other links end after five minutes. Complaints are recorded here when they are finished.
+*Built and tested with invented data on the server, in the office and in the residents' app*: file storage for every module, and documents with their readers, versions, withdrawal and papers of flats. The third point holds: a restricted document has no link at all, and the other links end after five minutes.
+
+*Built and tested with invented data on the server, in the office and in the residents' app*: complaints from the first word to the rating, with assignment, waiting, notes of the office, photos, times per kind, and sharing with the owner. The second point holds: the worker tells the office and the chairman when the time has passed, once, and not when the complaint was put right or has to wait.
+
+*Outstanding for complaints*: taking photos on a real phone, and the alerts, which need a push account.
 
 *Outstanding for documents*: the adapter for the cloud's object storage and a real malware scanner (both with the hosting, PO-12), and opening a paper on a real phone.
 

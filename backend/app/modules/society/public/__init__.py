@@ -7,6 +7,7 @@ from app.modules.society.application.structure import (
     NewNode,
     containing_nodes,
     insert_node,
+    nodes_below,
     present_nodes,
     require_node,
 )
@@ -41,6 +42,7 @@ __all__ = [
     "insert_node",
     "insert_units",
     "known_units",
+    "nodes_below",
     "present_nodes",
     "require_node",
     "units_by_key",

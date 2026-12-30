@@ -21,6 +21,7 @@ from app.modules.audit.api.routes import router as audit_router
 from app.modules.billing.api.bill_routes import router as bills_router
 from app.modules.billing.api.routes import router as billing_router
 from app.modules.committee.api.routes import router as committee_router
+from app.modules.complaints.api.routes import router as complaints_router
 from app.modules.documents.api.routes import router as documents_router
 from app.modules.documents.public import FileStorage
 from app.modules.expenses.api.routes import router as expenses_router
@@ -94,6 +95,7 @@ def create_app(
     app.include_router(committee_router)
     app.include_router(documents_router)
     app.include_router(residency_router)
+    app.include_router(complaints_router)
     app.include_router(accounting_router)
     app.include_router(billing_router)
     app.include_router(bills_router)

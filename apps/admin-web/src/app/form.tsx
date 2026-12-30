@@ -59,6 +59,15 @@ export function Text({ name, label, help, ...rest }: Named & ComponentProps<"inp
   );
 }
 
+export function Area({ name, label, help, ...rest }: Named & ComponentProps<"textarea">) {
+  const errors = useFormErrors();
+  return (
+    <Field label={label} error={errors[name]} {...(help ? { help } : {})}>
+      {(field) => <textarea {...field} name={name} rows={3} maxLength={2000} {...rest} />}
+    </Field>
+  );
+}
+
 export function Pick({
   name,
   label,

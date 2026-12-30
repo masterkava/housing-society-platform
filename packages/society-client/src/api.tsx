@@ -79,6 +79,12 @@ export function useMay(permission: string): boolean {
   return useCapabilities().data?.permissions.includes(permission) ?? false;
 }
 
+/** For the pages of somebody who was appointed for one building only, too. */
+export function useMayAnywhere(permission: string): boolean {
+  const known = useCapabilities().data;
+  return Boolean(known && [...known.permissions, ...(known.in_buildings ?? [])].includes(permission));
+}
+
 /** Walks through every page of a list that is known to be short enough to show at once. */
 export async function everyPage<T>(
   load: (cursor: string | undefined) => Promise<{ items: T[]; next_cursor: string | null }>,

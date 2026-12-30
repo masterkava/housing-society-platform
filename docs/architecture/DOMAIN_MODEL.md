@@ -158,7 +158,7 @@ Areas and water inlets are dated measurements with a source, because laws and po
 | `payments` | GatewayAccount, PaymentIntent, IncomingPayment, Receipt, Refund, Dispute, BankAccount, BankStatement, Reconciliation | One incoming payment per captured payment |
 | `visitors` | VisitorPass, RecurringPass, GateEntry, Incident, DeliveryPreference, GateDevice | An exit needs an entry |
 | `staff` | StaffMember, Shift, AttendanceRecord, LeaveRequest | Corrections to attendance keep the original |
-| `complaints` | Complaint, ComplaintCategory, EscalationRule | Status changes are a timeline |
+| `complaints` | Complaint, CategoryRule | Status changes are a timeline |
 | `assets` | Asset, MaintenanceSchedule, WorkOrder, MeterReading | A reading cannot fall without a meter-change record |
 | `directory` | ProfessionalProfile | Exists only while consent is active |
 | `community` | Group, Conversation, Listing, ModerationCase | Every item can be reported and removed |
@@ -235,7 +235,8 @@ Names are past tense and versioned. Payloads carry identifiers and the minimum n
 | `payments.gateway_event_received.v1` | payments | payments (worker) |
 | `accounting.period_closed.v1` | accounting | documents, governance |
 | `visitors.answer_due.v1` | visitors | visitors (critical queue), when a flat has not answered in time. The question itself goes out with `tell_members` in the same transaction |
-| `complaints.escalated.v1` | complaints | notifications |
+| `complaints.deadline_passed.v1` | complaints, held back until the time allowed has passed | complaints (tells the office and the chairman) |
+| `complaints.confirmation_lapsed.v1` | complaints, held back for seven days | complaints (closes it) |
 | `people.consent_withdrawn.v1` | people | directory, community, notifications |
 
 Access removal does not wait for an event. Permission checks read current property and committee facts, and events only clear caches.

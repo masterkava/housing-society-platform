@@ -67,6 +67,84 @@ TEMPLATES: Mapping[str, Template] = {
         "The guard keeps it for {flat}.",
         "A parcel waits for you at the gate.",
     ),
+    "complaints.raised": Template(
+        Category.SERVICE,
+        "New complaint {reference}",
+        "{title}. {where}.",
+        "A complaint is waiting for the office.",
+    ),
+    "complaints.recorded": Template(
+        Category.SERVICE,
+        "The office wrote down your complaint",
+        "{reference}: {title}. {where}.",
+        "The office wrote down a complaint for you.",
+    ),
+    "complaints.given": Template(
+        Category.SERVICE,
+        "{reference} was given to you",
+        "{title}. {where}.",
+        "A complaint was given to you.",
+    ),
+    "complaints.assigned": Template(
+        Category.SERVICE,
+        "{reference}: somebody looks after it",
+        "{title}. {who} looks after it.",
+        "Your complaint is being looked after.",
+    ),
+    "complaints.started": Template(
+        Category.SERVICE,
+        "{reference}: work has begun",
+        "{title}",
+        "Work on your complaint has begun.",
+    ),
+    "complaints.held": Template(
+        Category.SERVICE,
+        "{reference} has to wait",
+        "{title}. Expected by {day}. {note}",
+        "Your complaint has to wait.",
+    ),
+    "complaints.resolved": Template(
+        Category.SERVICE,
+        "{reference}: is it put right?",
+        "{title}. Please say whether it is solved.",
+        "Your complaint was dealt with. Is it solved?",
+    ),
+    "complaints.declined": Template(
+        Category.SERVICE,
+        "{reference} was closed",
+        "{title}. {note}",
+        "Your complaint was closed.",
+    ),
+    "complaints.comment": Template(
+        Category.SERVICE,
+        "New message about {reference}",
+        "{title}",
+        "There is a new message about a complaint.",
+    ),
+    "complaints.reopened": Template(
+        Category.SERVICE,
+        "{reference} was opened again",
+        "{title}. {note}",
+        "A complaint was opened again.",
+    ),
+    "complaints.withdrawn": Template(
+        Category.SERVICE,
+        "{reference} was withdrawn",
+        "{title}",
+        "A complaint was withdrawn.",
+    ),
+    "complaints.escalated": Template(
+        Category.SERVICE,
+        "{reference} is late",
+        "{title}. {where}. It should have been put right by now.",
+        "A complaint is late.",
+    ),
+    "complaints.shared": Template(
+        Category.SERVICE,
+        "A complaint about your flat",
+        "{title}. {where}.",
+        "A complaint about your flat was shared with you.",
+    ),
 }
 
 # What a person can decide about, in the order of the screen: only what is ever sent.

@@ -14,7 +14,19 @@
       "adaptiveIcon": { "foregroundImage": "./assets/icon.png", "backgroundColor": "#a8321a" }
     },
     "web": { "output": "single", "favicon": "./assets/icon.png" },
-    "plugins": ["expo-router", "expo-secure-store", "expo-font"],
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-font",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "You choose which photos go with a complaint.",
+          "cameraPermission": "You can photograph what is broken for a complaint.",
+          "microphonePermission": false
+        }
+      ]
+    ],
     "experiments": { "typedRoutes": false }
   }
 }

@@ -12,3 +12,11 @@ vi.mock("expo-router", () => {
   const router = { navigate: go, replace: go, back: () => go("back"), canGoBack: () => true };
   return { useRouter: () => router };
 });
+
+/** What the phone's own picker gives when it is opened. */
+export const photosToPick: { uri: string; file: File }[] = [];
+vi.mock("expo-image-picker", () => ({
+  launchImageLibraryAsync: async () => ({ canceled: photosToPick.length === 0, assets: photosToPick.splice(0) }),
+  launchCameraAsync: async () => ({ canceled: true, assets: null }),
+  requestCameraPermissionsAsync: async () => ({ granted: false }),
+}));

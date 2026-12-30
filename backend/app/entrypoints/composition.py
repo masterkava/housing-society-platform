@@ -9,6 +9,7 @@ import app.modules.announcements.infrastructure.tables
 import app.modules.audit.infrastructure.tables
 import app.modules.billing.infrastructure.tables
 import app.modules.committee.infrastructure.tables
+import app.modules.complaints.infrastructure.tables
 import app.modules.documents.infrastructure.tables
 import app.modules.expenses.infrastructure.tables
 import app.modules.identity.infrastructure.tables
@@ -38,6 +39,7 @@ from app.modules.billing.public import (
     open_items_agree,
 )
 from app.modules.committee.public import OfficeRoles
+from app.modules.complaints.public import CONFIRMATION_LAPSED, DEADLINE_PASSED, Clockwork
 from app.modules.expenses.public import bring_vendors, vendor_items_agree
 from app.modules.identity.public import ContactVault
 from app.modules.notifications.public import MESSAGE_DUE, AlertProvider, AlertSender
@@ -83,6 +85,9 @@ def build_catalogue(clock: Clock, alerts: Sequence[AlertProvider] = ()) -> Event
     notices = NoticeSender(clock)
     catalogue.add(NOTICE_DUE, ("announcements.send", notices.handle, notices.give_up))
     catalogue.add(ANSWER_DUE, ("visitors.no_answer", AnswerClock(clock).handle, None))
+    clockwork = Clockwork(clock)
+    catalogue.add(DEADLINE_PASSED, ("complaints.escalate", clockwork.escalate, None))
+    catalogue.add(CONFIRMATION_LAPSED, ("complaints.close", clockwork.close, None))
     sender = AlertSender(clock, alerts)
     catalogue.add_task(MESSAGE_DUE, "notifications.alerts", sender.run, sender.give_up)
     return catalogue

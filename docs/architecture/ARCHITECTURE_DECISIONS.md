@@ -341,6 +341,13 @@ All records have status **Proposed** until the product owner approves the bluepr
 - **Rationale**: ageing, what can be paid and the comparison with the books come from one query, and cancelling adds rows and changes none.
 - **Trade-offs**: a route with more than two offices needs a table of steps after all. Reports by line read the journal, not the bills. If one person decides under the rule for small amounts, the journal shows no second name, and the bill shows that one person was enough.
 
+## ADR-044 A complaint is late when its moment comes, and its readers are people, not a flat
+
+- **Context**: a complaint has to reach the committee when nobody dealt with it in time, and has to close when nobody answers. A flat is let and sold, while its complaints remain. The owner of a let flat may not read the tenant's complaints, except those the tenant shares.
+- **Options for the time**: a job that looks through all complaints every few minutes; an event that is held back until the moment.
+- **Decision**: the outbox can hold an event back, so each complaint carries its own. It names the time it was meant for, and does nothing if that has changed. A complaint names the household and, where it applies, the ownership of the day it was made. That decides who reads it later. The five-minute links of its photos are a separate request, so that a complaint opens when the storage does not.
+- **Trade-offs**: every change of the time adds an event, and most of them do nothing. A photo can be opened by whoever gets its link within five minutes. There is one level of escalation.
+
 ## Open decisions
 
 Product-owner decisions are listed in [RISKS_AND_ASSUMPTIONS.md](RISKS_AND_ASSUMPTIONS.md). Technical choices that can wait:

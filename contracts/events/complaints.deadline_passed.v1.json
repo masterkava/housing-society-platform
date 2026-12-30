@@ -1,0 +1,21 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "complaint_id": {
+      "format": "uuid",
+      "title": "Complaint Id",
+      "type": "string"
+    },
+    "due_at": {
+      "format": "date-time",
+      "title": "Due At",
+      "type": "string"
+    }
+  },
+  "required": [
+    "complaint_id",
+    "due_at"
+  ],
+  "title": "DeadlinePassed",
+  "type": "object"
+}

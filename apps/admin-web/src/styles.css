@@ -317,3 +317,30 @@ tr.past > * { color: var(--quiet); }
   .statement a { color: inherit; text-decoration: none; }
   tr, thead { break-inside: avoid; }
 }
+
+/* Complaints */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.views { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; padding: 0; list-style: none; }
+.views a { display: flex; align-items: baseline; gap: 8px; min-height: 44px; padding: 9px 16px; border: 1px solid var(--line); border-radius: 99px; background: var(--panel); color: var(--ink); font-weight: 600; text-decoration: none; }
+.views a:hover { border-color: var(--brick); }
+.views a[aria-current] { border-color: var(--ink); background: var(--ink); color: #fff; }
+.views .bad { color: var(--bad); }
+.views a[aria-current] .bad { color: inherit; }
+.complaint-rows a { align-items: start; }
+.complaint-rows .badges { display: flex; flex: none; flex-wrap: wrap; justify-content: flex-end; gap: 6px; max-width: 45%; }
+.unread::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 8px; border-radius: 50%; background: var(--brick); }
+.timeline { margin: 0 0 20px; padding: 0; list-style: none; }
+.timeline > li { position: relative; padding: 0 0 20px 26px; border-left: 2px solid var(--line); margin-left: 7px; }
+.timeline > li:last-child { border-left-color: transparent; padding-bottom: 0; }
+.timeline > li::before { content: ""; position: absolute; top: 5px; left: -8px; width: 14px; height: 14px; border-radius: 50%; background: var(--panel); border: 3px solid var(--brick); box-sizing: border-box; }
+.timeline p { margin: 4px 0 0; white-space: pre-line; overflow-wrap: anywhere; }
+.timeline .inside { padding: 10px 14px; border-radius: 8px; background: var(--warn-soft); }
+.timeline .inside .quiet { color: var(--warn); }
+.photos { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0 0; padding: 0; list-style: none; }
+.photos img { display: block; width: 116px; height: 88px; border: 1px solid var(--line); border-radius: 8px; object-fit: cover; background: var(--ground); }
+.photo-names { margin: 0 0 8px; padding: 0; list-style: none; }
+.photo-names li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 0; overflow-wrap: anywhere; }
+@media (max-width: 560px) {
+  .complaint-rows a { flex-direction: column; gap: 8px; }
+  .complaint-rows .badges { max-width: none; justify-content: flex-start; }
+}

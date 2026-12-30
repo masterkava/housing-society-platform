@@ -7,7 +7,7 @@ const policy = [
   "default-src 'self'",
   `connect-src 'self' ${process.env.FILE_STORAGE_ORIGIN ?? ""}`.trim(),
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data:",
+  `img-src 'self' data: ${process.env.FILE_STORAGE_ORIGIN ?? ""}`.trim(),
   "object-src 'none'",
   "base-uri 'none'",
   "form-action 'self'",

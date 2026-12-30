@@ -1,6 +1,9 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 
+import { Complaints } from "../src/features/complaints/list";
+import { NewComplaint } from "../src/features/complaints/new";
+import { OneComplaint } from "../src/features/complaints/one";
 import { Documents } from "../src/features/documents";
 import { Dues, OneBill, OneReceipt, Statement } from "../src/features/dues";
 import { Homes } from "../src/features/home";
@@ -12,7 +15,7 @@ import { Society } from "../src/features/society";
 import { m } from "../src/i18n";
 import { apiAddress } from "../src/services/address";
 import { type Handler, at, LAKE, noFaults, open, openSheet, problem, tokens, type Answer } from "./harness";
-import { went } from "./setup";
+import { photosToPick, went } from "./setup";
 
 const asha = { id: "asha", display_name: "Asha Rao", occupant_id: "o1", relationship: "primary", since: null, until: null, is_me: true };
 const bimal = { ...asha, id: "bimal", display_name: "Bimal Rao", occupant_id: "o2", relationship: "spouse", is_me: false };
@@ -384,4 +387,133 @@ test("the society's page leads to the documents", async () => {
   });
   await user.click(await screen.findByRole("link", { name: m.documents.title }));
   expect(went).toMatchObject([{ pathname: "/s/[societyId]/documents" }]);
+});
+
+// Complaints
+
+const problemRow = {
+  id: "c1", reference: "C-2027-0007", title: "The tap drips", category: "plumbing", priority: "normal", place: "home",
+  location: "Kitchen", unit_id: "u1", unit_label: "A-902", node_id: null, building: null, status: "resolved",
+  outcome: null, assignee: "Ganesh", helper: null, due_at: "2027-01-12T04:30:00Z", late: false, escalated_at: null,
+  raised_at: "2027-01-10T04:30:00Z", unread: true,
+}; // prettier-ignore
+const told = {
+  id: "e1", kind: "raised", at: "2027-01-10T04:30:00Z", by: "Asha Rao", by_me: true, note: null, internal: false,
+  assignee: null, helper: null, until: null, rating: null, photos: [{ id: "p1" }],
+}; // prettier-ignore
+const complaint = {
+  ...problemRow, version: 3, details: "A glass in an hour", raised_by: "Asha Rao", by_office: false, assignee_id: "g",
+  shared_with_owner: false, resolved_at: "2027-01-11T04:30:00Z", closed_at: null, rating: null,
+  timeline: [told, { ...told, id: "e2", kind: "resolved", by: "Ganesh", by_me: false, note: "New washer", photos: [] }],
+  may: ["comment", "confirm", "reopen"],
+}; // prettier-ignore
+const oneComplaint = (row: () => object): Record<string, Handler> => ({
+  [`GET ${at("/complaints/c1")}`]: () => [200, row()],
+  [`POST ${at("/complaints/c1/photo-links")}`]: () => [200, { items: [{ id: "p1", url: "https://files.example/p1" }] }],
+});
+const complains = { ...home, may_at_home: [...home.may_at_home, "complaints.home.create"] };
+
+test("the first screen shows open complaints, and offers a new one to whoever may make it", async () => {
+  const { user } = open(<Homes />, {
+    ...homes(complains),
+    [`GET ${at("/my-complaints")}`]: () => [
+      200,
+      { items: [problemRow, { ...problemRow, id: "c2", title: "Old", status: "closed", outcome: "done" }], next_cursor: null },
+    ],
+  });
+  await user.click(await screen.findByRole("link", { name: m.complaints.open("The tap drips", true) }));
+  expect(screen.queryByText("Old")).toBeNull();
+  await noFaults();
+  await user.click(screen.getByRole("button", { name: m.complaints.add }));
+  expect(went).toMatchObject([
+    { pathname: "/s/[societyId]/complaints/[complaintId]", params: { complaintId: "c1" } },
+    { pathname: "/s/[societyId]/complaints/new" },
+  ]);
+});
+
+test("a new complaint needs its kind, and names the photos that were sent", async () => {
+  vi.stubGlobal("fetch", async () => new Response(null));
+  photosToPick.push({ uri: "blob:1", file: new File(["x"], "tap.png", { type: "image/png" }) });
+  const { sent, user } = open(<NewComplaint />, {
+    ...homes(complains, home),
+    [`POST ${at("/files")}`]: () => [201, { file_id: "f1", url: "https://files.example/up", method: "PUT", headers: {}, expires_at: "x" }],
+    [`POST ${at("/files/f1/check")}`]: () => [200, {}],
+    [`POST ${at("/my-complaints")}`]: () => [201, complaint],
+  });
+  await user.type(await screen.findByLabelText(m.complaints.what), "The tap drips");
+  await user.click(screen.getByRole("button", { name: m.complaints.send }));
+  expect(screen.getByText(m.fields.uuid_type!)).toBeTruthy();
+  await user.click(screen.getByRole("radio", { name: m.complaintCategory.plumbing }));
+  await user.click(screen.getByRole("button", { name: m.complaints.choose }));
+  expect(await screen.findByRole("button", { name: m.complaints.removePhoto(1) })).toBeTruthy();
+  await noFaults();
+  await user.click(screen.getByRole("button", { name: m.complaints.send }));
+  await waitFor(() => expect(went).toHaveLength(1));
+  expect(sent(`POST ${at("/my-complaints")}`)).toEqual([
+    {
+      unit_id: "u1", title: "The tap drips", details: null, category: "plumbing", priority: "normal", place: "home",
+      location: null, photos: ["f1"],
+    },
+  ]); // prettier-ignore
+  vi.unstubAllGlobals();
+});
+
+test("a resident says that it is put right, and how well", async () => {
+  let row: object = complaint;
+  const { sent, user } = open(<OneComplaint complaintId="c1" />, {
+    ...oneComplaint(() => row),
+    [`POST ${at("/complaints/c1/confirm")}`]: () => {
+      row = { ...complaint, status: "closed", outcome: "done", rating: 4, may: ["reopen"] };
+      return [200, row];
+    },
+  });
+  expect(await screen.findByText(m.complaints.asked, { selector: "h2" })).toBeTruthy();
+  expect(await screen.findByRole("link", { name: m.complaints.photo(1) })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: m.complaints.resolve })).toBeNull();
+  await noFaults();
+  await user.click(screen.getByRole("button", { name: m.complaints.yes }));
+  const sheet = await openSheet();
+  expect(sheet.queryByRole("button", { name: m.complaints.send })).toBeNull();
+  await user.click(sheet.getByRole("radio", { name: m.complaints.ratings["4"] }));
+  await noFaults();
+  await user.click(sheet.getByRole("button", { name: m.complaints.send }));
+  await waitFor(() => expect(screen.queryByText(m.complaints.asked, { selector: "h2" })).toBeNull());
+  expect(sent(`POST ${at("/complaints/c1/confirm")}`)).toEqual([{ rating: 4, note: null }]);
+});
+
+test("whoever works on it sees it first, and ends it with some words", async () => {
+  const row = { ...complaint, status: "in_progress", late: true, may: ["comment", "note", "start", "hold", "resolve"] };
+  const first = open(<Complaints />, {
+    ...homes(),
+    [`GET ${at("/my-complaint-work")}`]: () => [200, { items: [{ ...problemRow, status: "in_progress" }], next_cursor: null }],
+  });
+  expect(await screen.findByText(m.complaints.forYou)).toBeTruthy();
+  expect(screen.queryByRole("button", { name: m.complaints.add })).toBeNull();
+  await noFaults();
+  first.close();
+  const { sent, user } = open(<OneComplaint complaintId="c1" />, {
+    ...oneComplaint(() => row),
+    [`POST ${at("/complaints/c1/resolve")}`]: () => [200, row],
+    [`POST ${at("/complaints/c1/notes")}`]: () => [201, row],
+  });
+  await user.click(await screen.findByRole("button", { name: m.complaints.resolve }));
+  const sheet = await openSheet();
+  await user.type(sheet.getByLabelText(m.complaints.done), "New washer");
+  await user.click(sheet.getByRole("button", { name: m.complaints.resolve }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(sent(`POST ${at("/complaints/c1/resolve")}`)).toEqual([{ note: "New washer", photos: [] }]);
+  await user.type(screen.getByLabelText(m.complaints.write), "Third time");
+  await user.click(screen.getByRole("switch", { name: m.complaints.onlyOffice }));
+  await user.click(screen.getByRole("button", { name: m.complaints.send }));
+  await waitFor(() => expect(sent(`POST ${at("/complaints/c1/notes")}`)).toEqual([{ text: "Third time", photos: [] }]));
+});
+
+test("staff without a flat see their work, and not that no flat is recorded", async () => {
+  open(<Homes />, {
+    ...homes(),
+    [`GET ${at("/capabilities")}`]: () => [200, { society_status: "active", permissions: ["complaints.complaint.work"] }],
+  });
+  expect(await screen.findByText(m.complaints.nothingToDo)).toBeTruthy();
+  expect(screen.queryByText(m.home.none)).toBeNull();
+  await noFaults();
 });

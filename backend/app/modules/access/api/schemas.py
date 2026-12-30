@@ -42,6 +42,9 @@ class AcceptedInvitation(ApiModel):
 class CapabilitiesView(ApiModel):
     society_status: Literal["onboarding", "active", "suspended", "closed"]
     permissions: list[str]
+    in_buildings: list[str] = Field(
+        description="Permissions that hold for some buildings only, not for the whole society"
+    )
 
 
 class InvitationInput(ApiModel):

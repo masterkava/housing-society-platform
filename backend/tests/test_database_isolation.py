@@ -49,6 +49,7 @@ def sample_rows(society_id: uuid.UUID, clock: FakeClock) -> dict[str, Any]:
 
     term_id, application_id = uuid.uuid7(), uuid.uuid7()
     file_id, document_id = uuid.uuid7(), uuid.uuid7()
+    complaint_id, complaint_event = uuid.uuid7(), uuid.uuid7()
     year_id, period_id, snapshot_id, entry_id = (uuid.uuid7() for _ in range(4))
     bank_id, surplus_id, fund_id = (uuid.uuid7() for _ in range(3))
     account_id, item_id = uuid.uuid7(), uuid.uuid7()
@@ -202,6 +203,24 @@ def sample_rows(society_id: uuid.UUID, clock: FakeClock) -> dict[str, Any]:
         "documents.document_version": {
             "id": uuid.uuid7(), "society_id": society_id, "document_id": document_id,
             "number": 1, "file_id": file_id, "created_at": now,
+        },
+        "complaints.category_rule": {
+            **edited, "id": uuid.uuid7(), "category": "lift", "normal_hours": 24,
+            "urgent_hours": 4,
+        },
+        "complaints.complaint": {
+            **edited, "id": complaint_id, "year": 2027, "serial": 1, "title": "The tap drips",
+            "category": "plumbing", "priority": "normal", "place": "home", "unit_id": unit_id,
+            "node_id": node_id, "occupancy_id": occupancy_id, "tenure_id": tenure_id,
+            "by_office": False, "status": "open", "counted_from": now, "due_at": now,
+        },
+        "complaints.complaint_event": {
+            "id": complaint_event, "society_id": society_id, "complaint_id": complaint_id,
+            "kind": "raised", "internal": False, "created_at": now,
+        },
+        "complaints.complaint_photo": {
+            "id": uuid.uuid7(), "society_id": society_id, "event_id": complaint_event,
+            "file_id": file_id,
         },
         "residency.application": {
             **edited, "id": application_id, "unit_id": unit_id, "tenure_id": tenure_id,

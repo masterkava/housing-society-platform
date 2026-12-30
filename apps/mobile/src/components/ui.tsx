@@ -184,6 +184,11 @@ export function Failure({ error, retry }: { error: Error | null; retry?: () => v
 
 // Forms
 
+/** What the server says about one part of a form. */
+export const FieldError = ({ code }: { code: string }) => (
+  <Text style={s.error}>{m.fields[code] ?? m.fields.other}</Text>
+);
+
 function Labelled(props: {
   label: string | null;
   help?: string | undefined;
@@ -194,7 +199,7 @@ function Labelled(props: {
     <View style={s.field}>
       {props.label && <Text style={s.label}>{props.label}</Text>}
       {props.children}
-      {props.error && <Text style={s.error}>{m.fields[props.error] ?? m.fields.other}</Text>}
+      {props.error && <FieldError code={props.error} />}
       {props.help && <Quiet>{props.help}</Quiet>}
     </View>
   );
@@ -216,7 +221,7 @@ export function Field({
         {...rest}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
-        style={[s.input, focused && s.focused, Boolean(error) && s.wrong]}
+        style={[s.input, Boolean(rest.multiline) && s.tall, focused && s.focused, Boolean(error) && s.wrong]}
       />
     </Labelled>
   );
@@ -254,13 +259,15 @@ const shown = (day: string) => (/^\d{4}-\d\d-\d\d$/.test(day) ? day.split("-").r
 export function Choice<T extends string>(props: {
   label: string;
   options: Partial<Record<T, string>>;
-  value: T;
+  /** Empty as long as nothing is chosen. */
+  value: T | "";
   change: (value: T) => void;
   /** Where a heading right above says the same. */
   hidden?: boolean;
+  error?: string | undefined;
 }) {
   return (
-    <Labelled label={props.hidden ? null : props.label}>
+    <Labelled label={props.hidden ? null : props.label} error={props.error}>
       <View role="radiogroup" aria-label={props.label} style={s.options}>
         {(Object.entries(props.options) as [T, string][]).map(([value, text]) => (
           <Pressable
@@ -424,6 +431,7 @@ const s = StyleSheet.create({
     fontSize: 17,
     color: colours.ink,
   },
+  tall: { minHeight: 96, paddingVertical: 10, textAlignVertical: "top" },
   focused: { borderColor: colours.blue, borderWidth: 2, paddingHorizontal: 11 },
   wrong: { borderColor: colours.bad, borderWidth: 2, paddingHorizontal: 11 },
   error: { fontFamily: FONT.strong, fontSize: 14, color: colours.bad, marginTop: 4 },

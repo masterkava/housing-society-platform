@@ -2,6 +2,7 @@ import { labels } from "@hsp/domain";
 
 import { billing } from "./en-billing";
 import { books } from "./en-books";
+import { complaints } from "./en-complaints";
 import { notices } from "./en-notices";
 import { documents } from "./en-documents";
 import { expenses } from "./en-expenses";
@@ -17,6 +18,7 @@ export const en = {
   ...notices,
   ...documents,
   ...gate,
+  ...complaints,
   product: "Society office",
   nav: {
     label: "Main",
@@ -31,6 +33,7 @@ export const en = {
     tenants: "New tenants",
     committee: "Committee",
     documents: "Documents",
+    complaints: "Complaints",
     access: "Access",
     settings: "Society details",
   },

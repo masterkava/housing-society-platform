@@ -25,6 +25,7 @@ from starlette.exceptions import HTTPException
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.core.access import AccessPolicy, Authenticator, Principal
+from app.core.access import Scope as AccessScope
 from app.core.clock import Clock
 from app.core.context import Actor, SocietyContext
 from app.core.database import (
@@ -519,9 +520,10 @@ class IdempotentCommand:
         body: BaseModel | None,
         response_model: type[R],
         command: Callable[[], R],
+        target: AccessScope | None = None,
     ) -> R:
         # Checked here as well, because a repeat does not reach the use case.
-        uow.authorise(permission)
+        uow.authorise(permission, target)
         return run_once(
             uow,
             key=self._key,

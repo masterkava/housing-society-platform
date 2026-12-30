@@ -29,6 +29,9 @@ set `EXPO_PUBLIC_API_URL` to the address of your computer, for example `http://1
   few seconds, because no push service rings the phone yet.
 - Gate mode (`src/features/gate.tsx`) has tabs of its own and shows only what the server sends to guards.
   A tap that is repeated after a lost connection carries the same key, so it counts once.
+- Complaints start on the Home tab. Staff who were given one find it there first: sign in as `ganesh@example.com`.
+  Photos come from the phone's own picker, which shows the app only what was chosen (`src/services/pick-photos.ts`).
+  They are made smaller before they are sent.
 - Every text is in `src/i18n/en.ts`. Labels shared with the office are in `packages/domain`.
 - Tests render the screens with `react-native-web`. They check wording, requests and accessibility,
   not how a real phone draws them. `pnpm build` compiles the bundles for iOS, Android and web.

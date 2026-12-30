@@ -1,7 +1,7 @@
 """An office gives its role from its first day to its last, and nothing else does."""
 
 import uuid
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -11,7 +11,7 @@ from app.core.database import SocietyUnitOfWork
 from app.core.records import holds_on
 from app.modules.access.public import HeldRole, RoleKey
 from app.modules.committee.infrastructure.tables import OfficeHolding
-from app.modules.people.public import party_ids_of
+from app.modules.people.public import accounts_of_parties, party_ids_of
 from app.shared.dates import india_date
 
 
@@ -46,3 +46,17 @@ class OfficeRoles:
             .distinct()
         )
         return [HeldRole(RoleKey(office)) for office in offices]
+
+
+def office_holders(
+    uow: SocietyUnitOfWork, clock: Clock, offices: Collection[str]
+) -> set[uuid.UUID]:
+    """The accounts of those who hold one of these offices today."""
+    parties = uow.session.scalars(
+        select(OfficeHolding.party_id).where(
+            holds_on(OfficeHolding, uow.society_id, india_date(clock.now())),
+            OfficeHolding.status == "approved",
+            OfficeHolding.office.in_(offices),
+        )
+    ).all()
+    return accounts_of_parties(uow, parties)

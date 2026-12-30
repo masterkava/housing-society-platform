@@ -25,6 +25,7 @@ import {
   Words,
 } from "../components/ui";
 import { m } from "../i18n";
+import { ComplaintsCard } from "./complaints/list";
 import { type Home, OTHERS, type Other, useHomes } from "./homes";
 import { OpenApplications } from "./letting";
 import { Emergencies } from "./notices";
@@ -46,6 +47,7 @@ export function Homes() {
   const homes = useHomes();
   const router = useRouter();
   const guard = useMay("visitors.entry.record");
+  const worker = useMay("complaints.complaint.work") && homes.data?.items.length === 0;
   const gate = { pathname: "/s/[societyId]/gate/now", params: { societyId } } as const;
   const onlyGuard = guard && homes.data?.items.length === 0;
   useEffect(() => {
@@ -64,7 +66,7 @@ export function Homes() {
       )}
       {homes.isPending && <Loading />}
       <Failure error={homes.error} retry={() => void homes.refetch()} />
-      {homes.data?.items.length === 0 && (
+      {homes.data?.items.length === 0 && !worker && (
         <Card>
           <Heading>{m.home.none}</Heading>
           <Words>{m.home.noneHelp}</Words>
@@ -73,6 +75,7 @@ export function Homes() {
       {sorted.map((home) => (
         <OneHome key={`${home.unit_id}${home.acting_for?.id ?? ""}`} home={home} />
       ))}
+      <ComplaintsCard worker={worker} />
     </Screen>
   );
 }

@@ -16,6 +16,7 @@ export function useRead<T>(key: unknown[], read: Call<T>, enabled = true, every:
   const api = useApi();
   const society_id = useSocietyId();
   return useQuery({
+    ...(every ? { refetchInterval: every } : {}),
     queryKey: [society_id, ...key],
     queryFn: () => result(read(api, { society_id })),
     enabled,

@@ -15,15 +15,19 @@ const TYPES: Record<string, string> = {
 };
 
 /** What a file picker should offer. The server looks at the content and decides. */
+export const TAKEN_PHOTOS = ".jpg,.jpeg,.png";
 export const TAKEN_FILES = Object.keys(TYPES).map((ending) => `.${ending}`).join(",");
 
 /** Browsers differ in what they call a file, so its ending counts first. */
 export const typeOf = (name: string, given = "") =>
   TYPES[/\.([^.]+)$/.exec(name)?.[1]?.toLowerCase() ?? ""] ?? (given || "application/octet-stream");
 
+/** A `File`, or what a phone gives instead of one. */
+export type Sendable = Blob & { name: string };
+
 /** Sends a file and has it examined. It gives the id that a document or a complaint then names once.
  * What is wrong with the file is reported for the field `file`. */
-export async function uploadFile(api: SocietyApi, path: Path, file: File): Promise<string> {
+export async function uploadFile(api: SocietyApi, path: Path, file: Sendable): Promise<string> {
   const { file_id, url, method, headers } = await result(
     api.POST(`${S}/files`, {
       params: { path },

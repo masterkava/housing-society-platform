@@ -908,6 +908,37 @@ def from_gate(path: str, body: dict[str, Any]) -> Factory:
     return make
 
 
+def a_complaint(*steps: tuple[str, dict[str, Any]]) -> Factory:
+    """Taken through these steps by the stranger, for a flat that they rent from somebody."""
+
+    def make(client: TestClient, society: uuid.UUID, database: Database) -> Any:
+        unit, party = an_owned_unit(client, society, database), a_party(client, society, database)
+        moved = about("startOccupancy", party)
+        assert client.post(f"{base(society)}/units/{unit}/occupancies", json=moved).is_success
+        with database.society_transaction(context_for(society), FakeAccess()) as uow:
+            member = uow.session.scalar(
+                select(SocietyMembership.id).where(SocietyMembership.user_account_id == STRANGER)
+            )
+            change = update(Party)
+            uow.session.execute(
+                change.where(Party.membership_id == member).values(membership_id=None)
+            )
+            uow.session.execute(
+                change.where(Party.id == uuid.UUID(party)).values(membership_id=member)
+            )
+        body = {**COMPLAINT, "unit_id": unit}
+        headers = {"Idempotency-Key": uuid.uuid4().hex}
+        response = client.post(f"{base(society)}/my-complaints", json=body, headers=headers)
+        assert response.is_success, response.text
+        found = response.json()["id"]
+        for what, sent in steps:
+            response = client.post(f"{base(society)}/complaints/{found}/{what}", json=sent)
+            assert response.is_success, response.text
+        return found
+
+    return make
+
+
 a_visit = from_gate("visits", {"kind": "guest", "visitor_name": "Ravi"})
 an_incident = from_gate("incidents", {"kind": "other", "description": "The barrier is stuck"})
 
@@ -918,9 +949,26 @@ def a_pass(client: TestClient, society: uuid.UUID, database: Database) -> Any:
     return client.post(url, json=BODIES["createVisitorPass"]).json()["id"]
 
 
+COMPLAINT = {"title": "The tap drips", "category": "plumbing", "place": "home"}
+GIVEN = ("assign", {"assignee_id": str(STRANGER)})
+PUT_RIGHT = ("resolve", {"note": "New washer"})
 LATEST_OPEN_DAY = select(func.max(Period.ends_on)).where(Period.status == "open")
 
 OBJECT_FACTORIES: dict[str, Factory] = {
+    "getComplaint": a_complaint(),
+    "openComplaintPhotos": a_complaint(),
+    "commentOnComplaint": a_complaint(),
+    "confirmComplaint": a_complaint(PUT_RIGHT),
+    "reopenComplaint": a_complaint(PUT_RIGHT),
+    "withdrawComplaint": a_complaint(),
+    "shareComplaint": a_complaint(),
+    "startComplaintWork": a_complaint(GIVEN),
+    "holdComplaint": a_complaint(),
+    "resolveComplaint": a_complaint(),
+    "addComplaintNote": a_complaint(),
+    "updateComplaint": a_complaint(),
+    "assignComplaint": a_complaint(),
+    "closeComplaint": a_complaint(),
     "getNotice": a_notice(),
     "updateNotice": a_notice(),
     "submitNotice": a_notice(),
@@ -1221,6 +1269,25 @@ BODIES: dict[str, dict[str, Any]] = {
         "body": "Leave the building.",
         "audience": NOTICE["audience"],
         "confirmed": {"with_login": 1, "without_login": 0},
+    },
+    "raiseComplaint": {**COMPLAINT, "unit_id": str(uuid.uuid7())},
+    "recordComplaint": {**COMPLAINT, "place": "society"},
+    "commentOnComplaint": {"text": "It got worse"},
+    "confirmComplaint": {"rating": 5},
+    "reopenComplaint": REASON,
+    "withdrawComplaint": {},
+    "startComplaintWork": {},
+    "holdComplaint": {**REASON, "until": "2027-01-20"},
+    "resolveComplaint": PUT_RIGHT[1],
+    "addComplaintNote": {"text": "The third time"},
+    "updateComplaint": {"version": 1, "category": "water", "priority": "urgent"},
+    "assignComplaint": GIVEN[1],
+    "closeComplaint": REASON,
+    "saveComplaintRule": {
+        "category": "lift",
+        "version": None,
+        "normal_hours": 24,
+        "urgent_hours": 4,
     },
     "startUpload": {"file_name": "a.pdf", "content_type": "application/pdf", "size": 5},
     "createDocument": {**DOCUMENT, "file_id": SOMEBODY},

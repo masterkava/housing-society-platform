@@ -10,6 +10,7 @@ VEHICLES = "property.vehicle.manage"
 DELEGATE = "property.delegation.manage"
 PAPERS = "documents.flat.read"
 VISITORS = "visitors.household.manage"
+COMPLAIN = "complaints.home.create"
 
 OF_UNIT_POWER: Mapping[UnitPower, str] = {
     UnitPower.MANAGE_HOUSEHOLD: HOUSEHOLD,
@@ -17,7 +18,7 @@ OF_UNIT_POWER: Mapping[UnitPower, str] = {
 }
 # What a representative may do, never more than the person they act for.
 OF_POWER: Mapping[Power, frozenset[str]] = {
-    Power.MANAGE_HOUSEHOLD: frozenset({HOUSEHOLD}),
+    Power.MANAGE_HOUSEHOLD: frozenset({HOUSEHOLD, COMPLAIN}),
     Power.MANAGE_VEHICLES: frozenset({VEHICLES}),
     Power.GIVE_PERMISSIONS: frozenset({DELEGATE}),
     Power.CONFIRM_TENANTS: frozenset(
@@ -28,8 +29,8 @@ OF_POWER: Mapping[Power, frozenset[str]] = {
         }
     ),
 }
-# Everybody who lives somewhere may open the door.
-AT_HOME = frozenset({VISITORS})
+# Everybody who lives somewhere may open the door and complain.
+AT_HOME = frozenset({COMPLAIN, VISITORS})
 # Without anything from the owner, whoever lives in a flat that is not theirs.
 OF_TENANT = AT_HOME | {HOUSEHOLD, DELEGATE, PAPERS}
 

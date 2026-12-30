@@ -73,6 +73,61 @@ def my_occupancies(uow: SocietyUnitOfWork, clock: Clock, permission: str) -> set
     return _my_scopes(uow, clock, permission, "occupancy")
 
 
+@dataclass(frozen=True)
+class Stake:
+    """Why a flat is somebody's: they live there, or they own it."""
+
+    occupancy_id: uuid.UUID | None = None
+    tenure_id: uuid.UUID | None = None
+
+
+def my_stake_in(
+    uow: SocietyUnitOfWork, clock: Clock, permission: str, unit_id: uuid.UUID
+) -> Stake | None:
+    """Living there comes first. None if the person may not do this for the flat."""
+    homes = my_occupancies(uow, clock, permission)
+    occupancy_id = uow.session.scalar(
+        select(Occupancy.id)
+        .where(
+            Occupancy.society_id == uow.society_id,
+            Occupancy.unit_id == unit_id,
+            Occupancy.id.in_(homes),
+        )
+        .order_by(Occupancy.household)
+        .limit(1)
+    )
+    if occupancy_id is not None:
+        return Stake(occupancy_id=occupancy_id)
+    tenure_id = uow.session.scalar(
+        select(OwnershipTenure.id).where(
+            OwnershipTenure.society_id == uow.society_id,
+            OwnershipTenure.unit_id == unit_id,
+            OwnershipTenure.id.in_(my_tenures(uow, clock, permission)),
+        )
+    )
+    return Stake(tenure_id=tenure_id) if tenure_id else None
+
+
+def residents_of(uow: SocietyUnitOfWork, clock: Clock, occupancy_id: uuid.UUID) -> set[uuid.UUID]:
+    """The adults of a household today, if it still lives there."""
+    today = india_date(clock.now())
+    return set(
+        uow.session.scalars(
+            select(Occupant.party_id)
+            .join(
+                Occupancy,
+                (Occupancy.society_id == Occupant.society_id)
+                & (Occupancy.id == Occupant.occupancy_id),
+            )
+            .where(
+                holds_on(Occupant, uow.society_id, today),
+                holds_on(Occupancy, uow.society_id, today),
+                Occupancy.id == occupancy_id,
+            )
+        )
+    )
+
+
 def current_occupancy(uow: SocietyUnitOfWork, clock: Clock, unit_id: uuid.UUID) -> uuid.UUID | None:
     """The household that lives in the flat today, the first one if there are several."""
     return uow.session.scalar(

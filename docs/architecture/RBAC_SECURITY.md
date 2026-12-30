@@ -127,6 +127,7 @@ Notes:
 - Vendor bills and payments: the treasurer approves, and the Chairman agrees above the society's limit and for restricted funds. New bank details of a vendor are entered by the accountant and confirmed by the treasurer. Full account numbers are shown only to these two.
 - The Society Admin does not see member dues by default. Many societies will combine roles, which is allowed and visible in the audit report.
 - Notices: whoever may publish may also publish their own. An emergency notice needs no second person, because it cannot wait. The Society Admin, Chairman, Secretary and Facility Manager may send one, and each is audited. "R" for the committee includes who got and read a notice. For everybody else it means the notices meant for them.
+- Complaints: whoever works on them needs a role for it (Society Admin, Secretary, Facility Manager or Staff) and sees only what they were given. A facility manager of one building has these rights there only. The office can close a complaint without work on it, but it has to say why, and the resident can object for 14 days.
 - Tenant applications: owners ask and confirm, the office checks, and the Secretary approves. The Chairman may approve too, because nobody decides about their own flat.
 - The tenant sees dues only when the owner delegates it (PO-11).
 - A financial defaulter's restrictions, if bye-laws impose any, are policy and never remove gate or safety functions.

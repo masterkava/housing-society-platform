@@ -53,3 +53,9 @@ def allows(
 def society_permissions(roles: Iterable[HeldRole]) -> frozenset[str]:
     granted = [held.permissions for held in roles if held.scope is None]
     return MEMBER_PERMISSIONS.union(*granted)
+
+
+def building_permissions(roles: Iterable[HeldRole]) -> frozenset[str]:
+    """What somebody may do in one or some buildings only."""
+    granted = [held.permissions for held in roles if held.scope and held.scope.kind == "node"]
+    return frozenset().union(*granted)

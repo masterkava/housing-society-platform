@@ -153,7 +153,9 @@ Class: P platform, A platform data about one society, U user, S society, B bridg
 | `visitors.gate_entry` | One row from the question to the exit: gate, category, unit and occupancy, status, ground (`basis`), reason, times, guard. Checked: nobody is inside without a ground, or leaves without having come in. A repeated tap is caught by the idempotency key |
 | `visitors.gate_device` | Not built yet. Gate, enrolment status, public key |
 | `staff.staff_member`, `shift`, `attendance`, `leave_request` | Party reference, employer (society or agency) |
-| `complaints.complaint`, `complaint_event` | Number per year, unit and occupancy, category, priority, assignee, due at |
+| `complaints.complaint` | Number per year, category, priority, place, flat and building, assignee, due at. The occupancy and the tenure say who may read it later |
+| `complaints.complaint_event`, `complaint_photo` | The timeline and its photos. Append only. A note of the office is marked `internal` |
+| `complaints.category_rule` | Hours allowed and who gets new ones, only for the kinds that the society decided about |
 | `assets.asset`, `maintenance_schedule`, `work_order`, `meter`, `meter_reading` | Meter readings unique per meter and time |
 | `directory.professional_profile` | Party, consent record, fields each with visibility |
 | `community.group`, `conversation`, `message`, `listing`, `moderation_case` | Retention per type |

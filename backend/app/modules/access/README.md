@@ -2,7 +2,8 @@
 
 Who belongs to a society, and what each person may do there.
 
-- **Public**: `AccessControl`, `RoleSource`, `AppointedRoles`, `HeldRole`, `RoleKey`.
+- **Public**: `AccessControl`, `RoleSource`, `AppointedRoles`, `HeldRole`, `RoleKey`. `appointed_users` and
+  `my_nodes` for modules that choose or tell whoever holds a permission.
 - **Surface**: `/api/v1/me/societies`, `/api/v1/me/invitations`, and inside a society
   `capabilities`, `memberships`, `invitations`, `roles` and `role-assignments`.
 - **Events**: consumes `platform.administrator_invited.v1`.
@@ -23,6 +24,9 @@ Who belongs to a society, and what each person may do there.
 appointments. `property.RegisterRoles` reads who owns or lives in a flat, what they were allowed,
 and whom they represent. `committee.OfficeRoles` reads who holds an office. A role can be limited to one flat or to some of its permissions. The use case says
 what it is about: `uow.authorise("module.resource.action", Scope("unit", unit_id))`.
+
+`capabilities` lists what somebody may do in the whole society, and in `in_buildings` what they may
+do in some buildings only.
 
 ## Not here yet
 

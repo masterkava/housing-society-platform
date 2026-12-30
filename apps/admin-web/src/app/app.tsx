@@ -38,6 +38,8 @@ import { SpendingRulesPage } from "../features/expenses/rules";
 import { VendorPage, VendorsPage } from "../features/expenses/vendors";
 import { BuildingsPage } from "../features/buildings";
 import { CommitteePage } from "../features/committee";
+import { ComplaintPage, ComplaintsPage, complaintSearch } from "../features/complaints/complaints";
+import { RulesPage } from "../features/complaints/rules";
 import { DocumentPage, DocumentsPage } from "../features/documents";
 import { FlatPage } from "../features/flat";
 import { GatePage, VisitorsPage, visitorSearch } from "../features/gate";
@@ -51,7 +53,7 @@ import { SettingsPage } from "../features/settings";
 import { SocietiesPage } from "../features/societies";
 import { TenantPage, TenantsPage } from "../features/tenants";
 import { m, words } from "../i18n";
-import { AppContext, SocietyScope, type SocietySession, useCapabilities, useMay, useMySocieties, useSession, useSessionState, useSocietyId } from "./api";
+import { AppContext, SocietyScope, type SocietySession, useCapabilities, useMay, useMayAnywhere, useMySocieties, useSession, useSessionState, useSocietyId } from "./api";
 import { SecondFactor } from "./second-factor";
 import { SignInPage } from "./sign-in";
 
@@ -112,6 +114,7 @@ function SocietyFrame() {
   const seesRegister = useMay("property.register.read");
   const seesTenants = useMay("residency.application.read");
   const seesCommittee = useMay("committee.holding.read");
+  const seesComplaints = useMayAnywhere("complaints.complaint.read");
   const seesDocuments = useMay("documents.document.read");
   const seesAccess = useMay("access.membership.read");
   const seesProfile = useMay("society.profile.read");
@@ -159,6 +162,11 @@ function SocietyFrame() {
         {seesTenants && (
           <Link to="/s/$societyId/tenants" params={params}>
             {m.nav.tenants}
+          </Link>
+        )}
+        {seesComplaints && (
+          <Link to="/s/$societyId/complaints" params={params}>
+            {m.nav.complaints}
           </Link>
         )}
         {seesCommittee && (
@@ -371,6 +379,25 @@ const editNotice = createRoute({
   component: function Change() {
     const { noticeId } = editNotice.useParams();
     return <EditNoticePage key={noticeId} noticeId={noticeId} />;
+  },
+});
+const complaints = createRoute({
+  getParentRoute: () => society,
+  path: "/complaints",
+  component: ComplaintsPage,
+  validateSearch: complaintSearch,
+});
+const complaintRules = createRoute({
+  getParentRoute: () => society,
+  path: "/complaints/rules",
+  component: RulesPage,
+});
+const complaint = createRoute({
+  getParentRoute: () => society,
+  path: "/complaints/$complaintId",
+  component: function OneComplaint() {
+    const { complaintId } = complaint.useParams();
+    return <ComplaintPage key={complaintId} complaintId={complaintId} />;
   },
 });
 const documents = createRoute({ getParentRoute: () => society, path: "/documents", component: DocumentsPage });
@@ -607,6 +634,9 @@ const createAppRouter = (history?: RouterHistory) =>
         newNotice,
         notice,
         editNotice,
+        complaints,
+        complaintRules,
+        complaint,
         documents,
         paper,
         access,

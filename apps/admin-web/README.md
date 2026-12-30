@@ -39,6 +39,9 @@ months are billed. The next bills, a correction, a cheque and an unexplained tra
   `FILE_STORAGE_ORIGIN=https://files.example.com pnpm build`. Without it the browser refuses uploads. The
   storage must allow `PUT` and the header `Content-Type` from the office's address (CORS).
 - A paper opens in a new tab. A restricted one has no address of its own and is fetched with the access token.
+- Complaints are in `src/features/complaints`. The server says with each one what this person may do now (`may`), and
+  the page shows nothing else. The view of the list is part of the address.
+- Photos of a complaint come from the storage, too, so `FILE_STORAGE_ORIGIN` also allows its pictures.
 - Every text is in `src/i18n/en.ts` and the files `en-*.ts` beside it. The server's error codes are mapped to wording there.
 - Visitors, gates and incidents are in `src/features/gate.tsx`, their texts in `en-gate.ts`. Each look at the list of
   visitors is recorded, so the page does not load it before somebody opens it.
