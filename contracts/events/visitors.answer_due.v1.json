@@ -1,0 +1,15 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "visit_id": {
+      "format": "uuid",
+      "title": "Visit Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "visit_id"
+  ],
+  "title": "AnswerDue",
+  "type": "object"
+}

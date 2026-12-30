@@ -38,5 +38,7 @@ months are billed. The next bills, a correction, a cheque and an unexplained tra
   storage must allow `PUT` and the header `Content-Type` from the office's address (CORS).
 - A paper opens in a new tab. A restricted one has no address of its own and is fetched with the access token.
 - Every text is in `src/i18n/en.ts` and the files `en-*.ts` beside it. The server's error codes are mapped to wording there.
+- Visitors, gates and incidents are in `src/features/gate.tsx`, their texts in `en-gate.ts`. Each look at the list of
+  visitors is recorded, so the page does not load it before somebody opens it.
 - The app and the API must share one origin. Serve `/api/` from the API and `index.html` for every
   other unknown path. Send `frame-ancestors 'none'` as a header, because a page cannot set it.

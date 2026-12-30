@@ -1,13 +1,38 @@
 import { StyleSheet, View } from "react-native";
 
 /** Plain shapes, so that no icon font has to be loaded. */
-export function TabIcon({ name, color }: { name: "home" | "dues" | "notices" | "society" | "me"; color: string }) {
+export function TabIcon({ name, color }: {
+  name: "home" | "visitors" | "dues" | "notices" | "society" | "me" | "now" | "expected" | "inside" | "more";
+  color: string;
+}) {
   const fill = { backgroundColor: color };
   if (name === "home")
     return (
       <View style={[s.house, fill]}>
         {[0, 1, 2, 3].map((place) => (
           <View key={place} style={s.pane} />
+        ))}
+      </View>
+    );
+  // An open door.
+  if (name === "visitors" || name === "now")
+    return (
+      <View style={[s.frame, { borderColor: color }]}>
+        <View style={[s.door, fill]} />
+      </View>
+    );
+  if (name === "expected")
+    return (
+      <View style={[s.clock, { borderColor: color }]}>
+        <View style={[s.hand, fill]} />
+        <View style={[s.hour, fill]} />
+      </View>
+    );
+  if (name === "more")
+    return (
+      <View style={s.dots}>
+        {[0, 1, 2].map((place) => (
+          <View key={place} style={[s.dot, fill]} />
         ))}
       </View>
     );
@@ -53,6 +78,13 @@ const s = StyleSheet.create({
   board: { alignItems: "center", gap: 1 },
   pin: { width: 6, height: 5, borderRadius: 3 },
   sheet: { width: 22, height: 16, borderRadius: 2, padding: 4, gap: 3 },
+  frame: { width: 20, height: 22, borderWidth: 2, borderBottomWidth: 0, alignItems: "flex-start" },
+  door: { width: 10, height: 20, borderTopRightRadius: 5 },
+  clock: { width: 22, height: 22, borderRadius: 11, borderWidth: 2 },
+  hand: { position: "absolute", left: 8, top: 3, width: 2, height: 7 },
+  hour: { position: "absolute", left: 8, top: 9, width: 6, height: 2 },
+  dots: { flexDirection: "row", alignItems: "center", gap: 4, height: 22 },
+  dot: { width: 5, height: 5, borderRadius: 3 },
   row: { flexDirection: "row", alignItems: "flex-end", gap: 2, height: 22 },
   block: { width: 7, borderRadius: 1.5 },
   person: { alignItems: "center", gap: 2 },

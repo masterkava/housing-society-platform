@@ -10,6 +10,22 @@ export const formatInstant = (value: string) => instant.format(new Date(value));
 export const formatDay = (value: string) =>
   day.format(new Date(value.length === 10 ? `${value}T12:00:00+05:30` : value));
 
+const time = new Intl.DateTimeFormat("en-IN", { timeStyle: "short", timeZone: ZONE });
+export const formatTime = (value: string) => time.format(new Date(value));
+
+/** How a day is called near today. Further away it is a date. */
+export function nearDay(value: string, now = new Date()): string {
+  const that = today(new Date(value));
+  if (that === today(now)) return labels.near.today;
+  if (that === today(new Date(now.getTime() + 86_400_000))) return labels.near.tomorrow;
+  if (that === today(new Date(now.getTime() - 86_400_000))) return labels.near.yesterday;
+  return formatDay(that);
+}
+
+/** The time alone today, and with the day before or after it. */
+export const formatNear = (value: string, now = new Date()) =>
+  today(new Date(value)) === today(now) ? formatTime(value) : `${nearDay(value, now)}, ${formatTime(value)}`;
+
 /** The date in India at that moment, in the form that the API and date fields use. */
 export const today = (now = new Date()) => isoDay.format(now);
 

@@ -263,7 +263,8 @@ All records have status **Proposed** until the product owner approves the bluepr
 
 - **Context**: a township has a manager, guards and staff for each tower. A role for the whole society gives them too much.
 - **Options**: a list of flats on each appointment; one structure node; a rule language.
-- **Decision**: an appointment as facility manager, staff or guard may name one structure node. It covers that node and everything inside it, as the structure is at the time of the request.
+- **Decision**: an appointment as facility manager or staff may name one structure node. It covers that node and everything inside it, as the structure is at the time of the request.
+- **Amended with the gate**: guards are always appointed for the whole society. A gate serves every building, and a guard limited to one tower could not take in the visitor of the next.
 - **Trade-offs**: somebody who works in two towers has two appointments. Lists must be asked for by building, because a role for one building does not answer a question about the whole society.
 
 ## ADR-034 Rights at home are read from the register on every request

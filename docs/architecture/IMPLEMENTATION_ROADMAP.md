@@ -184,6 +184,10 @@ Accepted when:
 - approval reaches the resident within the target;
 - round-the-clock support is in place.
 
+*Built ahead and tested with invented data, on the server, in the office and in the app*: visitors with a network. That is approval by the household, deliveries, passes with a code, overrides with a reason, incidents, gate mode and the guard field list test (the second point).
+
+*Outstanding*: offline entry, enrolled gate devices, signed QR codes, the visitor's page, photos, masked calls and the ringing phone (with a push service). Regular helpers, staff and attendance are a step of their own. The target for reaching the resident cannot be measured before a push service exists.
+
 ### Release 3: community (L)
 
 Directory, groups, messaging, listings, events, polls, moderation.

@@ -17,7 +17,8 @@ import app.modules.people.infrastructure.tables
 import app.modules.platform.infrastructure.tables
 import app.modules.property.infrastructure.tables
 import app.modules.residency.infrastructure.tables
-import app.modules.society.infrastructure.tables  # noqa: F401
+import app.modules.society.infrastructure.tables
+import app.modules.visitors.infrastructure.tables  # noqa: F401
 from app.core.clock import Clock
 from app.core.config import ContactSettings
 from app.core.crypto import FieldCipher, KeyedHash
@@ -40,6 +41,7 @@ from app.modules.notifications.public import MESSAGE_DUE, AlertProvider, AlertSe
 from app.modules.platform.public import ADMINISTRATOR_INVITED
 from app.modules.property.public import RegisterRoles
 from app.modules.system.public import system_check_job
+from app.modules.visitors.public import ANSWER_DUE, AnswerClock
 
 
 def build_access(clock: Clock) -> AccessControl:
@@ -70,6 +72,7 @@ def build_catalogue(clock: Clock, alerts: Sequence[AlertProvider] = ()) -> Event
     catalogue.add(BILL_BATCH_DUE, ("billing.issue_bills", issuer.handle, issuer.give_up))
     notices = NoticeSender(clock)
     catalogue.add(NOTICE_DUE, ("announcements.send", notices.handle, notices.give_up))
+    catalogue.add(ANSWER_DUE, ("visitors.no_answer", AnswerClock(clock).handle, None))
     sender = AlertSender(clock, alerts)
     catalogue.add_task(MESSAGE_DUE, "notifications.alerts", sender.run, sender.give_up)
     return catalogue

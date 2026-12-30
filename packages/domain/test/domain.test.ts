@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 
-import { ApiError, floorOrder, formatAmount, formatDay, howCharged, formatMoney, isNothing, result, today } from "../src";
+import { ApiError, floorOrder, formatAmount, formatDay, howCharged, formatMoney, formatNear, isNothing, result, today } from "../src";
 
 test("money is grouped the Indian way without ever becoming a number", () => {
   expect(["0.00", "999.00", "1000.50", "100000.00", "-12345678.00", "90071992547409931.25"].map(formatMoney)).toEqual([
@@ -54,4 +54,12 @@ test("a charge says how it came about", () => {
   expect(said({ times: "1", percent: "10.000000", of: "2500.00" })).toBe("10% of ₹2,500");
   expect(said({ times: "3", quantity: "14.500", counted: "reading", fixed: "0" })).toBe("14.5 on the meter");
   expect(said({ times: "3", quantity: "2", counted: "cars", fixed: "0" })).toBe("2 cars, times 3");
+});
+
+test("a time near today is called by its day", () => {
+  const now = new Date("2027-01-15T20:00:00Z"); // the 16th in India
+  expect(formatNear("2027-01-15T19:00:00Z", now)).toBe("12:30 am");
+  expect(formatNear("2027-01-15T10:00:00Z", now)).toBe("Yesterday, 3:30 pm");
+  expect(formatNear("2027-01-17T10:00:00Z", now)).toBe("Tomorrow, 3:30 pm");
+  expect(formatNear("2027-01-20T10:00:00Z", now)).toBe("20 Jan 2027, 3:30 pm");
 });

@@ -144,11 +144,13 @@ Class: P platform, A platform data about one society, U user, S society, B bridg
 
 | Entity | Important attributes and constraints |
 |---|---|
-| `visitors.pass` | Host unit and occupancy, valid window, token hash, status |
-| `visitors.recurring_pass`, `recurring_pass_unit` | Domestic staff and regular vendors. Holder, units served, days and hours, status |
-| `visitors.incident` | Gate, time, category, description, attachments, reported by, follow-up |
-| `visitors.gate_entry` | Gate, category, unit, times, guard, client event id unique per device |
-| `visitors.gate_device` | Gate, enrolment status, public key |
+| `visitors.gate`, `gate_rule` | Name unique among the gates in use. One rule per society: what happens without an answer, and after how many minutes |
+| `visitors.delivery_preference` | One per occupancy: ask, let in, or leave at the gate |
+| `visitors.pass` | Host unit and occupancy, kind, name, valid window of at most 24 hours, number of people and how many came, status. The code is six plain digits, because the household has to see it again and it is worthless elsewhere |
+| `visitors.recurring_pass`, `recurring_pass_unit` | Not built yet. Domestic staff and regular vendors. Holder, units served, days and hours, status |
+| `visitors.incident` | Gate, time, category, description, reported by, outcome. Attachments come later |
+| `visitors.gate_entry` | One row from the question to the exit: gate, category, unit and occupancy, status, ground (`basis`), reason, times, guard. Checked: nobody is inside without a ground, or leaves without having come in. A repeated tap is caught by the idempotency key |
+| `visitors.gate_device` | Not built yet. Gate, enrolment status, public key |
 | `staff.staff_member`, `shift`, `attendance`, `leave_request` | Party reference, employer (society or agency) |
 | `complaints.complaint`, `complaint_event` | Number per year, unit and occupancy, category, priority, assignee, due at |
 | `assets.asset`, `maintenance_schedule`, `work_order`, `meter`, `meter_reading` | Meter readings unique per meter and time |

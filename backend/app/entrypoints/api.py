@@ -44,6 +44,8 @@ from app.modules.property.api.routes import router as property_router
 from app.modules.residency.api.routes import router as residency_router
 from app.modules.society.api.routes import router as society_router
 from app.modules.system.api.routes import router as system_router
+from app.modules.visitors.api.gate_routes import router as gate_router
+from app.modules.visitors.api.routes import router as visitors_router
 
 DATABASE_ROLE = "app"
 IDENTITY_ROLE = "identity"
@@ -96,6 +98,8 @@ def create_app(
     app.include_router(payments_router)
     app.include_router(announcements_router)
     app.include_router(notifications_router)
+    app.include_router(gate_router)
+    app.include_router(visitors_router)
     app.include_router(audit_router)
     app.include_router(system_router)
 

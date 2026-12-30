@@ -190,6 +190,8 @@ Step-up authentication, within the last 10 minutes, is needed to approve refunds
 
 Calls to residents use a masked-calling provider, or a "ring resident" notification that does not reveal the number. These limits are enforced by separate gate endpoints returning minimal data, not by hiding fields on the screen.
 
+The appointment of a guard is always for the whole society. The office reads visitors of the last 90 days and each look is recorded, but it cannot answer for a household.
+
 ## 7. Security controls
 
 | Area | Control |

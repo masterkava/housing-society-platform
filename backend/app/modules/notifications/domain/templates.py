@@ -49,6 +49,24 @@ TEMPLATES: Mapping[str, Template] = {
         "{summary}",
         "EMERGENCY notice from your society. Open the app now.",
     ),
+    "visitors.at_gate": Template(
+        Category.GATE,
+        "{who} is at the gate",
+        "For {flat}. Let them in?",
+        "Somebody is at the gate for you. Open the app to answer.",
+    ),
+    "visitors.came_in": Template(
+        Category.SERVICE,
+        "{who} came in",
+        "On the way to {flat}.",
+        "A visitor for your home came in.",
+    ),
+    "visitors.parcel": Template(
+        Category.SERVICE,
+        "A parcel is at the gate",
+        "The guard keeps it for {flat}.",
+        "A parcel waits for you at the gate.",
+    ),
 }
 
 # What a person can decide about, in the order of the screen: only what is ever sent.

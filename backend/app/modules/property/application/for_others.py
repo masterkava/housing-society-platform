@@ -100,6 +100,47 @@ def my_tenures(uow: SocietyUnitOfWork, clock: Clock, permission: str) -> set[uui
 
 
 @dataclass(frozen=True)
+class HouseholdNow:
+    """Who lives in a flat today. `host` is the main person."""
+
+    occupancy_id: uuid.UUID
+    unit_id: uuid.UUID
+    host: uuid.UUID
+    people: frozenset[uuid.UUID]
+
+
+def households_now(
+    uow: SocietyUnitOfWork,
+    clock: Clock,
+    *,
+    unit_ids: Collection[uuid.UUID] = (),
+    occupancy_ids: Collection[uuid.UUID] = (),
+) -> list[HouseholdNow]:
+    """Of these flats, and those among these households that have not moved out."""
+    today = india_date(clock.now())
+    rows = uow.session.execute(
+        select(Occupancy.id, Occupancy.unit_id, Occupancy.primary_party_id)
+        .where(
+            holds_on(Occupancy, uow.society_id, today),
+            Occupancy.unit_id.in_(unit_ids) | Occupancy.id.in_(occupancy_ids),
+        )
+        .order_by(Occupancy.unit_id, Occupancy.household)
+    ).all()
+    people = defaultdict(set)
+    for occupancy_id, party_id in uow.session.execute(
+        select(Occupant.occupancy_id, Occupant.party_id).where(
+            holds_on(Occupant, uow.society_id, today),
+            Occupant.occupancy_id.in_([row.id for row in rows]),
+        )
+    ):
+        people[occupancy_id].add(party_id)
+    return [
+        HouseholdNow(row.id, row.unit_id, row.primary_party_id, frozenset(people[row.id]))
+        for row in rows
+    ]
+
+
+@dataclass(frozen=True)
 class Tenure:
     """Who owned a flat together, and for how long. `until` is the first day after it."""
 

@@ -95,6 +95,15 @@ MATRIX = {
     "property.register.read": f"society_admin {COMMITTEE} accountant",
     "property.register.update": "society_admin secretary",
     "property.vehicle.manage": "society_admin secretary owner tenant family_member",
+    "visitors.entry.read": "society_admin secretary facility_manager",
+    "visitors.entry.record": "security_guard",
+    "visitors.gate.manage": "society_admin secretary facility_manager",
+    "visitors.household.manage": "owner tenant family_member",
+    "visitors.incident.close": "secretary facility_manager",
+    "visitors.incident.read": (
+        "society_admin chairman secretary committee_member facility_manager"
+    ),
+    "visitors.incident.report": "security_guard",
     "residency.application.approve": "chairman secretary",
     "residency.application.confirm": "society_admin secretary owner",
     "residency.application.create": "society_admin secretary owner",

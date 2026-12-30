@@ -31,6 +31,7 @@ from app.modules.platform.infrastructure.tables import SocietyRegistration
 from devtools.local_books import keep_example_books
 from devtools.local_documents import keep_example_documents
 from devtools.local_files import LocalFiles
+from devtools.local_gate import keep_example_gate
 from devtools.local_notices import put_up_example_notices
 from devtools.local_staff_issuer import STAFF
 
@@ -42,6 +43,7 @@ CHITRA = uuid.UUID("01900000-0000-7000-8000-000000000003")
 DEVAN = uuid.UUID("01900000-0000-7000-8000-000000000004")
 ESHA = uuid.UUID("01900000-0000-7000-8000-000000000005")
 FARAH = uuid.UUID("01900000-0000-7000-8000-000000000006")
+GOPAL = uuid.UUID("01900000-0000-7000-8000-000000000007")
 
 SOCIETIES = {GREEN_PARK: "Green Park", LAKE_VIEW: "Lake View"}
 # Invented addresses in a domain that is reserved for examples.
@@ -52,6 +54,7 @@ PEOPLE = {
     DEVAN: ("Devan", "devan@example.com"),
     ESHA: ("Esha", "esha@example.com"),
     FARAH: ("Farah Khan", "farah@example.com"),
+    GOPAL: ("Gopal", "gopal@example.com"),
 }
 ROLES = {
     GREEN_PARK: {
@@ -59,6 +62,7 @@ ROLES = {
         CHITRA: RoleKey.TREASURER,
         DEVAN: RoleKey.CHAIRMAN,
         ESHA: RoleKey.ACCOUNTANT,
+        GOPAL: RoleKey.SECURITY_GUARD,
     },
     LAKE_VIEW: {
         ASHA: RoleKey.SOCIETY_ADMIN,
@@ -157,6 +161,9 @@ def seed(settings: ApiSettings, platform_database_url: str, files: LocalFiles) -
         _let_owner_in(uow, FARAH, now)
     put_up_example_notices(society_side, SystemClock(), GREEN_PARK, writer=ASHA, publisher=DEVAN)
     keep_example_documents(society_side, SystemClock(), files, GREEN_PARK, ASHA)
+    keep_example_gate(
+        society_side, SystemClock(), GREEN_PARK, guard=GOPAL, resident=PEOPLE[FARAH][0]
+    )
     for database in (platform, society_side, identity_side):
         database.close()
 

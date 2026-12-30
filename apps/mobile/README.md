@@ -1,7 +1,7 @@
 # Society app
 
-The app for residents. It uses only `/api/v1`, through the same session and calls as the society
-office. Committee, gate and staff modes are added by the phases that need them.
+The app for residents and for guards. It uses only `/api/v1`, through the same session and calls as the society
+office. Committee and staff modes are added by the phases that need them.
 
 ```sh
 make stack   # the backend, with invented people
@@ -9,7 +9,8 @@ make app     # http://localhost:8081. Scan the QR code to open it on a phone in 
 ```
 
 Sign in as `farah@example.com`, who owns a flat and has bills, or as `asha@example.com` from the
-committee. The code appears at http://127.0.0.1:8000/local/messages. On a phone,
+committee. `gopal@example.com` is the guard: open the app a second time in a private window to see both
+sides of a visit. The code appears at http://127.0.0.1:8000/local/messages. On a phone,
 set `EXPO_PUBLIC_API_URL` to the address of your computer, for example `http://192.168.1.10:8000`.
 
 - `src/app/` holds the routes and nothing else. Screens are in `src/features/`.
@@ -24,6 +25,10 @@ set `EXPO_PUBLIC_API_URL` to the address of your computer, for example `http://1
 - Documents are behind the Society tab. An ordinary one opens by a link that ends after five minutes. A
   restricted one, such as a paper of a flat, is fetched with the access token, kept in the app's own cache
   until the next one is opened, and handed to the phone's share sheet (`src/services/open-paper.ts`).
+- Whoever lives in a flat answers the gate on the Home and Visitors tabs. Both ask the server again every
+  few seconds, because no push service rings the phone yet.
+- Gate mode (`src/features/gate.tsx`) has tabs of its own and shows only what the server sends to guards.
+  A tap that is repeated after a lost connection carries the same key, so it counts once.
 - Every text is in `src/i18n/en.ts`. Labels shared with the office are in `packages/domain`.
 - Tests render the screens with `react-native-web`. They check wording, requests and accessibility,
   not how a real phone draws them. `pnpm build` compiles the bundles for iOS, Android and web.

@@ -761,6 +761,42 @@ def a_notice(*steps: str, send: bool = False) -> Factory:
     return make
 
 
+def a_gate(client: TestClient, society: uuid.UUID, _: Database) -> Any:
+    body = {"name": f"Gate {uuid.uuid4().hex[:8]}"}
+    return client.post(f"{base(society)}/gates", json=body).json()["id"]
+
+
+def from_gate(path: str, body: dict[str, Any]) -> Factory:
+    """What a guard writes down, for a new household where that matters."""
+
+    def make(client: TestClient, society: uuid.UUID, database: Database) -> Any:
+        sent = dict(body)
+        if path == "visits":
+            with database.society_transaction(context_for(society), FakeAccess()) as uow:
+                home = uuid.UUID(str(a_household(client, society, database)))
+                unit = select(Occupancy.unit_id).where(Occupancy.id == home)
+                sent["unit_id"] = str(uow.session.scalar(unit))
+        response = client.post(
+            f"{base(society)}/gate/{path}",
+            json=sent,
+            headers={"Idempotency-Key": uuid.uuid4().hex},
+        )
+        assert response.is_success, response.text
+        return response.json()["id"]
+
+    return make
+
+
+a_visit = from_gate("visits", {"kind": "guest", "visitor_name": "Ravi"})
+an_incident = from_gate("incidents", {"kind": "other", "description": "The barrier is stuck"})
+
+
+def a_pass(client: TestClient, society: uuid.UUID, database: Database) -> Any:
+    home = a_household(client, society, database)
+    url = f"{base(society)}/occupancies/{home}/visitor-passes"
+    return client.post(url, json=BODIES["createVisitorPass"]).json()["id"]
+
+
 LATEST_OPEN_DAY = select(func.max(Period.ends_on)).where(Period.status == "open")
 
 OBJECT_FACTORIES: dict[str, Factory] = {
@@ -781,6 +817,14 @@ OBJECT_FACTORIES: dict[str, Factory] = {
     "withdrawDocument": a_document,
     "createDocumentLink": a_document,
     "getDocumentContent": a_document,
+    "moveVisit": a_visit,
+    "answerVisit": a_visit,
+    "enterOnPass": a_pass,
+    "cancelVisitorPass": a_pass,
+    "createVisitorPass": a_household,
+    "saveDeliveryChoice": a_household,
+    "updateGate": a_gate,
+    "closeIncident": an_incident,
     "readMyNotification": a_notification,
     "updateChargeHead": in_books(a_charge),
     "addChargePrice": in_books(a_charge),
@@ -913,7 +957,7 @@ SECOND_OBJECT: dict[str, tuple[str, Factory]] = {
     "allotParkingSlot": ("unit_id", a_unit),
     "clearCheque": ("bank_account_id", in_books(an_account("1020"))),
 }
-# Days that an operation needs in its query.
+# What an operation needs in its query.
 DAYS = {
     "since": "2026-04-01",
     "until": "2026-06-30",
@@ -921,6 +965,7 @@ DAYS = {
     "start": "2026-04-01",
     "end": "2026-06-30",
     "starts_on": "2026-04-01",
+    "q": "A-1",
 }
 # In a body, this stands for a person of the society.
 SOMEBODY = "00000000-0000-7000-8000-000000000001"
@@ -996,6 +1041,22 @@ BODIES: dict[str, dict[str, Any]] = {
     "addDocumentVersion": {"version": 1, "file_id": SOMEBODY},
     "withdrawDocument": REASON,
     "createDocumentLink": {},
+    "recordVisit": {"kind": "guest", "visitor_name": "Ravi"},
+    "moveVisit": {"to": "gone"},
+    "answerVisit": {"answer": "let_in"},
+    "checkPassCode": {"code": "123456"},
+    "enterOnPass": {"people_count": 1},
+    "reportIncident": {"kind": "other", "description": "The barrier is stuck"},
+    "createVisitorPass": {
+        "visitor_name": "Ravi",
+        "valid_from": "2027-01-15T10:00:00Z",
+        "valid_until": "2027-01-15T18:00:00Z",
+    },
+    "saveDeliveryChoice": {"choice": "let_in"},
+    "saveGateRule": {"no_answer": "supervisor", "answer_minutes": 5},
+    "createGate": {"name": "Main gate"},
+    "updateGate": {"version": 1, "name": "Back gate", "in_use": True},
+    "closeIncident": {"outcome": "Repaired"},
     "readMyNotifications": {"up_to": SOMEBODY},
     "saveMyAlertChoice": {"category": "community", "push": False},
     "addBillingPolicy": {
@@ -1313,8 +1374,9 @@ def test_every_operation_hides_objects_of_other_societies(
         }
         # The person who may not see it is tried first, before the object is used up.
         own, other = (path.format(society_id=one, **ids) for one in (society_a, society_b))
-        hidden = client.request(method, own, json=body, params=query)
-        visible = stranger.request(method, other, json=body, params=query)
+        once = {"Idempotency-Key": f"key-{name}"}
+        hidden = client.request(method, own, json=body, params=query, headers=once)
+        visible = stranger.request(method, other, json=body, params=query, headers=once)
         assert visible.is_success, (name, visible.text)
         assert_problem(hidden, 404, "resource.not_found")
 

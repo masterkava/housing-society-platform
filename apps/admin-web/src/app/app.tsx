@@ -33,6 +33,7 @@ import { BuildingsPage } from "../features/buildings";
 import { CommitteePage } from "../features/committee";
 import { DocumentPage, DocumentsPage } from "../features/documents";
 import { FlatPage } from "../features/flat";
+import { GatePage, VisitorsPage, visitorSearch } from "../features/gate";
 import { ImportPage } from "../features/import";
 import { EditNoticePage, noticeSearch, NoticePage, NoticesPage } from "../features/notices/notices";
 import { OverviewPage } from "../features/overview";
@@ -111,6 +112,8 @@ function SocietyFrame() {
   const seesJournal = useMay("accounting.journal.read");
   const seesDues = useMay("billing.account.read");
   const seesReceipts = useMay("payments.receipt.read");
+  const seesVisitors = useMay("visitors.entry.read");
+  const seesIncidents = useMay("visitors.incident.read");
   const params = { societyId };
   const refused = capabilities.error instanceof ApiError && capabilities.error.code === "resource.not_found";
   return (
@@ -167,6 +170,17 @@ function SocietyFrame() {
         {seesProfile && (
           <Link to="/s/$societyId/settings" params={params}>
             {m.nav.settings}
+          </Link>
+        )}
+        {(seesVisitors || seesIncidents) && <span className="nav-part">{m.gateNav.label}</span>}
+        {seesVisitors && (
+          <Link to="/s/$societyId/visitors" params={params}>
+            {m.gateNav.visitors}
+          </Link>
+        )}
+        {seesIncidents && (
+          <Link to="/s/$societyId/gate" params={params}>
+            {m.gateNav.gate}
           </Link>
         )}
         {(seesDues || seesReceipts) && <span className="nav-part">{m.billingNav.label}</span>}
@@ -439,6 +453,15 @@ const receipt = createRoute({
     return <ReceiptPage key={receiptId} receiptId={receiptId} />;
   },
 });
+const visitors = createRoute({
+  getParentRoute: () => society,
+  path: "/visitors",
+  component: function Visitors() {
+    return <VisitorsPage show={visitors.useSearch().show} />;
+  },
+  validateSearch: visitorSearch,
+});
+const gate = createRoute({ getParentRoute: () => society, path: "/gate", component: GatePage });
 
 const createAppRouter = (history?: RouterHistory) =>
   createRouter({
@@ -487,6 +510,8 @@ const createAppRouter = (history?: RouterHistory) =>
         newReceipt,
         payment,
         receipt,
+        visitors,
+        gate,
       ]),
     ]),
     ...(history ? { history } : {}),

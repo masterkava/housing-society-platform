@@ -3,7 +3,7 @@
 import uuid
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date
+from datetime import date, timedelta
 from typing import Any
 
 import pytest
@@ -55,6 +55,7 @@ def sample_rows(society_id: uuid.UUID, clock: FakeClock) -> dict[str, Any]:
     component_id, advance_id, credit_id, policy_id = (uuid.uuid7() for _ in range(4))
     head_id, run_id, invoice_id, note_id = (uuid.uuid7() for _ in range(4))
     message_id, notice_id = uuid.uuid7(), uuid.uuid7()
+    gate_id, pass_id = uuid.uuid7(), uuid.uuid7()
     payment_id, first = uuid.uuid7(), date(2027, 1, 1)
     # Of a bill or a note.
     numbered = {
@@ -414,6 +415,28 @@ def sample_rows(society_id: uuid.UUID, clock: FakeClock) -> dict[str, Any]:
         "notifications.preference": {
             "id": uuid.uuid7(), "society_id": society_id, "user_account_id": uuid.uuid7(),
             "category": "community", "push": False, "updated_at": now,
+        },
+        "visitors.gate": {**edited, "id": gate_id, "name": "Main", "sort_key": "main"},
+        "visitors.gate_rule": {
+            **edited, "id": uuid.uuid7(), "no_answer": "call", "answer_minutes": 3,
+        },
+        "visitors.delivery_preference": {
+            **edited, "id": uuid.uuid7(), "occupancy_id": occupancy_id, "choice": "ask",
+        },
+        "visitors.pass": {
+            **edited, "id": pass_id, "unit_id": unit_id, "occupancy_id": occupancy_id,
+            "kind": "guest", "visitor_name": "n", "people_count": 2, "admitted": 1,
+            "valid_from": now, "valid_until": now + timedelta(hours=1), "code": "000001",
+            "status": "issued",
+        },
+        "visitors.gate_entry": {
+            **edited, "id": uuid.uuid7(), "gate_id": gate_id, "unit_id": unit_id,
+            "occupancy_id": occupancy_id, "pass_id": pass_id, "kind": "guest",
+            "status": "inside", "basis": "pass", "people_count": 1, "entered_at": now,
+        },
+        "visitors.incident": {
+            **edited, "id": uuid.uuid7(), "gate_id": gate_id, "kind": "other",
+            "description": "d",
         },
         "audit.audit_record": {
             "id": uuid.uuid7(), "society_id": society_id, "occurred_at": now,

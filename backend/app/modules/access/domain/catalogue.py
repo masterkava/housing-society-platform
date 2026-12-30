@@ -110,6 +110,15 @@ PERMISSIONS: Mapping[str, Permission] = {
     "society.structure.manage": Permission(),
     "system.check.create": ALWAYS,
     "system.job.read": ALWAYS,
+    # A dispute with the platform must not make a gate unsafe.
+    "visitors.entry.read": ALWAYS,
+    "visitors.entry.record": ALWAYS,
+    "visitors.gate.manage": ALWAYS,
+    "visitors.household.manage": ALWAYS,
+    "visitors.incident.close": ALWAYS,
+    "visitors.incident.read": ALWAYS,
+    "visitors.incident.report": ALWAYS,
+    "visitors.own.read": ALWAYS,
 }
 
 # What every member of a society may do, whatever their role.
@@ -128,6 +137,7 @@ MEMBER_PERMISSIONS = frozenset(
         "people.own.update",
         "property.home.read",
         "residency.own.read",
+        "visitors.own.read",
     }
 )
 
@@ -164,6 +174,9 @@ _READ_REGISTERS = _READ_SOCIETY | {
 }
 # Permissions about a household. Residents have them for their own, see `property.RegisterRoles`.
 _HOUSEHOLD = frozenset({"property.household.manage", "property.vehicle.manage"})
+# The office may look a visitor up, but never answers for a household.
+_AT_HOME = _HOUSEHOLD | {"visitors.household.manage"}
+_WATCH_GATE = frozenset({"visitors.entry.read", "visitors.gate.manage", "visitors.incident.read"})
 _KEEP_REGISTERS = _HOUSEHOLD | {
     "documents.document.manage",
     # Sale deeds and agreements name people, so the rest of the committee does not see them.
@@ -195,6 +208,7 @@ ROLE_PERMISSIONS: Mapping[RoleKey, frozenset[str]] = {
     | _READ_REGISTERS
     | _KEEP_REGISTERS
     | _WRITE_NOTICES
+    | _WATCH_GATE
     | {
         "announcements.notice.withdraw",
         "committee.holding.cancel",
@@ -229,12 +243,14 @@ ROLE_PERMISSIONS: Mapping[RoleKey, frozenset[str]] = {
         "people.representation.read",
         # Also because the secretary cannot decide about their own flat.
         "residency.application.approve",
+        "visitors.incident.read",
     },
     RoleKey.SECRETARY: _READ_ACCESS
     | _READ_REGISTERS
     | _KEEP_REGISTERS
     | _WRITE_NOTICES
     | _PUBLISH_NOTICES
+    | _WATCH_GATE
     | {
         "access.assignment.approve",
         # To agree to the reopening of a month. The books themselves stay closed to them.
@@ -254,6 +270,7 @@ ROLE_PERMISSIONS: Mapping[RoleKey, frozenset[str]] = {
         "property.register.approve",
         "residency.application.approve",
         "people.representation.read",
+        "visitors.incident.close",
     },
     RoleKey.TREASURER: _READ_ACCESS
     | _READ_REGISTERS
@@ -270,7 +287,7 @@ ROLE_PERMISSIONS: Mapping[RoleKey, frozenset[str]] = {
         "payments.cancellation.approve",
         "payments.deposit.confirm",
     },
-    RoleKey.COMMITTEE_MEMBER: _READ_REGISTERS,
+    RoleKey.COMMITTEE_MEMBER: _READ_REGISTERS | {"visitors.incident.read"},
     # Prepares everything and approves nothing.
     RoleKey.ACCOUNTANT: _READ_SOCIETY
     | _READ_BOOKS
@@ -289,16 +306,19 @@ ROLE_PERMISSIONS: Mapping[RoleKey, frozenset[str]] = {
     },
     RoleKey.FACILITY_MANAGER: _READ_SOCIETY
     | _WRITE_NOTICES
+    | _WATCH_GATE
     | {
         "access.membership.read",
         "access.assignment.read",
         "access.assignment.create",
         "announcements.notice.read",
+        "visitors.incident.close",
     },
     RoleKey.SOCIETY_STAFF: frozenset(),
-    RoleKey.SECURITY_GUARD: frozenset(),
+    # Nothing else. The gate has answers of its own, without numbers or registers.
+    RoleKey.SECURITY_GUARD: frozenset({"visitors.entry.record", "visitors.incident.report"}),
     # These three come from the property register, never from an appointment.
-    RoleKey.OWNER: _HOUSEHOLD
+    RoleKey.OWNER: _AT_HOME
     | {
         "documents.flat.read",
         "property.delegation.manage",
@@ -306,18 +326,16 @@ ROLE_PERMISSIONS: Mapping[RoleKey, frozenset[str]] = {
         "residency.application.create",
         "residency.application.read",
     },
-    RoleKey.TENANT: _HOUSEHOLD | {"documents.flat.read", "property.delegation.manage"},
-    RoleKey.FAMILY_MEMBER: _HOUSEHOLD,
+    RoleKey.TENANT: _AT_HOME | {"documents.flat.read", "property.delegation.manage"},
+    RoleKey.FAMILY_MEMBER: _AT_HOME,
 }
 
 # These come from the committee register, never from an appointment.
 OFFICES = frozenset(
     {RoleKey.CHAIRMAN, RoleKey.SECRETARY, RoleKey.TREASURER, RoleKey.COMMITTEE_MEMBER}
 )
-# Work that can be limited to one building.
-FOR_ONE_BUILDING = frozenset(
-    {RoleKey.FACILITY_MANAGER, RoleKey.SOCIETY_STAFF, RoleKey.SECURITY_GUARD}
-)
+# Work that can be limited to one building. A gate serves the whole society, and so does its guard.
+FOR_ONE_BUILDING = frozenset({RoleKey.FACILITY_MANAGER, RoleKey.SOCIETY_STAFF})
 
 
 @dataclass(frozen=True)

@@ -11,7 +11,7 @@ from app.core.clock import Clock
 from app.core.records import holds_on
 from app.modules.access.public import HeldRole, RoleKey
 from app.modules.people.public import Power, all_ids_of, party_ids_of, represented_by
-from app.modules.property.application.grants import OF_POWER, OF_TENANT, allowed_by
+from app.modules.property.application.grants import AT_HOME, OF_POWER, OF_TENANT, allowed_by
 from app.modules.property.domain.register import OccupancyKind
 from app.modules.property.infrastructure.tables import (
     Occupancy,
@@ -93,7 +93,7 @@ class RegisterRoles:
         for home in homes:
             scope, allowed = Scope("occupancy", home.id), allowed_by(given.get(home.id, ()))
             if home.primary_party_id not in parties:
-                yield HeldRole(RoleKey.FAMILY_MEMBER, scope, allowed)
+                yield HeldRole(RoleKey.FAMILY_MEMBER, scope, AT_HOME | allowed)
             elif home.kind == OccupancyKind.OWNER:
                 yield HeldRole(RoleKey.OWNER, scope)
             else:

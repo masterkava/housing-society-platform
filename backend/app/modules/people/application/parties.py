@@ -16,6 +16,7 @@ from app.core.paging import key_from_cursor
 from app.core.records import apply, created, get_row, touch
 from app.modules.access.public import (
     INVITE,
+    accounts_of,
     invite_known,
     my_membership_id,
     open_membership_ids,
@@ -463,6 +464,12 @@ def who_sign_in(uow: SocietyUnitOfWork, ids: Collection[uuid.UUID]) -> set[uuid.
     linked = {one.membership_id for one in people.values() if one.membership_id}
     present = open_membership_ids(uow, linked)
     return {party_id for party_id, one in people.items() if one.membership_id in present}
+
+
+def accounts_of_parties(uow: SocietyUnitOfWork, ids: Collection[uuid.UUID]) -> set[uuid.UUID]:
+    """The user accounts of those among them who sign in, for telling them something."""
+    linked = {one.membership_id for one in known_parties(uow, ids).values() if one.membership_id}
+    return set(accounts_of(uow, linked).values())
 
 
 def find_by_contacts(

@@ -1,8 +1,8 @@
 import type { Schemas } from "@hsp/api-client";
 import { fieldErrors, formatDay } from "@hsp/domain";
-import { S, useChange, useSocietyId } from "@hsp/society-client";
+import { S, useChange, useMay, useSocietyId } from "@hsp/society-client";
 import { useRouter } from "expo-router";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
 import { House } from "../components/house";
@@ -29,6 +29,7 @@ import { type Home, OTHERS, type Other, useHomes } from "./homes";
 import { OpenApplications } from "./letting";
 import { Emergencies } from "./notices";
 import { SocietyName } from "./societies";
+import { AtTheGate } from "./visitors";
 
 type Household = Schemas["OccupancyView"];
 
@@ -43,12 +44,24 @@ const may = {
 export function Homes() {
   const societyId = useSocietyId();
   const homes = useHomes();
+  const router = useRouter();
+  const guard = useMay("visitors.entry.record");
+  const gate = { pathname: "/s/[societyId]/gate/now", params: { societyId } } as const;
+  const onlyGuard = guard && homes.data?.items.length === 0;
+  useEffect(() => {
+    // Somebody who works here and has no flat has nothing to do on this screen.
+    if (onlyGuard) router.replace({ pathname: "/s/[societyId]/gate/now", params: { societyId } });
+  }, [onlyGuard, router, societyId]);
   // Where they live comes first.
   const sorted = [...(homes.data?.items ?? [])].sort((a, b) => Number(!a.household) - Number(!b.household));
   return (
     <Screen>
       <SocietyName societyId={societyId} />
       <Emergencies />
+      <AtTheGate />
+      {guard && homes.data && homes.data.items.length > 0 && (
+        <Button title={m.gate.open} onPress={() => router.navigate(gate)} />
+      )}
       {homes.isPending && <Loading />}
       <Failure error={homes.error} retry={() => void homes.refetch()} />
       {homes.data?.items.length === 0 && (

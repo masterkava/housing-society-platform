@@ -203,13 +203,14 @@ For a tenant, the owner must confirm the application before verification starts.
 | Journal entry | draft, submitted, approved, posted. Rejected drafts return to draft. A reversal is a new entry |
 | Payment intent | created, pending, captured, failed, expired. An expired intent can still be captured late |
 | Complaint | open, assigned, in progress, on hold, resolved, closed, reopened |
-| Visitor pass | issued, approved, used, expired, revoked |
+| Visitor pass | issued, used, cancelled. "Expired" is computed from its time |
+| Gate entry | waiting, no answer, approved, keep parcel, refused, at gate, inside, left, collected, gone |
 | Vendor invoice | draft, submitted, approved, posted, part-paid, paid, cancelled |
 
 ## 6. Ownership and lifecycle rules
 
 1. **Transfer of ownership** closes the current tenure and opens a new one on the same date. If at least one owner remains, the member account continues. If all owners change, it closes to new bills and a new account opens. Arrears stay on the old account until paid or transferred by an approved step that keeps their age. Who is liable follows the jurisdiction profile (PO-03).
-2. **Move-out** closes the occupancy, ends every delegation tied to it, cancels future visitor passes, and removes the tenant's access immediately. History remains for authorised staff.
+2. **Move-out** closes the occupancy, ends every delegation tied to it, ends the use of future visitor passes, and removes the tenant's access immediately. History remains for authorised staff.
 3. **Death of an owner** is not an automatic transfer. A nomination or legal process leads to a new tenure. Some states recognise provisional membership. The member register records it, and the tenure records the legal basis on which it is held.
 4. **Vacant** is the absence of a current occupancy, not a record.
 5. **Backdated corrections** are allowed with a reason. The old row is marked superseded and kept, so the register can be shown as it stood on any date. Corrections are audited and never alter invoices already issued.
@@ -233,7 +234,7 @@ Names are past tense and versioned. Payloads carry identifiers and the minimum n
 | `payments.dispute_opened.v1` | payments | notifications |
 | `payments.gateway_event_received.v1` | payments | payments (worker) |
 | `accounting.period_closed.v1` | accounting | documents, governance |
-| `visitors.approval_requested.v1` | visitors | notifications (critical queue) |
+| `visitors.answer_due.v1` | visitors | visitors (critical queue), when a flat has not answered in time. The question itself goes out with `tell_members` in the same transaction |
 | `complaints.escalated.v1` | complaints | notifications |
 | `people.consent_withdrawn.v1` | people | directory, community, notifications |
 

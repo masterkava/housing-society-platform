@@ -51,7 +51,7 @@ app/
 
 \* From Release 3. Tabs for modules a society has not enabled are absent.
 
-This is the target. F2 has the resident mode with the tabs Home, Society and Me. Each address names its society, as in the web app: `/s/<society>/home`. The other tabs and modes arrive with their modules.
+This is the target. F2 has the resident mode with the tabs Home, Society and Me. Each address names its society, as in the web app: `/s/<society>/home`. The other tabs and modes arrive with their modules. The Bills and Visitors tabs are there, and gate mode at `/s/<society>/gate` with the tabs Now, Expected, Inside and More. Parcels are part of Now. Whoever has gate work but no home goes there at once.
 
 Deep links from notifications name a society and an object. The app checks the current context, offers to switch if needed, and lets the server decide access.
 
@@ -113,6 +113,8 @@ sequenceDiagram
 - Emergency services are always let in, and are recorded afterwards.
 - **Regular helpers**, such as domestic staff and drivers, have one recurring pass covering all the flats they serve. Each flat approves its own use, and can end it.
 - **Incidents** are recorded with a category, description and optional photo. A guard sees only those from the current shift.
+
+**Built so far**: all of the above that works with a network. The pass is a six-digit code that the server checks, the decision reaches the guard within a few seconds by asking again, and the resident's question waits in the app until a push service exists. Regular helpers come with the staff module. Offline entry, signed codes, enrolled devices and photos are still to come. Without a network the guard's screen says so and points to the paper book.
 
 ### Offline behaviour
 

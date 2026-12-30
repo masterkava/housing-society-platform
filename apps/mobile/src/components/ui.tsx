@@ -88,6 +88,8 @@ export function Button(props: {
   look?: "main" | "plain" | "danger";
   busy?: boolean;
   label?: string;
+  /** For the gate, where people tap while they look at somebody else. */
+  big?: boolean;
 }) {
   const look = props.look ?? "plain";
   return (
@@ -97,12 +99,16 @@ export function Button(props: {
       aria-busy={props.busy ?? false}
       disabled={props.busy ?? false}
       onPress={props.onPress}
-      style={({ pressed }) => [s.button, look === "main" && s.main, (pressed || props.busy) && s.pressed]}
+      style={({ pressed }) => [
+        s.button,
+        props.big && s.big,
+        look === "main" && s.main, (pressed || props.busy) && s.pressed,
+      ]}
     >
       {props.busy ? (
         <ActivityIndicator color={look === "main" ? "#fff" : colours.ink} />
       ) : (
-        <Text style={[s.buttonText, look === "main" && s.mainText, look === "danger" && s.dangerText]}>
+        <Text style={[s.buttonText, props.big && s.bigText, look === "main" && s.mainText, look === "danger" && s.dangerText]}>
           {props.title}
         </Text>
       )}
@@ -179,14 +185,14 @@ export function Failure({ error, retry }: { error: Error | null; retry?: () => v
 // Forms
 
 function Labelled(props: {
-  label: string;
+  label: string | null;
   help?: string | undefined;
   error?: string | undefined;
   children: ReactNode;
 }) {
   return (
     <View style={s.field}>
-      <Text style={s.label}>{props.label}</Text>
+      {props.label && <Text style={s.label}>{props.label}</Text>}
       {props.children}
       {props.error && <Text style={s.error}>{m.fields[props.error] ?? m.fields.other}</Text>}
       {props.help && <Quiet>{props.help}</Quiet>}
@@ -250,9 +256,11 @@ export function Choice<T extends string>(props: {
   options: Partial<Record<T, string>>;
   value: T;
   change: (value: T) => void;
+  /** Where a heading right above says the same. */
+  hidden?: boolean;
 }) {
   return (
-    <Labelled label={props.label}>
+    <Labelled label={props.hidden ? null : props.label}>
       <View role="radiogroup" aria-label={props.label} style={s.options}>
         {(Object.entries(props.options) as [T, string][]).map(([value, text]) => (
           <Pressable
@@ -271,8 +279,54 @@ export function Choice<T extends string>(props: {
   );
 }
 
+/** How many people. */
+export function Count(props: {
+  label: string;
+  value: number;
+  most?: number;
+  change: (value: number) => void;
+  fewer: string;
+  more: string;
+}) {
+  const { value, most = 50 } = props;
+  const step = (title: string, label: string, next: number) => (
+    <Pressable
+      role="button"
+      aria-label={label}
+      aria-disabled={next < 1 || next > most}
+      disabled={next < 1 || next > most}
+      onPress={() => props.change(next)}
+      style={({ pressed }) => [s.step, (pressed || next < 1 || next > most) && s.pressed]}
+    >
+      <Text style={s.stepText}>{title}</Text>
+    </Pressable>
+  );
+  return (
+    <Labelled label={props.label}>
+      <View style={s.count}>
+        {step("−", props.fewer, value - 1)}
+        <Text aria-live="polite" style={s.counted}>
+          {value}
+        </Text>
+        {step("+", props.more, value + 1)}
+      </View>
+    </Labelled>
+  );
+}
+
 /** A form that comes up from below. */
-export function Sheet({ title, close, children }: { title: string; close: () => void; children: ReactNode }) {
+export function Sheet({
+  title,
+  close,
+  closing = m.common.cancel,
+  children,
+}: {
+  title: string;
+  close: () => void;
+  /** What the button at the end says, where nothing is cancelled by it. */
+  closing?: string;
+  children: ReactNode;
+}) {
   return (
     <Modal transparent animationType="slide" onRequestClose={close} aria-label={title}>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={s.behind}>
@@ -280,7 +334,7 @@ export function Sheet({ title, close, children }: { title: string; close: () => 
           <ScrollView contentContainerStyle={s.sheetPage} keyboardShouldPersistTaps="handled">
             <Heading>{title}</Heading>
             {children}
-            <Button title={m.common.cancel} onPress={close} />
+            <Button title={closing} onPress={close} />
           </ScrollView>
         </SafeAreaView>
       </KeyboardAvoidingView>
@@ -320,6 +374,8 @@ const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  big: { minHeight: 64 },
+  bigText: { fontSize: 19 },
   main: { backgroundColor: colours.brick, borderColor: colours.brick },
   pressed: { opacity: 0.6 },
   buttonText: { fontFamily: FONT.strong, fontSize: 16, color: colours.ink, textAlign: "center" },
@@ -383,6 +439,19 @@ const s = StyleSheet.create({
   },
   chosen: { backgroundColor: colours.brick, borderColor: colours.brick },
   optionText: { fontFamily: FONT.strong, fontSize: 15, color: colours.ink },
+  count: { flexDirection: "row", alignItems: "center", gap: 8 },
+  step: {
+    width: 56,
+    height: touch,
+    borderRadius: radius.control,
+    borderWidth: 1,
+    borderColor: "#8d847d",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#fff",
+  },
+  stepText: { fontFamily: FONT.strong, fontSize: 24, color: colours.ink },
+  counted: { fontFamily: FONT.heavy, fontSize: 22, minWidth: 44, textAlign: "center", color: colours.ink },
   behind: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(29,26,24,0.55)" },
   sheet: {
     maxHeight: "92%",

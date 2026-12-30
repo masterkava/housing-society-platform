@@ -10,14 +10,16 @@ export const S = "/api/v1/societies/{society_id}";
 type Answer<T> = Promise<{ data?: T; error?: unknown; response: Response }>;
 export type Call<T> = (api: SocietyApi, path: { society_id: string }) => Answer<T>;
 
-/** Reads something of the society in the address. */
-export function useRead<T>(key: unknown[], read: Call<T>, enabled = true) {
+/** Reads something of the society in the address. `every` is for what changes while people look at
+ * it, in milliseconds. */
+export function useRead<T>(key: unknown[], read: Call<T>, enabled = true, every: number | false = false) {
   const api = useApi();
   const society_id = useSocietyId();
   return useQuery({
     queryKey: [society_id, ...key],
     queryFn: () => result(read(api, { society_id })),
     enabled,
+    refetchInterval: every,
   });
 }
 
