@@ -50,6 +50,7 @@ import { ContractPage, contractSearch, ContractsPage } from "../features/contrac
 import { DocumentPage, DocumentsPage } from "../features/documents";
 import { FlatPage } from "../features/flat";
 import { GatePage, VisitorsPage, visitorSearch } from "../features/gate";
+import { HelpersPage, helperSearch } from "../features/helpers";
 import { formSearch, MemberRegistersPage } from "../features/member-registers";
 import { ImportPage } from "../features/society-list/import";
 import { EditNoticePage, noticeSearch, NoticePage, NoticesPage } from "../features/notices/notices";
@@ -137,6 +138,7 @@ function SocietyFrame() {
   const seesVendorBills = useMay("expenses.invoice.read");
   const seesVendorPayments = useMay("expenses.payment.read");
   const seesVisitors = useMay("visitors.entry.read");
+  const seesHelpers = useMay("visitors.helper.manage");
   const seesIncidents = useMay("visitors.incident.read");
   const params = { societyId };
   const refused = capabilities.error instanceof ApiError && capabilities.error.code === "resource.not_found";
@@ -211,10 +213,15 @@ function SocietyFrame() {
             {m.nav.settings}
           </Link>
         )}
-        {(seesVisitors || seesIncidents) && <span className="nav-part">{m.gateNav.label}</span>}
+        {(seesVisitors || seesHelpers || seesIncidents) && <span className="nav-part">{m.gateNav.label}</span>}
         {seesVisitors && (
           <Link to="/s/$societyId/visitors" params={params}>
             {m.gateNav.visitors}
+          </Link>
+        )}
+        {seesHelpers && (
+          <Link to="/s/$societyId/helpers" params={params}>
+            {m.gateNav.helpers}
           </Link>
         )}
         {seesIncidents && (
@@ -629,6 +636,14 @@ const visitors = createRoute({
   },
   validateSearch: visitorSearch,
 });
+const helpers = createRoute({
+  getParentRoute: () => society,
+  path: "/helpers",
+  component: function Helpers() {
+    return <HelpersPage show={helpers.useSearch().show} />;
+  },
+  validateSearch: helperSearch,
+});
 const gate = createRoute({ getParentRoute: () => society, path: "/gate", component: GatePage });
 
 const one = (name: string) => (search: Record<string, unknown>) =>
@@ -791,6 +806,7 @@ const createAppRouter = (history?: RouterHistory) =>
         spendingReports,
         spendingRules,
         visitors,
+        helpers,
         gate,
       ]),
     ]),

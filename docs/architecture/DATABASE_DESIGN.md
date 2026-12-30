@@ -152,7 +152,9 @@ Class: P platform, A platform data about one society, U user, S society, B bridg
 | `visitors.gate`, `gate_rule` | Name unique among the gates in use. One rule per society: what happens without an answer, and after how many minutes |
 | `visitors.delivery_preference` | One per occupancy: ask, let in, or leave at the gate |
 | `visitors.pass` | Host unit and occupancy, kind, name, valid window of at most 24 hours, number of people and how many came, status. The code is six plain digits, because the household has to see it again and it is worthless elsewhere |
-| `visitors.recurring_pass`, `recurring_pass_unit` | Not built yet. Domestic staff and regular vendors. Holder, units served, days and hours, status |
+| `visitors.helper` | Daily help: name, kind, a gate number of five digits that is unique in the society and never used again, end and reason |
+| `visitors.helper_flat` | Helper, unit and occupancy, status (proposed, active, declined, ended), whether the home wants messages, start and end. One open link per helper and occupancy |
+| `visitors.helper_stay` | Helper, gate, in and out. At most one open stay per helper. Without a recorded exit it is marked `exit_missed`. Names no flat |
 | `visitors.incident` | Gate, time, category, description, reported by, outcome. Attachments come later |
 | `visitors.gate_entry` | One row from the question to the exit: gate, category, unit and occupancy, status, ground (`basis`), reason, times, guard. Checked: nobody is inside without a ground, or leaves without having come in. A repeated tap is caught by the idempotency key |
 | `visitors.gate_device` | Not built yet. Gate, enrolment status, public key |

@@ -2,7 +2,7 @@ import { StyleSheet, View } from "react-native";
 
 /** Plain shapes, so that no icon font has to be loaded. */
 export function TabIcon({ name, color }: {
-  name: "home" | "visitors" | "dues" | "notices" | "society" | "me" | "now" | "expected" | "inside" | "more";
+  name: "home" | "visitors" | "dues" | "notices" | "society" | "me" | "now" | "helpers" | "expected" | "inside" | "more";
   color: string;
 }) {
   const fill = { backgroundColor: color };

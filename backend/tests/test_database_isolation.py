@@ -56,7 +56,7 @@ def sample_rows(society_id: uuid.UUID, clock: FakeClock) -> dict[str, Any]:
     component_id, advance_id, credit_id, policy_id = (uuid.uuid7() for _ in range(4))
     head_id, run_id, invoice_id, note_id = (uuid.uuid7() for _ in range(4))
     message_id, vendor_id, vendor_item_id, notice_id = (uuid.uuid7() for _ in range(4))
-    gate_id, pass_id = uuid.uuid7(), uuid.uuid7()
+    gate_id, pass_id, helper_id = (uuid.uuid7() for _ in range(3))
     payment_id, first = uuid.uuid7(), date(2027, 1, 1)
     bank_account_id, statement_id, statement_line_id = (uuid.uuid7() for _ in range(3))
     journal_line_id, voucher_id, match_id = (uuid.uuid7() for _ in range(3))
@@ -551,6 +551,18 @@ def sample_rows(society_id: uuid.UUID, clock: FakeClock) -> dict[str, Any]:
         "visitors.incident": {
             **edited, "id": uuid.uuid7(), "gate_id": gate_id, "kind": "other",
             "description": "d",
+        },
+        "visitors.helper": {
+            **edited, "id": helper_id, "number": "10001", "name": "n", "sort_key": "n",
+            "kind": "maid",
+        },
+        "visitors.helper_flat": {
+            **edited, "id": uuid.uuid7(), "helper_id": helper_id, "unit_id": unit_id,
+            "occupancy_id": occupancy_id, "status": "active", "tell": True, "started_at": now,
+        },
+        "visitors.helper_stay": {
+            **edited, "id": uuid.uuid7(), "helper_id": helper_id, "gate_id": gate_id,
+            "entered_at": now, "exit_missed": False,
         },
         "audit.audit_record": {
             "id": uuid.uuid7(), "society_id": society_id, "occurred_at": now,

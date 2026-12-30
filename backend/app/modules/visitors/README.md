@@ -5,7 +5,8 @@ Who comes through the gate, who said yes, and who is still inside.
 - **Public**: `ANSWER_DUE` and `AnswerClock`, for the worker. No other module reads this one.
 - **Surface**, inside a society: `gate/...` for guards, `my-visitors`, `my-visits`, `visits/{id}/answer`,
   `visitor-passes` and `delivery-choice` for homes, `visits`, `gate-settings`, `gates` and
-  `incidents` for the office.
+  `incidents` for the office. For daily help: `gate/helpers`, `my-helpers`, `helper-links/{id}/...`
+  for homes, and `helpers` for the office.
 - **Events**: `visitors.answer_due.v1`, which this module also consumes. It turns "waiting" into "no
   answer" when the time is over.
 - **Reads** the present households from `property`, names from `people`, and tells people through
@@ -23,6 +24,24 @@ Who comes through the gate, who said yes, and who is still inside.
 | `emergency` | Never kept waiting |
 
 `domain/visits.py` holds the states and which one may follow another.
+
+## Daily help
+
+Maids, cooks, drivers and others who come most days. One `helper` is one person for the whole society,
+with a five-digit number that they say at the gate (a visitor's code has six). A `helper_flat` is the
+link to one household, and a `helper_stay` is one time inside.
+
+- A home adds somebody new, or somebody known by their number. The office can also add a flat. That is
+  only proposed if somebody of the home has the app, and otherwise counts at once.
+- The guard taps once for in and once for out. Each home with an active link that wants messages gets
+  one when the helper comes.
+- An exit that nobody recorded is marked `exit_missed` and gets no time. A new day never adds hours
+  to the day before.
+- A stay names no flat, because a gate sees people and not where they go. A home sees the stays between
+  the start and the end of its own link, and is never told for whom else the person works.
+- A move-out ends the link. Whoever moves in begins with nothing.
+- The office can take somebody off the list, with a reason that only the office reads. The homes are
+  told that it happened. It cannot be undone, and the number is not used again.
 
 ## Invariants
 
@@ -47,6 +66,7 @@ Who comes through the gate, who said yes, and who is still inside.
 - A ringing phone. That needs a push service, see `notifications`. Until then the app asks again every
   few seconds while it is open.
 - Calls that hide the number. Guards use the intercom.
-- Regular helpers, and the attendance of staff. They come with the staff module.
+- The attendance of the society's own staff. It comes with the staff module.
+- Photos of helpers, the days and hours on which they may come, and any check of their identity.
 - Photos of visitors, parcels and incidents.
-- Removing names after one year (PO-23), with the other retention jobs.
+- Removing names, and the stays of helpers, after one year (PO-23), with the other retention jobs.

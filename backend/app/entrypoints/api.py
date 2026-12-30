@@ -55,6 +55,7 @@ from app.modules.residency.api.routes import router as residency_router
 from app.modules.society.api.routes import router as society_router
 from app.modules.system.api.routes import router as system_router
 from app.modules.visitors.api.gate_routes import router as gate_router
+from app.modules.visitors.api.helper_routes import router as helpers_router
 from app.modules.visitors.api.routes import router as visitors_router
 
 DATABASE_ROLE = "app"
@@ -116,6 +117,7 @@ def create_app(
     app.include_router(expenses_router)
     app.include_router(gate_router)
     app.include_router(visitors_router)
+    app.include_router(helpers_router)
     app.include_router(audit_router)
     app.include_router(system_router)
 

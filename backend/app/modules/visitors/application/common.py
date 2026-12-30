@@ -18,6 +18,7 @@ from app.modules.people.public import known_parties
 from app.modules.property.public import HouseholdNow, households_now
 from app.modules.society.public import known_units, present_nodes
 from app.modules.visitors.domain.visits import NoAnswer
+from app.modules.visitors.infrastructure.helper_tables import HelperFlat
 from app.modules.visitors.infrastructure.tables import Gate, GateEntry, GateRule, Pass
 
 RECORD = "visitors.entry.record"
@@ -99,7 +100,7 @@ class Expected:
 
 
 def places_of(
-    uow: SocietyUnitOfWork, clock: Clock, rows: Collection[GateEntry | Pass]
+    uow: SocietyUnitOfWork, clock: Clock, rows: Collection[GateEntry | Pass | HelperFlat]
 ) -> dict[uuid.UUID, Place]:
     """By the id of the row. The host is left out once the household has moved out."""
     units = known_units(uow, {row.unit_id for row in rows if row.unit_id})

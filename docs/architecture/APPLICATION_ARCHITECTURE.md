@@ -45,13 +45,13 @@ app/
   (select)/      society and mode
   (resident)/    tabs: Home, Gate, Bills, Society
   (committee)/   tabs: Overview, Approvals, Complaints, Notices, More
-  (gate)/        Scan, Expected, Inside, Deliveries, More (incidents, my attendance)
+  (gate)/        Now, Helpers, Expected, Inside, More (incidents, my attendance)
   (staff)/       Today, Tasks, Leave
 ```
 
 The resident mode has these four tabs and gets no more (MVP before the pilot). What needs a place of its own goes behind one of them: notices, complaints, documents and one's own page are behind Society, new notices and bills also stand on Home, and regular helpers belong to Gate. Community (release 3) goes behind Society.
 
-This is the target. Each address names its society, as in the web app: `/s/<society>/home`. The committee and staff modes arrive with their modules. Gate mode is there at `/s/<society>/gate` with the tabs Now, Expected, Inside and More. Parcels are part of Now. Whoever has gate work but no home goes there at once.
+This is the target. Each address names its society, as in the web app: `/s/<society>/home`. The committee and staff modes arrive with their modules. Gate mode is there at `/s/<society>/gate` with the tabs Now, Helpers, Expected, Inside and More. Parcels are part of Now. Whoever has gate work but no home goes there at once.
 
 Deep links from notifications name a society and an object. The app checks the current context, offers to switch if needed, and lets the server decide access.
 
@@ -111,10 +111,10 @@ sequenceDiagram
 - A guard may override with a reason, which is reported to the committee.
 - The pass is a short signed code holding only an opaque id, the unit label and a validity window. The gate can verify it offline with a public key. One-time use can be fully enforced only online. Offline, the device enforces it locally and duplicates between gates are flagged after sync.
 - Emergency services are always let in, and are recorded afterwards.
-- **Regular helpers**, such as domestic staff and drivers, have one recurring pass covering all the flats they serve. Each flat approves its own use, and can end it.
+- **Regular helpers**, such as domestic staff and drivers, have one number for all the flats they serve. Each home approves its own link, can end it, and sees only its own calendar of attendance (ADR-052).
 - **Incidents** are recorded with a category, description and optional photo. A guard sees only those from the current shift.
 
-**Built so far**: all of the above that works with a network. The pass is a six-digit code that the server checks, the decision reaches the guard within a few seconds by asking again, and the resident's question waits in the app until a push service exists. Regular helpers come with the staff module. Offline entry, signed codes, enrolled devices and photos are still to come. Without a network the guard's screen says so and points to the paper book.
+**Built so far**: all of the above that works with a network. The pass is a six-digit code that the server checks, the decision reaches the guard within a few seconds by asking again, and the resident's question waits in the app until a push service exists. Regular helpers are let in and out with one tap, without a photo. Offline entry, signed codes, enrolled devices and photos are still to come. Without a network the guard's screen says so and points to the paper book.
 
 ### Offline behaviour
 

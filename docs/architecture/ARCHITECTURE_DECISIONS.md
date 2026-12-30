@@ -408,6 +408,14 @@ All records have status **Proposed** until the product owner approves the bluepr
 - **Decision**: a renewal is a new row that names the one before it. Where a contract stands follows from its dates and is not stored. The reminder is an outbox event for 9:00 in India, 30 days before the last day, as with complaints (ADR-044). It names the last day it was meant for, and does nothing if that has changed. The company is a vendor of `expenses`, or only a name.
 - **Trade-offs**: there is one reminder, not a series. After it, the contract stays on the overview of the office until somebody renews or closes it. The amount is a note, and is not compared with the bills.
 
+## ADR-052 Daily help is one person with a number, and a home sees only its own link
+
+- **Context**: a maid often works in several flats. Guards need one list, homes want to know when she came, and few of these people use the app. Attendance shows how a person lives and works.
+- **Options**: a pass per flat; one person with links to homes. Attendance per flat, or per gate. Entry by photo, QR card or number.
+- **Decision**: one record per person, with a link to each household and not to the flat. The person says a number of five digits, or the guard searches the name, and one tap records in or out. The stay names no flat. A home sees stays only between the start and the end of its own link, and never learns that there are other homes. A home that has the app confirms a link that the office made. An exit that nobody recorded stays without a time.
+- **Rationale**: guards see people and not which door they go to, so attendance per flat would be invented. A guessed exit would be worse than none where wages depend on it.
+- **Trade-offs**: a home sees that its cook was inside, not that they were in its kitchen. The number is no secret and proves nothing, so the guard still looks at the person. There is no photo until consent of people without the app is settled. Whoever the office took off the list needs a new record to come back.
+
 ## Open decisions
 
 Product-owner decisions are listed in [RISKS_AND_ASSUMPTIONS.md](RISKS_AND_ASSUMPTIONS.md). Technical choices that can wait:

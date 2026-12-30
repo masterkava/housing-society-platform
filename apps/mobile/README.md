@@ -29,6 +29,7 @@ set `EXPO_PUBLIC_API_URL` to the address of your computer, for example `http://1
   until the next one is opened, and handed to the phone's share sheet (`src/services/open-paper.ts`).
 - Whoever lives in a flat answers the gate on the Home and Gate tabs. Both ask the server again every
   few seconds, because no push service rings the phone yet.
+- Daily help is in `src/features/helpers.tsx` for homes, inside the Gate tab, and in `gate-helpers.tsx` for guards.
 - Gate mode (`src/features/gate.tsx`) has tabs of its own and shows only what the server sends to guards.
   A tap that is repeated after a lost connection carries the same key, so it counts once.
 - Complaints start on the Home tab. Staff who were given one find it there first: sign in as `ganesh@example.com`.

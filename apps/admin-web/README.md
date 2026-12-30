@@ -50,6 +50,8 @@ A bank statement is brought in, with some lines matched and others open.
   the page shows nothing else. The view of the list is part of the address.
 - Photos of a complaint come from the storage, too, so `FILE_STORAGE_ORIGIN` also allows its pictures.
 - Every text is in `src/i18n/en.ts` and the files `en-*.ts` beside it. The server's error codes are mapped to wording there.
+- The list of daily help is in `src/features/helpers.tsx`. Attendance is loaded only when somebody asks for it,
+  because each look is recorded.
 - Visitors, gates and incidents are in `src/features/gate.tsx`, their texts in `en-gate.ts`. Each look at the list of
   visitors is recorded, so the page does not load it before somebody opens it.
 - The app and the API must share one origin. Serve `/api/` from the API and `index.html` for every

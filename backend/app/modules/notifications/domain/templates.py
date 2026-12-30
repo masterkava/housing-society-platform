@@ -73,6 +73,21 @@ TEMPLATES: Mapping[str, Template] = {
         "The guard keeps it for {flat}.",
         "A parcel waits for you at the gate.",
     ),
+    "visitors.helper_came": Template(
+        Category.SERVICE, "{who} came in", "At the gate at {time}.", "Your daily help came in."
+    ),
+    "visitors.helper_proposed": Template(
+        Category.SERVICE,
+        "Does {who} work for you?",
+        "The office wrote it down for {flat}. Please answer in the app.",
+        "The office has a question about your daily help.",
+    ),
+    "visitors.helper_ended": Template(
+        Category.SERVICE,
+        "{who} is no longer let in",
+        "The office took them off the list of daily help. Ask the office why.",
+        "Something changed about your daily help.",
+    ),
     "billing.bill_issued": Template(
         Category.FINANCE,
         "{name} for {span}",

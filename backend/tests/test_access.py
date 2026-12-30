@@ -124,6 +124,7 @@ MATRIX = {
     "visitors.entry.read": "society_admin secretary facility_manager",
     "visitors.entry.record": "security_guard",
     "visitors.gate.manage": "society_admin secretary facility_manager",
+    "visitors.helper.manage": "society_admin secretary facility_manager",
     "visitors.household.manage": "owner tenant family_member",
     "visitors.incident.close": "secretary facility_manager",
     "visitors.incident.read": (

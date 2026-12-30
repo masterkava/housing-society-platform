@@ -58,7 +58,7 @@ export function GatePlace({ children }: { children: ReactNode }) {
 }
 
 /** The only gate, or the one that was chosen. */
-function useGateId(): string | null {
+export function useGateId(): string | null {
   const { chosen } = use(Place);
   const gates = useBoard().data?.gates ?? [];
   if (gates.length === 1) return gates[0]!.id;

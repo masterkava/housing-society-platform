@@ -156,7 +156,7 @@ Areas and water inlets are dated measurements with a source, because laws and po
 | `billing` | ChargePolicy, BillRun, ReceivableAccount, Invoice, DebitNote, CreditNote, OpenItem, Advance, Allocation, DuesCertificate | An issued invoice never changes |
 | `expenses` | Vendor, VendorInvoice (also credit notes and claims), PaymentVoucher (also advances and tax), VendorItem, Withholding, Budget, ExpensePolicy | Approval before payment |
 | `payments` | GatewayAccount, PaymentIntent, IncomingPayment, Receipt, Refund, Dispute, BankAccount, BankStatement, Reconciliation | One incoming payment per captured payment |
-| `visitors` | VisitorPass, RecurringPass, GateEntry, Incident, DeliveryPreference, GateDevice | An exit needs an entry |
+| `visitors` | VisitorPass, Helper, HelperFlat, HelperStay, GateEntry, Incident, DeliveryPreference, GateDevice | An exit needs an entry |
 | `staff` | StaffMember, Shift, AttendanceRecord, LeaveRequest | Corrections to attendance keep the original |
 | `complaints` | Complaint, CategoryRule | Status changes are a timeline |
 | `assets` | MaintenanceContract. Later Asset, MaintenanceSchedule, WorkOrder, MeterReading | People are reminded once for each last day. A reading cannot fall without a meter-change record |

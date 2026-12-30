@@ -8,6 +8,7 @@ const inIndia = () => {
     instant: format({ dateStyle: "medium", timeStyle: "short" }),
     day: format({ dateStyle: "medium" }),
     time: format({ timeStyle: "short" }),
+    weekday: format({ weekday: "short" }),
   };
 };
 let shown = inIndia();
@@ -35,6 +36,20 @@ export function nearDay(value: string, now = new Date()): string {
 /** The time alone today, and with the day before or after it. */
 export const formatNear = (value: string, now = new Date()) =>
   today(new Date(value)) === today(now) ? formatTime(value) : `${nearDay(value, now)}, ${formatTime(value)}`;
+
+/** Monday to Sunday, as short as the language allows. */
+export const weekdays = () =>
+  // The first of March 2027 is a Monday.
+  Array.from({ length: 7 }, (_, place) => shown.weekday.format(new Date(Date.UTC(2027, 2, 1 + place, 12))));
+
+/** How many days of the week lie before the first of this month, and how many days it has. */
+export function monthShape(month: string): { before: number; days: number } {
+  const [year, number] = month.split("-").map(Number) as [number, number];
+  return {
+    before: (new Date(Date.UTC(year, number - 1, 1)).getUTCDay() + 6) % 7,
+    days: new Date(Date.UTC(year, number, 0)).getUTCDate(),
+  };
+}
 
 /** The date in India at that moment, in the form that the API and date fields use. */
 export const today = (now = new Date()) => isoDay.format(now);

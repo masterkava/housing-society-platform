@@ -123,6 +123,7 @@ from app.modules.people.infrastructure.tables import ContactPoint, Party, Repres
 from app.modules.platform.infrastructure.tables import SocietyRegistration
 from app.modules.property.infrastructure.tables import Occupancy
 from app.modules.society.infrastructure.tables import Unit
+from app.modules.visitors.infrastructure.helper_tables import HelperFlat
 from devtools.local_files import LocalFiles
 from devtools.local_settings import local_settings
 from tests.conftest import FakeAccess, FakeClock, add_member, context_for, session_id_of
@@ -971,6 +972,50 @@ def a_pass(client: TestClient, society: uuid.UUID, database: Database) -> Any:
     return client.post(url, json=BODIES["createVisitorPass"]).json()["id"]
 
 
+def a_helper(client: TestClient, society: uuid.UUID, _: Database) -> Any:
+    body = {"name": "Sunita", "kind": "maid"}
+    return client.post(f"{base(society)}/helpers", json=body).json()["id"]
+
+
+def a_helper_number(client: TestClient, society: uuid.UUID, database: Database) -> Any:
+    a_helper(client, society, database)
+    return client.get(f"{base(society)}/helpers").json()["items"][0]["number"]
+
+
+def a_helper_link(client: TestClient, society: uuid.UUID, database: Database) -> Any:
+    home = a_household(client, society, database)
+    url = f"{base(society)}/occupancies/{home}/helpers"
+    return client.post(url, json=BODIES["addMyHelper"]).json()["id"]
+
+
+def a_unit_with_people(client: TestClient, society: uuid.UUID, database: Database) -> Any:
+    home = uuid.UUID(str(a_household(client, society, database)))
+    with database.society_transaction(context_for(society), FakeAccess()) as uow:
+        return uow.session.scalar(select(Occupancy.unit_id).where(Occupancy.id == home))
+
+
+def a_proposed_helper(client: TestClient, society: uuid.UUID, database: Database) -> Any:
+    link = a_helper_link(client, society, database)
+    with database.society_transaction(context_for(society), FakeAccess()) as uow:
+        change = update(HelperFlat).where(HelperFlat.id == uuid.UUID(link))
+        uow.session.execute(change.values(status="proposed", started_at=None))
+    return link
+
+
+def a_working_helper(client: TestClient, society: uuid.UUID, database: Database) -> Any:
+    link = a_helper_link(client, society, database)
+    with database.society_transaction(context_for(society), FakeAccess()) as uow:
+        found = select(HelperFlat.helper_id).where(HelperFlat.id == uuid.UUID(link))
+        return uow.session.scalar(found)
+
+
+def a_helper_inside(client: TestClient, society: uuid.UUID, database: Database) -> Any:
+    helper = a_working_helper(client, society, database)
+    url, headers = f"{base(society)}/gate/helpers/{helper}/enter", {"Idempotency-Key": f"{helper}"}
+    assert client.post(url, json={}, headers=headers).is_success
+    return helper
+
+
 def bank_file(day: date, *rows: tuple[str, str]) -> list[list[str]]:
     """What a bank exports, with these texts and amounts."""
     found, balance = [["Date", "Narration", "Debit", "Credit", "Balance"]], Decimal(0)
@@ -1125,6 +1170,19 @@ OBJECT_FACTORIES: dict[str, Factory] = {
     "createVisitorPass": a_household,
     "saveDeliveryChoice": a_household,
     "updateGate": a_gate,
+    "helperComesIn": a_working_helper,
+    "helperLeaves": a_helper_inside,
+    "addMyHelper": a_household,
+    "joinHelper": a_household,
+    "answerHelperProposal": a_proposed_helper,
+    "saveHelperMessages": a_helper_link,
+    "stopHelper": a_helper_link,
+    "getHelperMonth": a_helper_link,
+    "updateHelper": a_helper,
+    "endHelper": a_helper,
+    "addHelperFlat": a_helper,
+    "removeHelperFlat": a_helper_link,
+    "listHelperStays": a_helper,
     "closeIncident": an_incident,
     "readMyNotification": a_notification,
     "approveExpensePolicy": in_books(a_proposed_policy),
@@ -1292,6 +1350,8 @@ SECOND_OBJECT: dict[str, tuple[str, Factory]] = {
     "mergeParty": ("into", a_party),
     "addDocumentVersion": ("file_id", a_file),
     "allotParkingSlot": ("unit_id", a_unit),
+    "addHelperFlat": ("unit_id", a_unit_with_people),
+    "joinHelper": ("number", a_helper_number),
     "clearCheque": ("bank_account_id", in_books(an_account("1020"))),
 }
 # What an operation needs in its query.
@@ -1303,6 +1363,7 @@ DAYS = {
     "end": "2026-06-30",
     "starts_on": "2026-04-01",
     "q": "A-1",
+    "month": "2027-01",
 }
 # In a body, this stands for a person of the society.
 SOMEBODY = "00000000-0000-7000-8000-000000000001"
@@ -1485,6 +1546,17 @@ BODIES: dict[str, dict[str, Any]] = {
     "saveDeliveryChoice": {"choice": "let_in"},
     "saveGateRule": {"no_answer": "supervisor", "answer_minutes": 5},
     "createGate": {"name": "Main gate"},
+    "helperComesIn": {},
+    "helperLeaves": {},
+    "checkHelperNumber": {"number": "12345"},
+    "addMyHelper": {"name": "Sunita", "kind": "maid"},
+    "joinHelper": {"number": "12345"},
+    "answerHelperProposal": {"works_here": True},
+    "saveHelperMessages": {"tell": False},
+    "createHelper": {"name": "Sunita", "kind": "maid"},
+    "updateHelper": {"version": 1, "name": "Sunita", "kind": "cook"},
+    "endHelper": REASON,
+    "addHelperFlat": {"unit_id": str(uuid.uuid7())},
     "updateGate": {"version": 1, "name": "Back gate", "in_use": True},
     "closeIncident": {"outcome": "Repaired"},
     "readMyNotifications": {"up_to": SOMEBODY},

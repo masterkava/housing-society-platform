@@ -26,6 +26,7 @@ import {
   Words,
 } from "../components/ui";
 import { m } from "../i18n";
+import { DailyHelp, HelperQuestions } from "./helpers";
 import { Top } from "./societies";
 
 type Visit = Schemas["VisitView"];
@@ -69,6 +70,7 @@ export function Visitors() {
         </Card>
       )}
       <AtTheGate />
+      <HelperQuestions />
       {others.length > 0 && (
         <Card>
           <Heading>{m.visitors.now}</Heading>
@@ -80,6 +82,7 @@ export function Visitors() {
       {mine && mine.homes.length > 0 && (
         <>
           <Expected homes={mine.homes} passes={mine.passes} />
+          <DailyHelp />
           <Deliveries homes={mine.homes} />
           <Past />
         </>

@@ -1,11 +1,12 @@
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Literal
 
 from pydantic import AwareDatetime, Field, StringConstraints
 
 from app.core.fields import Label, Name, Reason, ShortText, Version
 from app.core.http import ApiModel
+from app.modules.visitors.domain.helpers import HelperKind, LinkStatus
 from app.modules.visitors.domain.visits import (
     DeliveryChoice,
     EntryBasis,
@@ -19,6 +20,7 @@ from app.modules.visitors.domain.visits import (
 People = Annotated[int, Field(ge=1, le=50)]
 Plate = Annotated[str, StringConstraints(strip_whitespace=True, min_length=4, max_length=16)]
 Code = Annotated[str, StringConstraints(pattern=r"^[0-9]{6}$")]
+HelperNumber = Annotated[str, StringConstraints(pattern=r"^[0-9]{5}$")]
 PassKind = Literal["guest", "delivery", "cab", "service"]
 
 
@@ -138,6 +140,33 @@ class GateIncidentList(ApiModel):
     items: list[GateIncidentView]
 
 
+class GateHelperView(ApiModel):
+    id: uuid.UUID
+    number: str
+    name: str
+    kind: HelperKind
+    flats: list[str]
+    entered_at: datetime | None = Field(
+        description="Of the stay of now, or of one that ended in the last 12 hours"
+    )
+    left_at: datetime | None = Field(description="Empty while they are inside")
+
+
+class GateHelperBoard(ApiModel):
+    now: datetime
+    inside: list[GateHelperView]
+    others: list[GateHelperView]
+    more: bool = Field(description="Only a search by name, number or flat finds the rest")
+
+
+class HelperGate(ApiModel):
+    gate_id: uuid.UUID | None = None
+
+
+class HelperExit(ApiModel):
+    seen: bool = Field(default=True, description="False if they left earlier and nobody knows when")
+
+
 # At home
 
 
@@ -207,6 +236,69 @@ class DeliveryChoiceInput(ApiModel):
     choice: DeliveryChoice
 
 
+class HelperStayView(ApiModel):
+    entered_at: datetime
+    left_at: datetime | None
+    exit_missed: bool = Field(description="They have left, but nobody wrote down when")
+
+
+class HelperHomeView(ApiModel):
+    occupancy_id: uuid.UUID
+    unit_label: str
+
+
+class MyHelperView(ApiModel):
+    id: uuid.UUID = Field(description="Of the helper together with this flat")
+    occupancy_id: uuid.UUID
+    unit_label: str
+    number: str = Field(description="With it, another flat finds the same person")
+    name: str
+    kind: HelperKind
+    status: LinkStatus
+    tell: bool = Field(description="Whether the household gets a message each time")
+    since: datetime | None
+    until: datetime | None
+    latest: HelperStayView | None
+
+
+class MyHelpersView(ApiModel):
+    homes: list[HelperHomeView]
+    helpers: list[MyHelperView]
+
+
+class NewHelper(ApiModel):
+    name: Name
+    kind: HelperKind
+
+
+class HelperNumberInput(ApiModel):
+    number: HelperNumber
+
+
+class FoundHelper(ApiModel):
+    name: str
+    kind: HelperKind
+
+
+class ProposalAnswer(ApiModel):
+    works_here: bool
+
+
+class HelperMessages(ApiModel):
+    tell: bool
+
+
+class HelperDayView(ApiModel):
+    day: date
+    stays: list[HelperStayView]
+
+
+class HelperMonthView(ApiModel):
+    helper: MyHelperView
+    month: str
+    days: list[HelperDayView] = Field(description="Only the days on which they came")
+
+
 # The office
 
 
@@ -260,3 +352,54 @@ class IncidentList(ApiModel):
 
 class OutcomeInput(ApiModel):
     outcome: Reason
+
+
+class HelperFlatView(ApiModel):
+    id: uuid.UUID
+    unit_label: str
+    building: str | None
+    status: LinkStatus
+
+
+class HelperView(ApiModel):
+    id: uuid.UUID
+    version: int
+    number: str
+    name: str
+    kind: HelperKind
+    flats: list[HelperFlatView]
+    inside_since: datetime | None
+    added_by: str | None
+    added_at: datetime
+    ended_at: datetime | None
+    ended_reason: str | None
+
+
+class HelperList(ApiModel):
+    items: list[HelperView]
+    next_cursor: str | None
+
+
+class HelperChange(NewHelper):
+    version: Version
+
+
+class HelperEnd(ApiModel):
+    reason: Reason
+
+
+class HelperFlatInput(ApiModel):
+    unit_id: uuid.UUID
+    occupancy_id: uuid.UUID | None = Field(
+        default=None, description="Needed where several households share the flat"
+    )
+
+
+class OfficeStayView(HelperStayView):
+    id: uuid.UUID
+    gate: str | None
+
+
+class OfficeStayList(ApiModel):
+    items: list[OfficeStayView]
+    next_cursor: str | None

@@ -1,14 +1,14 @@
-"""Puts an invented gate into one local society: visitors, a parcel, an expected guest and what a
-guard reported."""
+"""Puts an invented gate into one local society: visitors, a parcel, an expected guest, daily help
+and what a guard reported."""
 
 import uuid
-from datetime import timedelta
+from datetime import datetime, time, timedelta
 
 from sqlalchemy import select
 
 from app.core.clock import Clock
 from app.core.context import Actor, SocietyContext
-from app.core.database import Database
+from app.core.database import Database, SocietyUnitOfWork
 from app.core.records import created
 from app.entrypoints.composition import build_access
 from app.modules.people.infrastructure.tables import Party
@@ -16,8 +16,9 @@ from app.modules.property.application.occupancy import NewOccupancy
 from app.modules.property.domain.register import OccupancyKind
 from app.modules.property.public import insert_occupancy
 from app.modules.society.infrastructure.tables import Unit
+from app.modules.visitors.infrastructure.helper_tables import Helper, HelperFlat, HelperStay
 from app.modules.visitors.infrastructure.tables import Gate, GateEntry, Incident, Pass
-from app.shared.dates import india_date
+from app.shared.dates import INDIA, india_date
 
 FLAT = "A-101"
 
@@ -95,3 +96,43 @@ def keep_example_gate(
                          description="The barrier arm is bent and does not close"),
             ]
         )  # fmt: skip
+        _keep_example_help(uow, clock, unit, home.id, main.id)
+
+
+def _keep_example_help(
+    uow: SocietyUnitOfWork, clock: Clock, unit: uuid.UUID, home: uuid.UUID, gate: uuid.UUID
+) -> None:
+    """A maid and a driver who came on most days of the last weeks, and a cook about whom the
+    household has still to answer."""
+    now = clock.now()
+    begun = now - timedelta(days=40)
+    today = datetime.combine(india_date(now), time(), INDIA)
+    for number, name, kind, status, hour in (
+        ("48213", "Sunita Kamble", "maid", "active", 8),
+        ("70456", "Ramesh Yadav", "driver", "active", 9),
+        ("35190", "Lata Shinde", "cook", "proposed", None),
+    ):
+        helper = Helper(
+            **created(uow, clock), number=number, name=name, sort_key=name.lower(), kind=kind
+        )
+        uow.session.add(helper)
+        uow.session.flush()
+        link = HelperFlat(
+            **created(uow, clock), helper_id=helper.id, unit_id=unit, occupancy_id=home,
+            status=status, tell=True, started_at=begun if status == "active" else None,
+        )  # fmt: skip
+        uow.session.add(link)
+        for ago in range(1, 39) if hour else ():
+            day = today - timedelta(days=ago)
+            # Not on Sundays, and now and then not at all.
+            if day.weekday() == 6 or (ago + len(name)) % 11 == 0:
+                continue
+            came = day + timedelta(hours=hour or 0, minutes=ago * 7 % 25)
+            missed = ago == 9
+            uow.session.add(
+                HelperStay(
+                    **created(uow, clock), helper_id=helper.id, gate_id=gate, entered_at=came,
+                    left_at=None if missed else came + timedelta(hours=2, minutes=ago * 5 % 40),
+                    exit_missed=missed,
+                )
+            )  # fmt: skip

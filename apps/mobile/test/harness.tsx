@@ -37,6 +37,7 @@ export function open(page: ReactNode, routes: Record<string, Handler> = {}, kept
     "GET /me/invitations": () => [200, { items: [] }],
     [`GET ${at("/capabilities")}`]: () => [200, { society_status: "active", permissions: [] }],
     [`GET ${at("/my-visitors")}`]: () => [200, { homes: [], open: [], passes: [] }],
+    [`GET ${at("/my-helpers")}`]: () => [200, { homes: [], helpers: [] }],
     [`GET ${at("/my-tenant-applications")}`]: () => [200, { items: [] }],
     [`GET ${at("/my-complaints")}`]: () => [200, { items: [], next_cursor: null }],
     [`GET ${at("/my-complaint-work")}`]: () => [200, { items: [], next_cursor: null }],

@@ -22,6 +22,7 @@ import app.modules.platform.infrastructure.tables
 import app.modules.property.infrastructure.tables
 import app.modules.residency.infrastructure.tables
 import app.modules.society.infrastructure.tables
+import app.modules.visitors.infrastructure.helper_tables
 import app.modules.visitors.infrastructure.tables  # noqa: F401
 from app.core.clock import Clock
 from app.core.config import ContactSettings

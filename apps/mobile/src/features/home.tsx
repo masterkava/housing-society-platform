@@ -29,6 +29,7 @@ import { m } from "../i18n";
 import { BillNews } from "./bill-news";
 import { ContractNews } from "./contract-news";
 import { ComplaintsCard } from "./complaints/list";
+import { HelperQuestions } from "./helpers";
 import { type Home, type Other, others, useHomes } from "./homes";
 import { OpenApplications } from "./letting";
 import { Emergencies, NewNotices } from "./notices";
@@ -64,6 +65,7 @@ export function Homes() {
       <Top />
       <Emergencies />
       <AtTheGate />
+      <HelperQuestions />
       <NewNotices />
       <BillNews />
       <ContractNews />

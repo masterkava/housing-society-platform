@@ -144,6 +144,7 @@ PERMISSIONS: Mapping[str, Permission] = {
     "visitors.entry.read": ALWAYS,
     "visitors.entry.record": ALWAYS,
     "visitors.gate.manage": ALWAYS,
+    "visitors.helper.manage": ALWAYS,
     "visitors.household.manage": ALWAYS,
     "visitors.incident.close": ALWAYS,
     "visitors.incident.read": ALWAYS,
@@ -212,7 +213,14 @@ _READ_REGISTERS = _READ_SOCIETY | {
 _HOUSEHOLD = frozenset({"property.household.manage", "property.vehicle.manage"})
 # The office may look a visitor up, but never answers for a household.
 _AT_HOME = _HOUSEHOLD | {"complaints.home.create", "visitors.household.manage"}
-_WATCH_GATE = frozenset({"visitors.entry.read", "visitors.gate.manage", "visitors.incident.read"})
+_WATCH_GATE = frozenset(
+    {
+        "visitors.entry.read",
+        "visitors.gate.manage",
+        "visitors.helper.manage",
+        "visitors.incident.read",
+    }
+)
 # `work` says who can be given a complaint.
 _HANDLE_COMPLAINTS = frozenset({"complaints.complaint.manage", "complaints.complaint.work"})
 _KEEP_REGISTERS = _HOUSEHOLD | {

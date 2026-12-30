@@ -20,17 +20,21 @@ from app.modules.visitors.api.schemas import (
     GateBoard,
     GateFlatList,
     GateFlatView,
+    GateHelperBoard,
+    GateHelperView,
     GateIncidentList,
     GateIncidentView,
     GateName,
     GatePassView,
     GateVisitView,
+    HelperExit,
+    HelperGate,
     IncidentInput,
     PassEntryInput,
     VisitInput,
     VisitMove,
 )
-from app.modules.visitors.application import at_gate, in_office
+from app.modules.visitors.application import at_gate, helpers, in_office
 from app.modules.visitors.application.common import (
     RECORD,
     REPORT_INCIDENT,
@@ -179,6 +183,74 @@ def post_enter(
             read_rule(uow),
         ),
     )
+
+
+# Daily help
+
+
+def _helper(found: helpers.HelperAtGate) -> GateHelperView:
+    row, stay = found.row, found.stay
+    return GateHelperView(
+        id=row.id,
+        number=row.number,
+        name=row.name,
+        kind=row.kind,
+        flats=[
+            f"{place.unit_label}, {place.building}" if place.building else place.unit_label
+            for place in found.flats
+        ],
+        entered_at=stay.entered_at if stay else None,
+        left_at=stay.left_at if stay else None,
+    )
+
+
+@router.get(
+    "/gate/helpers",
+    operation_id="listGateHelpers",
+    summary="Daily help: who is inside, and who may come in",
+)
+def get_helpers(
+    uow: Records,
+    clock: ClockDep,
+    q: Annotated[str | None, Query(min_length=1, max_length=40)] = None,
+) -> GateHelperBoard:
+    board = helpers.read_helper_board(uow, clock, q)
+    return GateHelperBoard(
+        now=clock.now(),
+        inside=[_helper(one) for one in board.inside],
+        others=[_helper(one) for one in board.others],
+        more=board.more,
+    )
+
+
+@router.post(
+    "/gate/helpers/{helper_id}/enter",
+    operation_id="helperComesIn",
+    summary="They come in. Every flat that wants to know is told",
+    responses=CONFLICT,
+)
+def post_helper_enter(
+    uow: Records, clock: ClockDep, command: Command, helper_id: uuid.UUID, body: HelperGate
+) -> GateHelperView:
+    return command.run(
+        uow,
+        RECORD,
+        body,
+        GateHelperView,
+        lambda: _helper(helpers.let_helper_in(uow, clock, helper_id, body.gate_id)),
+    )
+
+
+@router.post(
+    "/gate/helpers/{helper_id}/leave",
+    operation_id="helperLeaves",
+    summary="They leave, or have left without anybody writing it down",
+    responses=CONFLICT,
+)
+def post_helper_leave(
+    uow: Records, clock: ClockDep, helper_id: uuid.UUID, body: HelperExit
+) -> GateHelperView:
+    return _helper(helpers.let_helper_out(uow, clock, helper_id, seen=body.seen))
 
 
 def _incident(found: in_office.IncidentDetail) -> GateIncidentView:

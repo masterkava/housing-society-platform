@@ -113,6 +113,7 @@ R read, W create and update, A approve, P post, V reverse, X export, – none. "
 | Complaints | RW | R | RWA | R | R | – | – | RWA | Own RW | Own RW | Own RW | – | assigned |
 | Maintenance contracts | RW | R | RW | R | R | R | R | RW | – | – | – | – | – |
 | Visitors | R | – | R | – | – | – | – | R | Own RW, when living there | Own RW | Own RW | gate | – |
+| List of daily help | RW | – | RW | – | – | – | – | RW | Own RW, when living there | Own RW | Own RW | gate | – |
 | Incidents | R | R | RA | – | R | – | – | RWA | – | – | – | create, own shift R | – |
 | Member register | R | R | RWA | R | R | – | R | – | Own R | – | – | – | – |
 | Representation | R | R | RA | – | – | – | – | – | Own W | – | – | – | – |
@@ -197,6 +198,7 @@ Step-up authentication, within the last 10 minutes, is needed to approve refunds
 |---|---|
 | Unit label and host's display name | Phone numbers, email, ownership, dues, documents |
 | Whether a visitor is expected and approved | Visitor history beyond the current shift, except those still inside |
+| Name, kind, number and flats of daily help, and whether they are inside | Their attendance on earlier days |
 | Vehicle number and unit | Professional profiles, community content |
 
 Calls to residents use a masked-calling provider, or a "ring resident" notification that does not reveal the number. These limits are enforced by separate gate endpoints returning minimal data, not by hiding fields on the screen.

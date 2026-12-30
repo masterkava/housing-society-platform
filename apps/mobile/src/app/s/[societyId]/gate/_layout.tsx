@@ -14,9 +14,9 @@ export default function GateTabs() {
     <GatePlace>
       <Tabs
         screenLayout={({ children }) => <Fresh>{children}</Fresh>}
-        screenOptions={tabLook(view, 14)}
+        screenOptions={tabLook(view, 13)}
       >
-        {(["now", "expected", "inside", "more"] as const).map((name) => (
+        {(["now", "helpers", "expected", "inside", "more"] as const).map((name) => (
           <Tabs.Screen
             key={name}
             name={name}
