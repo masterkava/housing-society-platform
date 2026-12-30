@@ -154,7 +154,9 @@ Class: P platform, A platform data about one society, U user, S society, B bridg
 | `assets.asset`, `maintenance_schedule`, `work_order`, `meter`, `meter_reading` | Meter readings unique per meter and time |
 | `directory.professional_profile` | Party, consent record, fields each with visibility |
 | `community.group`, `conversation`, `message`, `listing`, `moderation_case` | Retention per type |
-| `announcements.notice`, `audience_rule`, `event`, `poll`, `poll_response` | Audience resolved at send time and recorded |
+| `announcements.notice` | Kind, text, last day, status. The audience is a small JSON object of groups, buildings and flats, because it is always read whole. A trigger keeps the text of a sent notice |
+| `announcements.recipient` | Whom a notice was meant for when it was sent, once per login, or per person without one. Append only |
+| `announcements.event`, `poll`, `poll_response` | Later |
 | `amenities.amenity`, `booking_rule`, `booking` | Overlap prevented by constraint for single-capacity amenities |
 | `governance.meeting`, `agenda_item`, `attendance`, `resolution`, `ballot`, `ballot_eligibility`, `vote`, `compliance_item` | Eligibility comes from the member register and is frozen. One vote record per eligibility |
 | `documents.document`, `document_version`, `access_rule` | Checksum, storage key, scan status, classification |

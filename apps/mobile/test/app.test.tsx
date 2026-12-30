@@ -19,6 +19,7 @@ import { Dues, OneBill, OneReceipt, Statement } from "../src/features/dues";
 import { Homes } from "../src/features/home";
 import { NewTenant, OneApplication } from "../src/features/letting";
 import { Me } from "../src/features/me";
+import { Notices, OneNotice } from "../src/features/notices";
 import { Shell } from "../src/features/shell";
 import { Societies } from "../src/features/societies";
 import { Society } from "../src/features/society";
@@ -45,6 +46,8 @@ function open(page: ReactNode, routes: Record<string, Handler> = {}, kept: strin
     "GET /me/societies": () => [200, societies],
     "GET /me/invitations": () => [200, { items: [] }],
     [`GET ${at("/my-tenant-applications")}`]: () => [200, { items: [] }],
+    [`GET ${at("/my-notices")}`]: () => [200, { items: [], next_cursor: null }],
+    [`GET ${at("/my-alert-choices")}`]: () => [200, { items: [] }],
     ...routes,
   };
   const send = async (request: Request) => {
@@ -362,4 +365,74 @@ test("the statement begins with the latest", async () => {
   await noFaults();
   await user.click(rows[0]!);
   expect(went).toMatchObject([{ params: { receiptId: "r1" } }]);
+});
+
+const painting = {
+  id: "n1", kind: "general", title: "Painting begins", body: "From Monday.\nPark elsewhere.", sent_at: "2027-01-10T05:00:00Z",
+  show_until: "2027-02-01", current: true, unread: true,
+}; // prettier-ignore
+const gas = { ...painting, id: "n2", kind: "emergency", title: "Gas leak in Tower A", body: "Leave by the stairs." };
+const notices = (...items: unknown[]): Record<string, Handler> => ({
+  [`GET ${at("/my-notices")}`]: () => [200, { items, next_cursor: null }],
+});
+
+test("notices that still matter come first, and new ones say so", async () => {
+  const old = { ...painting, id: "n3", title: "Holi", current: false, unread: false };
+  const { user } = open(<Notices />, notices(gas, old, painting));
+  const rows = await screen.findAllByRole("link", { name: /Gas|Holi|Painting/ });
+  expect(rows.map((row) => row.getAttribute("aria-label"))).toEqual([
+    m.notices.open(gas.title, true), m.notices.open(painting.title, true), "Holi",
+  ]); // prettier-ignore
+  await noFaults();
+  await user.click(rows[1]!);
+  expect(went).toMatchObject([{ params: { societyId: LAKE, noticeId: "n1" } }]);
+});
+
+test("somebody without notices is told what will be here", async () => {
+  open(<Notices />);
+  expect(await screen.findByText(m.notices.none)).toBeTruthy();
+});
+
+test("opening a notice tells the office once that it was read", async () => {
+  let unread = true;
+  const { sent } = open(<OneNotice noticeId="n1" />, {
+    [`GET ${at("/my-notices/n1")}`]: () => [200, { ...painting, unread }],
+    [`POST ${at("/my-notices/n1/read")}`]: () => {
+      unread = false;
+      return [204, null];
+    },
+  });
+  expect(await screen.findByText(/Park elsewhere/)).toBeTruthy();
+  await waitFor(() => expect(unread).toBe(false));
+  await noFaults();
+  expect(sent(`POST ${at("/my-notices/n1/read")}`)).toHaveLength(1);
+});
+
+test("a notice that was taken back says that it is gone", async () => {
+  open(<OneNotice noticeId="n1" />, { [`GET ${at("/my-notices/n1")}`]: () => problem(404, "resource.not_found") });
+  expect(await screen.findByText(m.errors["resource.not_found"]!)).toBeTruthy();
+});
+
+test("an unread emergency stands above the home", async () => {
+  const { user } = open(<Homes />, { ...homes(home), ...notices(painting, gas, { ...gas, id: "n4", title: "Fire", unread: false }) });
+  await user.click(await screen.findByRole("link", { name: /Gas leak/ }));
+  expect(went).toMatchObject([{ params: { noticeId: "n2" } }]);
+  expect(screen.queryByText("Fire")).toBeNull();
+  expect(screen.queryByText(painting.title)).toBeNull();
+});
+
+test("somebody decides what rings on their phone", async () => {
+  let push = true;
+  const { sent, user } = open(<Me />, {
+    [`GET ${at("/my-record")}`]: () => [200, { party: null, contacts: [] }],
+    [`GET ${at("/my-alert-choices")}`]: () => [200, { items: [{ category: "service", push: true }, { category: "community", push }] }],
+    [`PUT ${at("/my-alert-choices")}`]: () => {
+      push = false;
+      return [200, { items: [] }];
+    },
+  });
+  const community = m.alerts.of.community!;
+  await user.click(await screen.findByRole("switch", { name: community }));
+  await waitFor(() => expect((screen.getByRole("switch", { name: community }) as HTMLInputElement).checked).toBe(false));
+  expect(sent(`PUT ${at("/my-alert-choices")}`)).toEqual([{ category: "community", push: false }]);
 });

@@ -158,6 +158,8 @@ Accepted when:
 - a complaint escalates on time;
 - a restricted document cannot be opened with an expired or copied link.
 
+*Built and tested with invented data*: the first point, on the server, in the office and in the residents' app. The alert on a phone goes to a pretend service until there is a push account. SMS, WhatsApp and email wait for a provider. Attachments, writing notices in the app and removal of old notices are not built yet.
+
 **Pilot go-live gate**
 - Two billing cycles in parallel with existing books, reconciled. The shadow cycle may count as the first.
 - Accountant sign-off on statements. Legal sign-off on notices and terms.

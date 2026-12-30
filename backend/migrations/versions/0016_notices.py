@@ -4,8 +4,8 @@ from alembic import op
 
 from migrations.support import create_society_table
 
-revision = "0015"
-down_revision = "0014"
+revision = "0016"
+down_revision = "0015"
 branch_labels = None
 depends_on = None
 

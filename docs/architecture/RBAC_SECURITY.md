@@ -121,6 +121,7 @@ Notes:
 - A reversal is prepared by the accountant and approved by the Treasurer. No role can do both for the same entry.
 - The accountant opens months and asks to close them, and the Treasurer closes. The Treasurer asks to reopen, and the Chairman or the Secretary agrees. The Secretary sees the periods for this, but not the books.
 - The Society Admin does not see member dues by default. Many societies will combine roles, which is allowed and visible in the audit report.
+- Notices: whoever may publish may also publish their own. An emergency notice needs no second person, because it cannot wait. The Society Admin, Chairman, Secretary and Facility Manager may send one, and each is audited. "R" for the committee includes who got and read a notice. For everybody else it means the notices meant for them.
 - Tenant applications: owners ask and confirm, the office checks, and the Secretary approves. The Chairman may approve too, because nobody decides about their own flat.
 - The tenant sees dues only when the owner delegates it (PO-11).
 - A financial defaulter's restrictions, if bye-laws impose any, are policy and never remove gate or safety functions.

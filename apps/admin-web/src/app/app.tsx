@@ -33,6 +33,7 @@ import { BuildingsPage } from "../features/buildings";
 import { CommitteePage } from "../features/committee";
 import { FlatPage } from "../features/flat";
 import { ImportPage } from "../features/import";
+import { EditNoticePage, noticeSearch, NoticePage, NoticesPage } from "../features/notices/notices";
 import { OverviewPage } from "../features/overview";
 import { ParkingPage } from "../features/parking";
 import { PeoplePage, PersonPage } from "../features/people";
@@ -96,6 +97,7 @@ function SocietySwitcher() {
 function SocietyFrame() {
   const societyId = useSocietyId();
   const capabilities = useCapabilities();
+  const seesNotices = useMay("announcements.notice.read");
   const seesStructure = useMay("society.structure.read");
   const seesPeople = useMay("people.party.read");
   const seesRegister = useMay("property.register.read");
@@ -115,6 +117,11 @@ function SocietyFrame() {
         <Link to="/s/$societyId" params={params} activeOptions={{ exact: true }}>
           {m.nav.overview}
         </Link>
+        {seesNotices && (
+          <Link to="/s/$societyId/notices" params={params}>
+            {m.notices.title}
+          </Link>
+        )}
         {seesStructure && (
           <Link to="/s/$societyId/buildings" params={params}>
             {m.nav.buildings}
@@ -282,6 +289,31 @@ const tenant = createRoute({
   },
 });
 const committee = createRoute({ getParentRoute: () => society, path: "/committee", component: CommitteePage });
+const notices = createRoute({
+  getParentRoute: () => society,
+  path: "/notices",
+  component: function Notices() {
+    return <NoticesPage show={notices.useSearch().show} />;
+  },
+  validateSearch: noticeSearch,
+});
+const newNotice = createRoute({ getParentRoute: () => society, path: "/notices/new", component: () => <EditNoticePage /> });
+const notice = createRoute({
+  getParentRoute: () => society,
+  path: "/notices/$noticeId",
+  component: function One() {
+    const { noticeId } = notice.useParams();
+    return <NoticePage key={noticeId} noticeId={noticeId} />;
+  },
+});
+const editNotice = createRoute({
+  getParentRoute: () => society,
+  path: "/notices/$noticeId/edit",
+  component: function Change() {
+    const { noticeId } = editNotice.useParams();
+    return <EditNoticePage key={noticeId} noticeId={noticeId} />;
+  },
+});
 const access = createRoute({ getParentRoute: () => society, path: "/access", component: AccessPage });
 const settings = createRoute({ getParentRoute: () => society, path: "/settings", component: SettingsPage });
 const books = createRoute({ getParentRoute: () => society, path: "/books", component: BooksPage });
@@ -408,6 +440,10 @@ const createAppRouter = (history?: RouterHistory) =>
         tenants,
         tenant,
         committee,
+        notices,
+        newNotice,
+        notice,
+        editNotice,
         access,
         settings,
         books,

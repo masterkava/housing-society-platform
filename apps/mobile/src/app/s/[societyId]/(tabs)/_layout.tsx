@@ -3,9 +3,11 @@ import { Tabs } from "expo-router/js-tabs";
 
 import { TabIcon } from "../../../../components/tab-icon";
 import { FONT } from "../../../../components/ui";
+import { useUnreadNotices } from "../../../../features/notices";
 import { m } from "../../../../i18n";
 
 export default function ResidentTabs() {
+  const unread = useUnreadNotices();
   return (
     <Tabs
       screenOptions={{
@@ -16,11 +18,16 @@ export default function ResidentTabs() {
         tabBarStyle: { minHeight: 62, paddingTop: 6 },
       }}
     >
-      {(["home", "dues", "society", "me"] as const).map((name) => (
+      {(["home", "dues", "notices", "society", "me"] as const).map((name) => (
         <Tabs.Screen
           key={name}
           name={name}
-          options={{ title: m.tabs[name], tabBarIcon: ({ color }) => <TabIcon name={name} color={String(color)} /> }}
+          options={{
+            title: m.tabs[name],
+            tabBarIcon: ({ color }) => <TabIcon name={name} color={String(color)} />,
+            ...(name === "notices" && unread > 0 ? { tabBarBadge: unread } : {}),
+            tabBarBadgeStyle: { backgroundColor: colours.brick, color: "#fff", fontFamily: FONT.strong },
+          }}
         />
       ))}
     </Tabs>

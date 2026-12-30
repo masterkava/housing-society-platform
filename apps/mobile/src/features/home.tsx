@@ -27,6 +27,7 @@ import {
 import { m } from "../i18n";
 import { type Home, OTHERS, type Other, useHomes } from "./homes";
 import { OpenApplications } from "./letting";
+import { Emergencies } from "./notices";
 import { SocietyName } from "./societies";
 
 type Household = Schemas["OccupancyView"];
@@ -47,6 +48,7 @@ export function Homes() {
   return (
     <Screen>
       <SocietyName societyId={societyId} />
+      <Emergencies />
       {homes.isPending && <Loading />}
       <Failure error={homes.error} retry={() => void homes.refetch()} />
       {homes.data?.items.length === 0 && (

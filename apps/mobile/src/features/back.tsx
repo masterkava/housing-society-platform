@@ -6,7 +6,7 @@ import { LinkButton } from "../components/ui";
 import { m } from "../i18n";
 
 /** Back to where somebody came from, or to a tab if they came by a link. */
-export function Back({ to }: { to: "home" | "dues" }) {
+export function Back({ to }: { to: "home" | "dues" | "notices" }) {
   const router = useRouter();
   const societyId = useSocietyId();
   return (

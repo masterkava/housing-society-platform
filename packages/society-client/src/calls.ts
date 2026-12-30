@@ -36,11 +36,12 @@ export function useChange<T, V = void>(send: (value: V) => Call<T>, done?: (save
   });
 }
 
-/** Reads a long list page by page. */
+/** Reads a long list page by page. `every` asks again after so many milliseconds. */
 export function usePages<T>(
   key: unknown[],
   read: (cursor: string | undefined) => Call<{ items: T[]; next_cursor?: string | null }>,
   enabled = true,
+  every?: number,
 ) {
   const api = useApi();
   const society_id = useSocietyId();
@@ -50,6 +51,7 @@ export function usePages<T>(
     queryFn: ({ pageParam }) => result(read(pageParam)(api, { society_id })),
     getNextPageParam: (page) => page.next_cursor ?? undefined,
     enabled,
+    ...(every ? { refetchInterval: every } : {}),
   });
   return { ...query, rows: query.data?.pages.flatMap((page) => page.items) };
 }

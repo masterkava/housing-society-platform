@@ -5,6 +5,7 @@ import { Switch } from "react-native";
 
 import { Button, Card, Failure, Heading, Line, Loading, Quiet, Screen, Title, Words } from "../components/ui";
 import { m } from "../i18n";
+import { AlertChoices } from "./alerts";
 import { SocietyName } from "./societies";
 
 type Contact = Schemas["ContactView"];
@@ -60,6 +61,7 @@ export function Me() {
           })}
         </Card>
       )}
+      <AlertChoices />
       <Button title={m.signIn.out} onPress={() => void session.signOut()} />
     </Screen>
   );

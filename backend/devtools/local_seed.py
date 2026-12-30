@@ -29,6 +29,7 @@ from app.modules.platform.application.staff import add_staff
 from app.modules.platform.application.staff_access import find_staff
 from app.modules.platform.infrastructure.tables import SocietyRegistration
 from devtools.local_books import keep_example_books
+from devtools.local_notices import put_up_example_notices
 from devtools.local_staff_issuer import STAFF
 
 GREEN_PARK = uuid.UUID("01900000-0000-7000-8000-00000000000a")
@@ -152,6 +153,7 @@ def seed(settings: ApiSettings, platform_database_url: str) -> None:
         SocietyContext(GREEN_PARK, SYSTEM, "local-seed"), DenyAll()
     ) as uow:
         _let_owner_in(uow, FARAH, now)
+    put_up_example_notices(society_side, SystemClock(), GREEN_PARK, writer=ASHA, publisher=DEVAN)
     for database in (platform, society_side, identity_side):
         database.close()
 
