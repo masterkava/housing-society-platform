@@ -53,7 +53,7 @@ A fixed society with a full year of activity has expected statements prepared by
 | Webhooks | Same event 100 times in parallel gives one incoming payment. Events out of order. Late capture. Wrong amount. Bad signature. Capture while the society is suspended |
 | Reversal | Reverse twice refused. Bounce restores dues |
 | Year end | Provisional close, audit adjustment, one closing entry, opening position, posting refused afterwards, income statement unaffected by closing |
-| Reconciliation | Overlapping statements, two identical genuine lines, one settlement to many payments |
+| Reconciliation | Overlapping statements, two identical genuine lines, one line for many payments, a day that a later file tells differently, a figure that changes between handing in and completing. One settlement to many payments, with online payments |
 
 ## 4. Isolation tests
 

@@ -107,6 +107,7 @@ R read, W create and update, A approve, P post, V reverse, X export, – none. "
 | Vendor invoices | – | RA | R | RAPX | – | RWX | RW | – | – | – | – | – |
 | Vendors, their payments and the budget | – | RA | R | RAP | – | RW, records payments | vendors R | – | – | – | – | – |
 | Rules for approval of spending | – | RA | R | R | – | RW | R | – | – | – | – | – |
+| Bank statements and their comparison | – | R | – | R, completes | – | RW, prepares | – | – | – | – | – | – |
 | Refunds and waivers | – | RA | – | RAP | – | RW | – | – | – | – | – | – |
 | Complaints | RW | R | RWA | R | R | – | RWA | Own RW | Own RW | Own RW | – | assigned |
 | Visitors | R | – | R | – | – | – | R | Own RW, when living there | Own RW | Own RW | gate | – |
@@ -125,6 +126,7 @@ Notes:
 - A reversal is prepared by the accountant and approved by the Treasurer. No role can do both for the same entry.
 - The accountant opens months and asks to close them, and the Treasurer closes. The Treasurer asks to reopen, and the Chairman or the Secretary agrees. The Secretary sees the periods for this, but not the books.
 - Vendor bills and payments: the treasurer approves, and the Chairman agrees above the society's limit and for restricted funds. New bank details of a vendor are entered by the accountant and confirmed by the treasurer. Full account numbers are shown only to these two.
+- Bank statements: the accountant brings them in, matches them and hands in the comparison of a day. The Treasurer completes it or sends it back, with a fresh second factor, and may reopen the latest one. Completing needs another person than handing in.
 - The Society Admin does not see member dues by default. Many societies will combine roles, which is allowed and visible in the audit report.
 - Notices: whoever may publish may also publish their own. An emergency notice needs no second person, because it cannot wait. The Society Admin, Chairman, Secretary and Facility Manager may send one, and each is audited. "R" for the committee includes who got and read a notice. For everybody else it means the notices meant for them.
 - Complaints: whoever works on them needs a role for it (Society Admin, Secretary, Facility Manager or Staff) and sees only what they were given. A facility manager of one building has these rights there only. The office can close a complaint without work on it, but it has to say why, and the resident can object for 14 days.

@@ -14,6 +14,7 @@ import app.modules.documents.infrastructure.tables
 import app.modules.expenses.infrastructure.tables
 import app.modules.identity.infrastructure.tables
 import app.modules.notifications.infrastructure.tables
+import app.modules.payments.infrastructure.bank_tables
 import app.modules.payments.infrastructure.tables
 import app.modules.people.infrastructure.tables
 import app.modules.platform.infrastructure.tables
@@ -43,6 +44,7 @@ from app.modules.complaints.public import CONFIRMATION_LAPSED, DEADLINE_PASSED, 
 from app.modules.expenses.public import bring_vendors, vendor_items_agree
 from app.modules.identity.public import ContactVault
 from app.modules.notifications.public import MESSAGE_DUE, AlertProvider, AlertSender
+from app.modules.payments.public import bank_accounts_confirmed, bank_matches_agree
 from app.modules.platform.public import ADMINISTRATOR_INVITED
 from app.modules.property.public import RegisterRoles
 from app.modules.system.public import system_check_job
@@ -57,7 +59,8 @@ def build_accounting() -> AccountingHttp:
     """What members and vendors are owed or owe has names and checks of its own."""
     return AccountingHttp(
         names=(ReceivableNames(),),
-        checks=(open_items_agree, bills_complete, vendor_items_agree),
+        checks=(open_items_agree, bills_complete, vendor_items_agree, bank_matches_agree),
+        notes=(bank_accounts_confirmed,),
     )
 
 

@@ -58,7 +58,7 @@ Each port belongs to the module that needs it and is expressed in that module's 
 | Port | Owner | First adapter | Alternatives |
 |---|---|---|---|
 | Payment gateway | `payments` | Razorpay or Cashfree (PO-04) | The other |
-| Bank statement parser | `payments` | CSV and spreadsheet with a format per bank | CAMT.053, MT940, account aggregator |
+| Bank statement parser | `payments` | CSV and spreadsheet. The office app reads the file into cells, and the server finds the columns and proves the balances (ADR-045) | CAMT.053, MT940, account aggregator |
 | SMS | `notifications` | A provider registered for DLT | A second provider for OTP failover |
 | WhatsApp | `notifications` | WhatsApp Business Platform, directly or by a partner | |
 | Email | `notifications` | Amazon SES | Any SMTP provider |

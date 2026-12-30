@@ -20,6 +20,7 @@ worked out from the posted lines.
 | `application/vouchers.py` | What people write themselves, and reversals |
 | `application/periods.py` | Opening and closing months, and closing a year |
 | `application/reports.py` | Statements and ledgers |
+| `application/money.py` | Movements of a bank account, for comparing it with the bank |
 | `application/checks.py` | Invariants 1, 5, 6, 14 and 16 on live data |
 
 ## Invariants

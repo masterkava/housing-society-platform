@@ -1,5 +1,6 @@
 import { labels } from "@hsp/domain";
 
+import { bank } from "./en-bank";
 import { billing } from "./en-billing";
 import { books } from "./en-books";
 import { complaints } from "./en-complaints";
@@ -13,6 +14,7 @@ import { gate } from "./en-gate";
 export const en = {
   ...labels,
   ...books,
+  ...bank,
   ...billing,
   ...expenses,
   ...notices,

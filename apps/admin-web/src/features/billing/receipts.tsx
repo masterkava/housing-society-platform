@@ -179,6 +179,7 @@ export function PaymentPage({ paymentId }: { paymentId: string }) {
             [m.receipts.payer, payment.payer],
             [m.receipts.into, accounts?.find((one) => one.id === payment.money_account_id)?.name],
             [m.receipts.clearedLabel, day(payment.cleared_on)],
+            [m.receipts.inBank, day(payment.in_bank_on)],
             [m.receipts.bouncedLabel, day(payment.bounced_on)],
             [m.receipts.bounceReason, payment.bounce_reason],
             [m.receipts.cancelledLabel, day(payment.cancelled_on)],

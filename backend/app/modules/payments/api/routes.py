@@ -57,10 +57,11 @@ def _payments(uow: SocietyUnitOfWork, found: Sequence[reading.PaymentShown]) -> 
     names = names_of(
         uow, {who for one in found for who in (one.payment.created_by, one.payment.cancel_asked_by)}
     )
+    at_bank = reading.days_at_bank(uow, {one.payment.id for one in found})
     me = uow.context.actor.user_id
     computed = {
         "cancel_asked", "cancel_asked_by", "cancel_asked_by_me", "recorded_by", "recorded_by_me",
-        "receipts",
+        "receipts", "in_bank_on",
     }  # fmt: skip
 
     def show(one: reading.PaymentShown) -> PaymentView:
@@ -75,13 +76,14 @@ def _payments(uow: SocietyUnitOfWork, found: Sequence[reading.PaymentShown]) -> 
             cancel_asked_by_me=row.cancel_asked_by == me,
             recorded_by=names.get(row.created_by) if row.created_by else None,
             recorded_by_me=row.created_by == me,
+            in_bank_on=at_bank.get(row.id),
             receipts=[ReceiptView.model_validate(receipt) for receipt in one.receipts],
         )
 
     return [show(one) for one in found]
 
 
-def _payment(uow: SocietyUnitOfWork, row: IncomingPayment) -> PaymentView:
+def payment_view(uow: SocietyUnitOfWork, row: IncomingPayment) -> PaymentView:
     return _payments(uow, reading.with_receipts(uow, [row]))[0]
 
 
@@ -97,7 +99,7 @@ def _receipt(found: reading.ReceiptShown) -> ReceiptDetailView:
     )
 
 
-def _shares(shares: Sequence[ShareInput]) -> list[Share]:
+def shares_of(shares: Sequence[ShareInput]) -> list[Share]:
     return [Share(one.amount, one.account_id, one.unit_id) for one in shares]
 
 
@@ -133,13 +135,13 @@ def get_waiting(uow: Reads) -> WaitingView:
     responses=CONFLICT,
 )
 def post_payment(uow: Records, clock: ClockDep, command: Once, body: PaymentInput) -> PaymentView:
-    new = NewPayment(**body.model_dump(exclude={"shares"}), shares=_shares(body.shares))
+    new = NewPayment(**body.model_dump(exclude={"shares"}), shares=shares_of(body.shares))
     return command.run(
         uow,
         RECORD,
         body,
         PaymentView,
-        lambda: _payment(uow, recording.record_payment(uow, clock, new)),
+        lambda: payment_view(uow, recording.record_payment(uow, clock, new)),
     )
 
 
@@ -157,8 +159,8 @@ def get_payment(uow: Reads, payment_id: uuid.UUID) -> PaymentView:
 def post_match(
     uow: Records, clock: ClockDep, payment_id: uuid.UUID, body: MatchInput
 ) -> PaymentView:
-    row = recording.match_payment(uow, clock, payment_id, _shares(body.shares))
-    return _payment(uow, row)
+    row = recording.match_payment(uow, clock, payment_id, shares_of(body.shares))
+    return payment_view(uow, row)
 
 
 @router.post(
@@ -171,7 +173,7 @@ def post_clear(
     uow: Confirms, clock: ClockDep, payment_id: uuid.UUID, body: ClearInput
 ) -> PaymentView:
     row = recording.clear_cheque(uow, clock, payment_id, body.on, body.bank_account_id)
-    return _payment(uow, row)
+    return payment_view(uow, row)
 
 
 @router.post(
@@ -184,7 +186,7 @@ def post_bounce(
     uow: Confirms, clock: ClockDep, payment_id: uuid.UUID, body: BounceInput
 ) -> PaymentView:
     row = recording.bounce_cheque(uow, clock, payment_id, Bounce(**body.model_dump()))
-    return _payment(uow, row)
+    return payment_view(uow, row)
 
 
 @router.post(
@@ -196,7 +198,7 @@ def post_bounce(
 def post_request_cancel(
     uow: Records, clock: ClockDep, payment_id: uuid.UUID, body: ReasonInput
 ) -> PaymentView:
-    return _payment(uow, recording.ask_to_cancel(uow, clock, payment_id, body.reason))
+    return payment_view(uow, recording.ask_to_cancel(uow, clock, payment_id, body.reason))
 
 
 @router.post(
@@ -206,7 +208,7 @@ def post_request_cancel(
     responses=CONFLICT,
 )
 def post_cancel(uow: ApprovesCancellation, clock: ClockDep, payment_id: uuid.UUID) -> PaymentView:
-    return _payment(uow, recording.approve_cancellation(uow, clock, payment_id))
+    return payment_view(uow, recording.approve_cancellation(uow, clock, payment_id))
 
 
 @router.post(
@@ -218,7 +220,7 @@ def post_cancel(uow: ApprovesCancellation, clock: ClockDep, payment_id: uuid.UUI
 def post_refuse_cancel(
     uow: ApprovesCancellation, clock: ClockDep, payment_id: uuid.UUID, body: ReasonInput
 ) -> PaymentView:
-    return _payment(uow, recording.refuse_cancellation(uow, clock, payment_id, body.reason))
+    return payment_view(uow, recording.refuse_cancellation(uow, clock, payment_id, body.reason))
 
 
 @router.get("/receipts/{receipt_id}", operation_id="getReceipt", summary="A receipt, to print")

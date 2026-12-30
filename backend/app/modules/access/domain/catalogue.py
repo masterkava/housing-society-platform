@@ -97,6 +97,10 @@ PERMISSIONS: Mapping[str, Permission] = {
     "payments.deposit.confirm": ALWAYS,
     "payments.own.read": ALWAYS,
     "payments.receipt.read": ALWAYS,
+    "payments.reconciliation.complete": Permission(),
+    "payments.reconciliation.prepare": Permission(),
+    "payments.statement.import": Permission(),
+    "payments.statement.read": ALWAYS,
     "payments.receipt.record": ALWAYS,
     "people.contact.read": ALWAYS,
     "people.document.record": Permission(),
@@ -230,6 +234,7 @@ _READ_BOOKS = frozenset(
         "expenses.invoice.read",
         "expenses.payment.read",
         "payments.receipt.read",
+        "payments.statement.read",
     }
 )
 
@@ -328,6 +333,7 @@ ROLE_PERMISSIONS: Mapping[RoleKey, frozenset[str]] = {
         "expenses.invoice.approve",
         "expenses.payment.approve",
         "payments.cancellation.approve",
+        "payments.reconciliation.complete",
         "payments.deposit.confirm",
     },
     RoleKey.COMMITTEE_MEMBER: _READ_REGISTERS | {"visitors.incident.read"},
@@ -350,6 +356,8 @@ ROLE_PERMISSIONS: Mapping[RoleKey, frozenset[str]] = {
         "expenses.vendor.manage",
         "payments.deposit.confirm",
         "payments.receipt.record",
+        "payments.reconciliation.prepare",
+        "payments.statement.import",
         "property.register.read",
     },
     RoleKey.FACILITY_MANAGER: _READ_SOCIETY

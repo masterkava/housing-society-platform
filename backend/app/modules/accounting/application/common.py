@@ -58,6 +58,12 @@ class LedgerCheck(Protocol):
     def __call__(self, uow: SocietyUnitOfWork) -> CheckResult: ...
 
 
+class ClosingNote(Protocol):
+    """What another module says about closing on that day. It warns, and never stops anybody."""
+
+    def __call__(self, uow: SocietyUnitOfWork, until: date) -> CheckResult: ...
+
+
 class Books:
     """All accounts and funds of the society. There are at most a few hundred."""
 

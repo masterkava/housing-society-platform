@@ -19,6 +19,7 @@ from app.modules.accounting.application.common import (
     READ_PERIODS,
     Books,
     CheckResult,
+    ClosingNote,
     LedgerCheck,
     audit,
     periods_of,
@@ -104,10 +105,14 @@ class Readiness:
     checks: Sequence[CheckResult]
     waiting_vouchers: int
     unidentified: str | None
+    notes: Sequence[CheckResult]
 
 
 def closing_readiness(
-    uow: SocietyUnitOfWork, period_id: uuid.UUID, more: Sequence[LedgerCheck]
+    uow: SocietyUnitOfWork,
+    period_id: uuid.UUID,
+    more: Sequence[LedgerCheck],
+    notes: Sequence[ClosingNote] = (),
 ) -> Readiness:
     uow.authorise(READ_PERIODS)
     period = get_row(uow, Period, period_id)
@@ -118,7 +123,10 @@ def closing_readiness(
         if account == unidentified
     )
     return Readiness(
-        run_checks(uow, more), waiting_in(uow, period), f"{left:.2f}" if left else None
+        run_checks(uow, more),
+        waiting_in(uow, period),
+        f"{left:.2f}" if left else None,
+        [note(uow, period.ends_on) for note in notes],
     )
 
 

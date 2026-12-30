@@ -32,8 +32,10 @@ const NAMES = new Map(Object.entries(COLUMNS).map(([key, title]) => [plain(title
  * or tab where the computer uses one. */
 export function parseCsv(text: string): string[][] {
   const source = text.replace(/^\uFEFF/, "");
-  const first = source.slice(0, source.search(/\r?\n|$/));
-  const comma = [",", ";", "\t"].sort((a, b) => first.split(b).length - first.split(a).length)[0]!;
+  // A bank writes its own name and address above the table, so the first line may have no sign.
+  const top = source.split("\n", 60);
+  const most = (sign: string) => Math.max(...top.map((line) => line.split(sign).length));
+  const comma = ["\t", ";", ","].reduce((best, sign) => (most(sign) > most(best) ? sign : best));
   const rows: string[][] = [[]];
   let cell = "";
   let quoted = false;

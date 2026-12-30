@@ -97,6 +97,9 @@ class ReadinessView(ApiModel):
     checks: list[LedgerCheckView] = Field(description="Closing is refused while one of them fails")
     waiting_vouchers: int
     unidentified: str | None = Field(description="Money received that nobody has explained yet")
+    notes: list[LedgerCheckView] = Field(
+        description="What other parts of the program say. They warn and do not stop the closing"
+    )
 
 
 # Accounts, funds and deposits

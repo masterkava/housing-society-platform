@@ -58,6 +58,8 @@ def sample_rows(society_id: uuid.UUID, clock: FakeClock) -> dict[str, Any]:
     message_id, vendor_id, vendor_item_id, notice_id = (uuid.uuid7() for _ in range(4))
     gate_id, pass_id = uuid.uuid7(), uuid.uuid7()
     payment_id, first = uuid.uuid7(), date(2027, 1, 1)
+    bank_account_id, statement_id, statement_line_id = (uuid.uuid7() for _ in range(3))
+    journal_line_id, voucher_id, match_id = (uuid.uuid7() for _ in range(3))
     # Of a bill or a note.
     numbered = {
         "society_id": society_id, "year_id": year_id, "serial": 1, "number": "1", "line_count": 1,
@@ -273,14 +275,16 @@ def sample_rows(society_id: uuid.UUID, clock: FakeClock) -> dict[str, Any]:
         },
         "accounting.journal_line": [
             {
-                "id": uuid.uuid7(), "society_id": society_id, "entry_id": entry_id,
+                "id": line_id, "society_id": society_id, "entry_id": entry_id,
                 "entry_date": date(2027, 1, 5), "position": position, "account_id": account,
                 "fund_id": fund_id, "debit": debit, "credit": 10 - debit,
             }
-            for position, account, debit in ((1, bank_id, 10), (2, surplus_id, 0))
+            for line_id, position, account, debit in (
+                (journal_line_id, 1, bank_id, 10), (uuid.uuid7(), 2, surplus_id, 0),
+            )
         ],
         "accounting.voucher": {
-            **edited, "id": uuid.uuid7(), "entry_type": "ordinary", "status": "draft",
+            **edited, "id": voucher_id, "entry_type": "ordinary", "status": "draft",
             "entry_date": date(2027, 1, 5), "narration": "n", "lines": [],
         },
         "accounting.close_request": {
@@ -412,6 +416,46 @@ def sample_rows(society_id: uuid.UUID, clock: FakeClock) -> dict[str, Any]:
             "account_id": account_id, "year_id": year_id, "serial": 1, "number": "1",
             "receipt_date": first, "amount": 5, "advance": 0, "member": "m",
             "entry_id": entry_id, "created_at": now,
+        },
+        "payments.bank_account": {
+            **edited, "id": bank_account_id, "ledger_account_id": bank_id, "bank_name": "b",
+            "number_end": "0001",
+        },
+        "payments.bank_statement": {
+            "id": statement_id, "society_id": society_id, "bank_account_id": bank_account_id,
+            "file_name": "f", "from_on": first, "until_on": first, "opening": 0, "closing": 10,
+            "line_count": 1, "added": 1, "created_at": now,
+        },
+        "payments.statement_line": {
+            "id": statement_line_id, "society_id": society_id, "bank_account_id": bank_account_id,
+            "statement_id": statement_id, "booked_on": first, "amount": 10, "description": "d",
+            "fingerprint": "f",
+        },
+        "payments.carried_item": {
+            "id": uuid.uuid7(), "society_id": society_id, "bank_account_id": bank_account_id,
+            "dated_on": first, "amount": 5, "description": "d", "created_at": now,
+        },
+        "payments.reconciliation": {
+            **edited, "id": uuid.uuid7(), "bank_account_id": bank_account_id, "as_of": first,
+            "book_balance": 10, "bank_balance": 10, "figures": {}, "status": "submitted",
+        },
+        "payments.reconciliation_match": {
+            "id": match_id, "society_id": society_id, "bank_account_id": bank_account_id,
+            "how": "person", "created_at": now,
+        },
+        "payments.match_line": [
+            {
+                "id": uuid.uuid7(), "society_id": society_id, "match_id": match_id,
+                "statement_line_id": at_bank, "journal_line_id": in_books, "amount": 10,
+                "dated_on": day,
+            }
+            for at_bank, in_books, day in (
+                (statement_line_id, None, first), (None, journal_line_id, date(2027, 1, 5)),
+            )
+        ],
+        "payments.line_voucher": {
+            "id": uuid.uuid7(), "society_id": society_id, "statement_line_id": statement_line_id,
+            "voucher_id": voucher_id, "created_at": now,
         },
         "expenses.expense_policy": {
             **edited, "id": uuid.uuid7(), "restricted_second": True, "over_budget": "warn",

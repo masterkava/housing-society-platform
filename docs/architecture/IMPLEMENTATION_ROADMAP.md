@@ -146,6 +146,12 @@ Accepted when:
 - disputes, failed refunds and late captures post as in the matrix;
 - an old payment link shows the current amount.
 
+*Built and tested with invented data on the server and in the office*: bank statements from CSV and Excel files, matching with the books, receipts, cheques and vouchers from a line of the bank, the start from the old books, and the comparison of a day that the accountant hands in and the treasurer completes. An invented month is fully reconciled.
+
+*Left for later*: everything that belongs to online payments, which the product owner has put on hold: the gateway, its webhooks and settlements, disputes and refunds. Matching gets a settlement's reference then. Also reminders, statements as PDF or in the old Excel format, CAMT.053, MT940 and bank feeds.
+
+*Outstanding, because it needs people outside the project*: one real file from each bank that the pilot uses, with its account details removed. The titles and forms of dates that are recognised come from what is generally known about such files, and none was tried. A file with other titles still works, because a person can show the columns once.
+
 **1D Expenses and vendors (M).** Vendors, invoices, approvals, vouchers, budgets, fund spending, tax registers.
 Accepted when:
 - nobody can approve their own document, except under the approved low-value rule;
@@ -156,7 +162,7 @@ Accepted when:
 
 *Outstanding, because they need people outside the project*: a chartered accountant confirms the TDS rates, limits, the rate without a PAN, the due days and the treatment of claimed GST. The society decides its limits for approval. Until then two people decide about everything.
 
-*Moved*: comparing payments with the bank statement (1C), a sign-in for vendors and work orders (release 4, with assets), TDS and GST returns as files for the government's portal and certificates for vendors (after the accountant's review), and alerts to those who have to approve (with the messages for complaints).
+*Moved*: a sign-in for vendors and work orders (release 4, with assets), TDS and GST returns as files for the government's portal and certificates for vendors (after the accountant's review), and alerts to those who have to approve (with the messages for complaints).
 
 **1E Notices, complaints, documents (M).** Can run in parallel after F2. It gives residents something useful early.
 Accepted when:

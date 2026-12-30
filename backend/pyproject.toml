@@ -237,6 +237,7 @@ allowed_importers = ["app.modules.billing", "app.entrypoints"]
 name = "Only the public part of payments is used by others"
 type = "protected"
 protected_modules = [
+    "app.modules.payments.domain",
     "app.modules.payments.application",
     "app.modules.payments.infrastructure",
     "app.modules.payments.api",
@@ -298,6 +299,7 @@ source_modules = [
     "app.modules.expenses.domain",
     "app.modules.identity.domain",
     "app.modules.notifications.domain",
+    "app.modules.payments.domain",
     "app.modules.people.domain",
     "app.modules.committee.domain",
     "app.modules.complaints.domain",

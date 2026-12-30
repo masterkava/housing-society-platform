@@ -38,7 +38,7 @@ const run = (more: Partial<Schemas["RunDetail"]> = {}): Schemas["RunDetail"] => 
 const payment = (more: Partial<Schemas["PaymentView"]> = {}): Schemas["PaymentView"] => ({
   id: "pay-1", method: "cheque", status: "in_hand", amount: "3425.00", payer: null, reference: "261221",
   bank_name: "Invented Bank", cheque_date: "2026-12-11", note: null, money_account_id: null, paid_on: "2026-12-11",
-  received_on: "2026-12-11", entered_on: "2026-12-11", cleared_on: null, bounced_on: null, bounce_reason: null,
+  received_on: "2026-12-11", entered_on: "2026-12-11", cleared_on: null, in_bank_on: null, bounced_on: null, bounce_reason: null,
   cancelled_on: null, cancel_reason: null, cancel_asked: false, cancel_asked_by: null, cancel_asked_by_me: false,
   recorded_by: "Esha", recorded_by_me: false,
   receipts: [{ id: "receipt-1", number: "RC/2026-27/00017", receipt_date: "2026-12-11", account_id: "acc-1",

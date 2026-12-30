@@ -295,6 +295,7 @@ export const billing = {
     clearedOn: "Day in the bank statement",
     bank: "Bank account",
     clearedLabel: "Cleared on",
+    inBank: "In the bank statement on",
     bounce: "The bank returned it",
     bounceHelp: "The dues that it paid are open again, as if it had never come.",
     bounceReason: "Why the bank returned it",

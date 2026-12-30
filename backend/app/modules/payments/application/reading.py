@@ -4,10 +4,12 @@ import uuid
 from collections import defaultdict
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass
+from datetime import date
 from decimal import Decimal
 from typing import Literal
 
 from sqlalchemy import func, or_, select
+from sqlalchemy.orm import aliased
 
 from app.core.database import SocietyUnitOfWork
 from app.core.errors import NotFound
@@ -17,6 +19,7 @@ from app.core.records import get_row
 from app.modules.accounting.public import ZERO
 from app.modules.billing.public import my_account_ids
 from app.modules.payments.application.recording import READ
+from app.modules.payments.infrastructure.bank_tables import MatchLine
 from app.modules.payments.infrastructure.tables import IncomingPayment, Receipt
 from app.shared.pagination import Page, encode_cursor
 
@@ -55,6 +58,28 @@ def with_receipts(
     ):
         found[receipt.payment_id].append(receipt)
     return [PaymentShown(one, found[one.id]) for one in payments]
+
+
+def days_at_bank(
+    uow: SocietyUnitOfWork, payment_ids: Collection[uuid.UUID]
+) -> dict[uuid.UUID, date]:
+    """When the bank had the money, for payments that are matched to a statement. What it gave
+    back later, such as a returned cheque, is another line."""
+    bank, books = aliased(MatchLine), aliased(MatchLine)
+    rows = uow.session.execute(
+        select(books.payment_id, func.max(bank.dated_on).label("day"))
+        .join(bank, (bank.society_id == books.society_id) & (bank.match_id == books.match_id))
+        .where(
+            books.society_id == uow.society_id,
+            books.payment_id.in_(payment_ids),
+            books.undone_at.is_(None),
+            books.amount > 0,
+            bank.undone_at.is_(None),
+            bank.statement_line_id.is_not(None),
+        )
+        .group_by(books.payment_id)
+    )
+    return {row.payment_id: row.day for row in rows}
 
 
 def list_payments(

@@ -348,6 +348,15 @@ All records have status **Proposed** until the product owner approves the bluepr
 - **Decision**: the outbox can hold an event back, so each complaint carries its own. It names the time it was meant for, and does nothing if that has changed. A complaint names the household and, where it applies, the ownership of the day it was made. That decides who reads it later. The five-minute links of its photos are a separate request, so that a complaint opens when the storage does not.
 - **Trade-offs**: every change of the time adds an event, and most of them do nothing. A photo can be opened by whoever gets its link within five minutes. There is one level of escalation.
 
+## ADR-045 A match with the bank is sure or a person's, and the books are compared by movement
+
+- **Context**: every bank has its own file, with other titles, dates and rows above and below the table. A wrong match hides a mistake in the books. Monthly dues are the same amount for many flats, so amount and day alone say little.
+- **Options for reading**: a parser for each bank on the server; the browser reads the file into cells, and the server finds the table in them.
+- **Options for matching**: a score that accepts what is likely; only what is certain, and suggestions for the rest.
+- **Decision**: the browser reads the cells, as with the import of flats. The server finds the titles, keeps the columns per account, and believes a file only if all its balances follow from its lines. A match is automatic if number and amount are the same and unique on both sides, or if the voucher came from the line. The rest is suggested, and accepting is recorded with a name. The books are compared by movement: what one entry does to the account in total, however many funds share it. A match is undone, never deleted. The comparison of a day is kept as it was handed in, and counted again before it is completed.
+- **Rationale**: the balances prove the columns, also for a bank that nobody has seen before. No workbook is opened on the server, where a harmful one could do damage. The statement of a day stays readable after later corrections.
+- **Trade-offs**: the server trusts that the browser read the cells correctly, which the balances prove for amounts, but not for descriptions. The file itself is not kept. A PDF or an old Excel file has to be saved in another form first. The accountant confirms more by hand than with a score.
+
 ## Open decisions
 
 Product-owner decisions are listed in [RISKS_AND_ASSUMPTIONS.md](RISKS_AND_ASSUMPTIONS.md). Technical choices that can wait:

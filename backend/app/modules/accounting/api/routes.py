@@ -223,11 +223,12 @@ def post_resume(uow: Closes, clock: ClockDep, period_id: uuid.UUID) -> None:
     summary="What to look at before closing",
 )
 def get_readiness(uow: ReadsPeriods, http: AccountingDep, period_id: uuid.UUID) -> ReadinessView:
-    found = closing_readiness(uow, period_id, http.checks)
+    found = closing_readiness(uow, period_id, http.checks, http.notes)
     return ReadinessView(
         checks=_checks(found.checks),
         waiting_vouchers=found.waiting_vouchers,
         unidentified=found.unidentified,
+        notes=_checks(found.notes),
     )
 
 

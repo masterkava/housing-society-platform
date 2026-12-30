@@ -127,10 +127,13 @@ Class: P platform, A platform data about one society, U user, S society, B bridg
 | `payments.dispute` | Incoming payment, provider dispute id, amount, reason, deadline, outcome |
 | `payments.refund` | Incoming payment, advance, amount, status, provider refund id |
 | `payments.settlement`, `settlement_line` | Gateway payout, fees, tax, UTR |
-| `payments.bank_account` | Ledger account, masked number |
-| `payments.bank_statement`, `statement_line` | Line fingerprint unique per bank account |
-| `payments.reconciliation` | Bank account, as-of date, book and bank balances, prepared by, completed at |
-| `payments.reconciliation_match` | Reconciliation, statement lines to ledger lines, amount, matched by |
+| `payments.bank_account` | Ledger account (unique), bank, last four characters of the number, which column of its files is which |
+| `payments.bank_statement`, `statement_line` | One file with its days and balances, and its lines. Line fingerprint unique per bank account. Lines never change |
+| `payments.carried_item` | Money that was on the way in the old books. Insert only |
+| `payments.reconciliation` | Bank account, as-of date, status, book and bank balances, the whole statement as it was handed in, note, prepared by, completed by |
+| `payments.reconciliation_match` | Bank account, how it was found, by whom, the reconciliation that locks it, undone when and by whom |
+| `payments.match_line` | One side of a match: a statement line, a ledger line or a carried item. Each is in one live match at most. The database compares the sums at commit |
+| `payments.line_voucher` | The voucher that was proposed from a statement line |
 | `expenses.expense_policy` | Limits for one and for two offices, restricted funds, over budget, decision, status |
 | `expenses.vendor` | Party, kind (business or claimant), GSTIN, usual tax. The PAN is encrypted, its last characters are not |
 | `expenses.vendor_bank` | Holder, IFSC, account (encrypted), how the vendor confirmed it, status |
@@ -208,7 +211,7 @@ Class: P platform, A platform data about one society, U user, S society, B bridg
 | source document | journal entry | 1 to 1 per posting purpose | Posting key. Receipts of one payment share its capture entry, and opening items share the opening entry |
 | journal entry | journal line | 1 to 2..many | Balanced |
 | journal entry | reversal | 1 to 0..1 | Unique |
-| statement line | ledger line | many to many | Through matches |
+| statement line | ledger line | many to many | Through `match_line`, with equal sums |
 
 ```mermaid
 erDiagram
@@ -236,8 +239,9 @@ erDiagram
   FUND ||--o{ JOURNAL_LINE : "is carried by"
   PERIOD ||--o{ JOURNAL_ENTRY : "contains"
   BANK_STATEMENT ||--|{ STATEMENT_LINE : "has"
-  STATEMENT_LINE ||--o{ RECONCILIATION_MATCH : "is matched"
-  JOURNAL_LINE ||--o{ RECONCILIATION_MATCH : "is matched"
+  STATEMENT_LINE ||--o{ MATCH_LINE : "is matched"
+  JOURNAL_LINE ||--o{ MATCH_LINE : "is matched"
+  RECONCILIATION_MATCH ||--|{ MATCH_LINE : "has"
 ```
 
 A payment intent normally results in one incoming payment. It can result in two if the resident pays the same order twice at the provider. The second becomes an advance.

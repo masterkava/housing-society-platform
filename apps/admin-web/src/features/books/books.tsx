@@ -296,15 +296,19 @@ function Readiness({ periodId }: { periodId: string }) {
     api.GET(`${S}/accounting-periods/{period_id}/readiness`, { params: { path: { ...path, period_id: periodId } } }),
   );
   if (!query.data) return query.isError ? <Failure error={query.error} /> : <Loading />;
-  const { checks, waiting_vouchers, unidentified } = query.data;
+  const { checks, notes, waiting_vouchers, unidentified } = query.data;
+  const open = notes.filter((note) => !note.ok);
   const failed = checks.filter((check) => !check.ok);
   return (
-    <div className={`notice ${failed.length ? "bad" : waiting_vouchers || unidentified ? "warn" : "good"}`}>
+    <div className={`notice ${failed.length ? "bad" : waiting_vouchers || unidentified || open.length ? "warn" : "good"}`}>
       {failed.length === 0 && <p>{m.books.ready}</p>}
       {failed.map((check) => (
         <p key={check.key}>
           {m.books.wrong}: {m.books.check[check.key] ?? check.key}
         </p>
+      ))}
+      {open.map((note) => (
+        <p key={note.key}>{m.books.bankOpen(note.detail ?? "")}</p>
       ))}
       {waiting_vouchers > 0 && <p>{m.books.vouchersLeft(waiting_vouchers)}</p>}
       {unidentified && <p>{m.books.unidentified(formatMoney(unidentified))}</p>}

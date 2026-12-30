@@ -74,6 +74,7 @@ export const books = {
     ready: "All checks passed.",
     vouchersLeft: (count: number) =>
       count === 1 ? "One voucher of this month is not posted yet." : `${count} vouchers of this month are not posted yet.`,
+    bankOpen: (account: string) => `${account} was not compared with the bank up to the end of this month.`,
     unidentified: (amount: string) => `${amount} came in and nobody has explained it yet.`,
     requests: "Waiting for a decision",
     decided: "Earlier decisions",
@@ -95,6 +96,8 @@ export const books = {
       open_items: "What each flat owes adds up to the books",
       vendor_items: "What each vendor is owed adds up to the books",
       bills_complete: "No bill or note number is missing",
+      bank_matches: "What was matched with the bank is the same amount on both sides",
+      bank_confirmed: "The bank statement was compared with the books up to the end of the month",
     } as Record<string, string>,
     right: "Right",
     wrong: "Wrong",

@@ -29,7 +29,9 @@ from app.modules.access.api.dependencies import AccessHttp
 from app.modules.access.domain.catalogue import PERMISSIONS
 from app.modules.access.infrastructure.tables import RoleAssignment, SocietyMembership
 from app.modules.accounting.application.books import (
+    AccountDetails,
     InvestmentDetails,
+    add_account,
     save_investment,
     start_books,
 )
@@ -41,7 +43,7 @@ from app.modules.accounting.application.vouchers import (
     submit_voucher,
 )
 from app.modules.accounting.domain.charts import ChartKey
-from app.modules.accounting.domain.ledger import EntryType, Line
+from app.modules.accounting.domain.ledger import AccountType, EntryType, Line, MoneyKind
 from app.modules.accounting.infrastructure.tables import CloseRequest, Period
 from app.modules.announcements.application.notices import NoticeDue, NoticeSender
 from app.modules.audit.infrastructure.tables import AuditRecord
@@ -100,11 +102,21 @@ from app.modules.identity.api.dependencies import IdentityHttp
 from app.modules.identity.infrastructure.tables import UserAccount, UserSession
 from app.modules.notifications.infrastructure.tables import Delivery
 from app.modules.notifications.public import NewMessage, tell_members
+from app.modules.payments.application.bank_accounts import add_bank_account
+from app.modules.payments.application.matching import Together, match_by_hand
+from app.modules.payments.application.reconciling import submit_reconciliation, undo_start
 from app.modules.payments.application.recording import (
     NewPayment,
     Share,
     ask_to_cancel,
     record_payment,
+)
+from app.modules.payments.application.statements import NewStatement, import_statement
+from app.modules.payments.infrastructure.bank_tables import (
+    BankStatement,
+    Reconciliation,
+    ReconciliationMatch,
+    StatementLine,
 )
 from app.modules.payments.infrastructure.tables import Receipt
 from app.modules.people.infrastructure.tables import ContactPoint, Party, Representation
@@ -949,12 +961,117 @@ def a_pass(client: TestClient, society: uuid.UUID, database: Database) -> Any:
     return client.post(url, json=BODIES["createVisitorPass"]).json()["id"]
 
 
+def bank_file(day: date, *rows: tuple[str, str]) -> list[list[str]]:
+    """What a bank exports, with these texts and amounts."""
+    found, balance = [["Date", "Narration", "Debit", "Credit", "Balance"]], Decimal(0)
+    for text, amount in rows:
+        balance += Decimal(amount)
+        sides = ["", amount] if Decimal(amount) > 0 else [amount.lstrip("-"), ""]
+        found.append([f"{day:%d/%m/%Y}", text, *sides, str(balance)])
+    return found
+
+
+def a_bank_account(uow: SocietyUnitOfWork, clock: FakeClock) -> uuid.UUID:
+    """A new one each time, because a statement cannot be added twice."""
+    parent = an_account("1020")(uow, clock)
+    code = str(9000 + len(Books(uow).accounts))
+    heading = Books(uow).accounts[parent].parent_id
+    details = AccountDetails(
+        code, f"Bank {code}", AccountType.ASSET, heading, False, None, MoneyKind.BANK
+    )
+    ledger = add_account(uow, clock, details).id
+    return add_bank_account(uow, clock, ledger, "Example Bank", "0001").id
+
+
+def a_bank_statement(*rows: tuple[str, str], latest: bool = False) -> Any:
+    def make(uow: SocietyUnitOfWork, clock: FakeClock) -> uuid.UUID:
+        account = a_bank_account(uow, clock)
+        day = uow.session.scalar(LATEST_OPEN_DAY) if latest else None
+        file = bank_file(day or date(2026, 6, 30), *(rows or (("Interest", "10"),)))
+        new = NewStatement(file)
+        import_statement(uow, clock, account, new, "april.csv")
+        return account
+
+    return make
+
+
+def of_that_account(table: Any, *rows: tuple[str, str], latest: bool = False) -> Any:
+    """The latest statement, line or match of a new account."""
+
+    def make(uow: SocietyUnitOfWork, clock: FakeClock) -> uuid.UUID:
+        account = a_bank_statement(*rows, latest=latest)(uow, clock)
+        if table is ReconciliationMatch:
+            lines = select(StatementLine.id).where(StatementLine.bank_account_id == account)
+            ids = uow.session.scalars(lines).all()
+            (match,) = match_by_hand(uow, clock, account, [Together(ids, [])])
+            found: uuid.UUID = match.id
+            return found
+        if table is Reconciliation:
+            day = date(2026, 6, 30)
+            return submit_reconciliation(uow, clock, account, day, "still to be entered").id
+        query = select(table.id).where(table.bank_account_id == account)
+        return uow.session.scalars(query.order_by(table.id.desc())).first() or uuid.uuid7()
+
+    return make
+
+
+def a_statement_to_remove(uow: SocietyUnitOfWork, clock: FakeClock) -> uuid.UUID:
+    account = without_start(uow, clock)
+    query = select(BankStatement.id).where(BankStatement.bank_account_id == account)
+    return uow.session.scalars(query).one()
+
+
+def without_start(uow: SocietyUnitOfWork, clock: FakeClock) -> uuid.UUID:
+    account: uuid.UUID = a_bank_statement()(uow, clock)
+    undo_start(uow, clock, account)
+    return account
+
+
+def a_completed_reconciliation(client: TestClient, society: uuid.UUID, database: Database) -> Any:
+    found = in_books(of_that_account(Reconciliation))(client, society, database)
+    done = client.post(f"{base(society)}/reconciliations/{found}/complete")
+    assert done.is_success, done.text
+    return found
+
+
+def a_line_of_a_cheque(client: TestClient, society: uuid.UUID, database: Database) -> Any:
+    make = of_that_account(StatementLine, ("Cheque deposit", "10"), latest=True)
+    return in_books(make)(client, society, database)
+
+
+AND_BACK = (("Wrong credit", "10"), ("Taken back", "-10"))
+
+LATEST_OPEN_DAY = select(func.max(Period.ends_on)).where(Period.status == "open")
 COMPLAINT = {"title": "The tap drips", "category": "plumbing", "place": "home"}
 GIVEN = ("assign", {"assignee_id": str(STRANGER)})
 PUT_RIGHT = ("resolve", {"note": "New washer"})
-LATEST_OPEN_DAY = select(func.max(Period.ends_on)).where(Period.status == "open")
 
 OBJECT_FACTORIES: dict[str, Factory] = {
+    "getBankAccount": in_books(a_bank_account),
+    "updateBankAccount": in_books(a_bank_account),
+    "checkBankStatement": in_books(a_bank_account),
+    "importBankStatement": in_books(a_bank_account),
+    "listBankStatements": in_books(a_bank_account),
+    "removeBankStatement": in_books(a_statement_to_remove),
+    "listStatementLines": in_books(a_bank_statement()),
+    "listOpenBookItems": in_books(a_bank_statement()),
+    "matchBankLines": in_books(a_bank_statement()),
+    "createBankMatches": in_books(a_bank_statement(*AND_BACK)),
+    "undoBankMatch": in_books(of_that_account(ReconciliationMatch, *AND_BACK)),
+    "recordPaymentFromLine": in_books(of_that_account(StatementLine)),
+    "clearChequeFromLine": a_line_of_a_cheque,
+    "proposeLineVouchers": in_books(a_bank_statement()),
+    "checkBankStart": in_books(without_start),
+    "setBankStart": in_books(without_start),
+    "undoBankStart": in_books(a_bank_statement()),
+    "getBankFigures": in_books(a_bank_statement()),
+    "listReconciliations": in_books(a_bank_statement()),
+    "submitReconciliation": in_books(a_bank_statement()),
+    "getReconciliation": in_books(of_that_account(Reconciliation)),
+    "withdrawReconciliation": in_books(of_that_account(Reconciliation)),
+    "completeReconciliation": in_books(of_that_account(Reconciliation)),
+    "returnReconciliation": in_books(of_that_account(Reconciliation)),
+    "reopenReconciliation": a_completed_reconciliation,
     "getComplaint": a_complaint(),
     "openComplaintPhotos": a_complaint(),
     "commentOnComplaint": a_complaint(),
@@ -1233,6 +1350,34 @@ NOTICE: dict[str, Any] = {
 DOCUMENT = {"title": "Bye-laws", "category": "bye_laws", "audience": "everyone"}
 TAKEN_BACK = {"on": "2026-04-01", **REASON}
 BODIES: dict[str, dict[str, Any]] = {
+    "addBankAccount": {
+        "ledger_account_id": SOMEBODY,
+        "bank_name": "Example Bank",
+        "number_end": "0001",
+    },
+    "updateBankAccount": {"bank_name": "Example Bank", "number_end": "0002", "version": 1},
+    "checkBankStatement": {"rows": [["Date"]]},
+    "importBankStatement": {
+        "file_name": "april.csv",
+        "rows": [
+            ["Date", "Narration", "Debit", "Credit", "Balance"],
+            ["30/06/2026", "Interest", "", "10", "10"],
+        ],
+    },
+    "removeBankStatement": REASON,
+    "createBankMatches": {"matches": [{}]},
+    "recordPaymentFromLine": {"shares": []},
+    "clearChequeFromLine": {"payment_id": SOMEBODY},
+    "proposeLineVouchers": {
+        "line_ids": [SOMEBODY],
+        "account_id": SOMEBODY,
+        "narration": "Interest",
+    },
+    "checkBankStart": {},
+    "setBankStart": {},
+    "submitReconciliation": {"as_of": "2026-06-30", "note": "still to be entered"},
+    "returnReconciliation": REASON,
+    "reopenReconciliation": REASON,
     "proposeExpensePolicy": {"decision": "meeting"},
     "refuseExpensePolicy": REASON,
     "createVendor": {"name": "Bright"},
@@ -1602,6 +1747,22 @@ def test_every_operation_hides_objects_of_other_societies(
                     home = select(Occupancy.primary_party_id).where(Occupancy.id == ids[id_name])
                     person = uow.session.scalar(home)
             body = about(name, person)
+        if name in ("createBankMatches", "proposeLineVouchers"):
+            with app_db.society_transaction(context_for(society_b), FakeAccess()) as uow:
+                of_account = StatementLine.bank_account_id == ids[id_name]
+                lines = [
+                    str(one)
+                    for one in uow.session.scalars(select(StatementLine.id).where(of_account))
+                ]
+            income = str(in_books(an_account("4120"))(stranger, society_b, app_db))
+            body = (
+                {"matches": [{"line_ids": lines}]}
+                if name == "createBankMatches"
+                else {"line_ids": lines, "account_id": income, "narration": "Interest"}
+            )
+        if name == "clearChequeFromLine":
+            cheque = a_payment("cheque")(stranger, society_b, app_db)
+            body = {"payment_id": str(cheque)}
         if name == "matchPayment":
             account = str(a_receivable_account(stranger, society_b, app_db))
             body = {"shares": [{"account_id": account, "amount": "10"}]}

@@ -17,6 +17,7 @@ from app.modules.identity.infrastructure.tables import UserSession
 from app.modules.identity.public import ContactVault
 from app.shared.dates import india_date
 from devtools.example_year import ExampleBooks, G, Written, lines_of
+from devtools.local_bank import ExampleBank
 from devtools.local_bills import ExampleBills, bill_months
 from devtools.local_expenses import ExampleExpenses
 
@@ -79,6 +80,7 @@ def _write(example: ExampleBooks, today: date) -> None:
     example.open_month_of(day)
     ExampleBills(example, day).write()
     ExampleExpenses(example, day).write()
+    ExampleBank(example, day).write()
     month = (day.year - 2026) * 12 + day.month - 3
     for number in range(1, month - 3):
         example.close(number)

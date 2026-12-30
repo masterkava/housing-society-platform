@@ -108,7 +108,8 @@ test("the books show the year and what waits for whom", async () => {
     ...BOOKS,
     [`GET ${at("/accounting-periods/period-2/readiness")}`]: () => [
       200,
-      { checks: [{ key: "numbers", ok: true, detail: null }], waiting_vouchers: 2, unidentified: "3000.00" },
+      { checks: [{ key: "numbers", ok: true, detail: null }], waiting_vouchers: 2, unidentified: "3000.00",
+        notes: [{ key: "bank_confirmed", ok: false, detail: "Bank account" }] },
     ],
     [`POST ${at("/close-requests/request-1/approve")}`]: () => [204, null],
   }, TREASURER); // prettier-ignore
@@ -125,6 +126,7 @@ test("the books show the year and what waits for whom", async () => {
   await user.click(screen.getByRole("button", { name: m.books.approve }));
   expect(await screen.findByText(m.books.vouchersLeft(2))).toBeTruthy();
   expect(screen.getByText(m.books.unidentified("₹3,000"))).toBeTruthy();
+  expect(screen.getByText(m.books.bankOpen("Bank account"))).toBeTruthy();
   await user.type(screen.getByLabelText(m.common.reason), "Compared with the bank");
   await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: m.books.approve }));
   await waitFor(() =>

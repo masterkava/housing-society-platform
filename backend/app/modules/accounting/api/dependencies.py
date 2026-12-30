@@ -7,7 +7,7 @@ from fastapi import Depends, Request
 from sqlalchemy import select
 
 from app.core.database import SocietyUnitOfWork
-from app.modules.accounting.application.common import LedgerCheck, SubLedgerNames
+from app.modules.accounting.application.common import ClosingNote, LedgerCheck, SubLedgerNames
 from app.modules.accounting.domain.ledger import SubLedger, SubLedgerKind
 from app.modules.accounting.infrastructure.tables import Investment
 from app.modules.people.public import known_parties
@@ -42,6 +42,7 @@ class AccountingHttp:
 
     names: Sequence[SubLedgerNames] = ()
     checks: Sequence[LedgerCheck] = ()
+    notes: Sequence[ClosingNote] = ()
 
     def name_all(
         self, uow: SocietyUnitOfWork, found: Iterable[SubLedger | None]

@@ -17,6 +17,10 @@ import { useEffect, useState } from "react";
 
 import { AccessPage } from "../features/access";
 import { AccountPage, AccountsPage } from "../features/books/accounts";
+import { BankAccountPage, BankPage, bankSearch } from "../features/bank/bank";
+import { ComparePage, ComparisonPage } from "../features/bank/compare";
+import { ImportStatementPage } from "../features/bank/import";
+import { BankStartPage } from "../features/bank/start";
 import { InvoicePage, NotePage } from "../features/billing/bill";
 import { ChargesPage } from "../features/billing/charges";
 import { CorrectionsPage } from "../features/billing/corrections";
@@ -120,6 +124,7 @@ function SocietyFrame() {
   const seesProfile = useMay("society.profile.read");
   const seesPeriods = useMay("accounting.period.read");
   const seesJournal = useMay("accounting.journal.read");
+  const seesBank = useMay("payments.statement.read");
   const seesDues = useMay("billing.account.read");
   const seesReceipts = useMay("payments.receipt.read");
   const seesVendorBills = useMay("expenses.invoice.read");
@@ -259,6 +264,11 @@ function SocietyFrame() {
         {seesPeriods && (
           <Link to="/s/$societyId/books" params={params}>
             {m.booksNav.books}
+          </Link>
+        )}
+        {seesBank && (
+          <Link to="/s/$societyId/bank" params={params}>
+            {m.bank.nav}
           </Link>
         )}
         {seesJournal && (
@@ -457,6 +467,48 @@ const reports = createRoute({
   },
   validateSearch: reportSearch,
 });
+const bank = createRoute({ getParentRoute: () => society, path: "/bank", component: BankPage });
+const bankAccount = createRoute({
+  getParentRoute: () => society,
+  path: "/bank/$accountId",
+  component: function One() {
+    const { accountId } = bankAccount.useParams();
+    return <BankAccountPage key={accountId} accountId={accountId} show={bankAccount.useSearch().show} />;
+  },
+  validateSearch: bankSearch,
+});
+const bankImport = createRoute({
+  getParentRoute: () => society,
+  path: "/bank/$accountId/import",
+  component: function Import() {
+    const { accountId } = bankImport.useParams();
+    return <ImportStatementPage key={accountId} accountId={accountId} />;
+  },
+});
+const bankStart = createRoute({
+  getParentRoute: () => society,
+  path: "/bank/$accountId/start",
+  component: function Start() {
+    const { accountId } = bankStart.useParams();
+    return <BankStartPage key={accountId} accountId={accountId} />;
+  },
+});
+const bankCompare = createRoute({
+  getParentRoute: () => society,
+  path: "/bank/$accountId/compare",
+  component: function Compare() {
+    const { accountId } = bankCompare.useParams();
+    return <ComparePage key={accountId} accountId={accountId} />;
+  },
+});
+const comparison = createRoute({
+  getParentRoute: () => society,
+  path: "/bank/comparisons/$comparisonId",
+  component: function One() {
+    const { comparisonId } = comparison.useParams();
+    return <ComparisonPage key={comparisonId} comparisonId={comparisonId} />;
+  },
+});
 const dues = createRoute({ getParentRoute: () => society, path: "/dues", component: DuesPage });
 const flatDues = createRoute({
   getParentRoute: () => society,
@@ -652,6 +704,12 @@ const createAppRouter = (history?: RouterHistory) =>
         account,
         funds,
         reports,
+        bank,
+        bankAccount,
+        bankImport,
+        bankStart,
+        bankCompare,
+        comparison,
         dues,
         flatDues,
         bills,

@@ -131,7 +131,7 @@ What the program asks for:
 - What all flats owe is typed once for each fund, as in the old trial balance, and listed once more flat by flat. It cannot be handed in while the two differ.
 - A due belongs to the present owner of the flat. The dues of a former owner need an agreement first, because nobody else can be billed for them (1B).
 - Income and expenses come along only if the books start in the middle of a year.
-- Money that is on its way, such as an uncleared cheque, is brought as a balance of *cheques in hand* or the bank. Single cheques and bank items follow with receipts (1B) and reconciliation (1C).
+- Money that is on its way, such as an uncleared cheque, is brought as a balance of *cheques in hand* or the bank. Single bank items are named when the first statement is brought in (section 12).
 
 ## 7. Billing engine
 
@@ -396,16 +396,30 @@ From 15 October 2026, certain UPI merchant payments above ₹2,000 carry a merch
 
 ## 12. Bank reconciliation
 
-1. Import a statement as CSV or spreadsheet using a saved format per bank. More formats and bank feeds can be added as adapters.
-2. The opening balance plus lines must equal the closing balance, or the file is rejected.
-3. Each line gets a fingerprint from account, date, amount, description, balance and its position among identical lines, so overlapping imports do not duplicate and genuine repeats are kept.
-4. Matching runs from strict to loose: unique bank reference, then gateway settlement reference, then amount with date and name. Only exact unique matches are automatic. The rest are suggestions.
-5. Items found only in the bank, such as charges and interest, become proposed vouchers. Items only in the books are listed as outstanding.
-6. The reconciliation statement explains the difference between the two balances on a date. Completing it locks its matches.
+**The statement**
 
-7. **No double entry of the same money.** A bank reference already used on the same account raises a warning when a payment is typed in. A payment can be created from a statement line only after the system has looked for an existing match, and the line is then linked to it.
+1. A statement comes as a file: CSV, an Excel workbook, or the web page that some banks call Excel. Which column is which is found from the titles, or shown once by a person, and kept for that account. More formats and bank feeds can be added as adapters.
+2. The opening balance plus the lines must equal the closing balance, and every balance in between must follow from the lines before it. A file without balances needs both from the person. Otherwise the file is refused with the row where it fails.
+3. Each line gets a fingerprint from account, date, amount, description, balance and its position among identical lines, so overlapping imports do not duplicate and genuine repeats are kept. Days in between may not be missing. A later file that tells other things about a day is refused.
+4. Only the last four characters of the account number are kept.
 
-Reconciliation never edits ledger entries.
+**Matching**
+
+5. In the books, one *movement* is what one entry does to the bank account. Lines of an entry that only divide it between funds are one movement. A cheque counts from the day it is cleared.
+6. Only two matches are automatic: the same reference with the same amount, unique on both sides, and a voucher that was made from the line. The rest are suggestions: the same amount, near in time, with the number or name first. A person accepts them, alone or all clear ones together. One line can be several movements and the other way round, if the sums are equal. Lines that cancel each other, such as a returned payment, are matched without a movement.
+7. Settlements of a payment gateway join as a second automatic reference with online payments.
+8. Items found only in the bank, such as charges and interest, become proposed vouchers for the treasurer. A cheque in hand can be cleared from its line, by somebody other than who took it. Items only in the books are listed as outstanding.
+9. **No double entry of the same money.** A bank reference already used on the same account raises a warning when a payment is typed in. A payment can be created from a statement line only after the system has looked for an existing match, and the line is then linked to it.
+
+**The start.** The first statement rarely begins with the balance of the books. The difference is explained once: movements in the books that the bank had not seen yet, and items from the old books that were on the way. They stay open until a statement shows them.
+
+**Confirming**
+
+10. The reconciliation statement explains the difference between the two balances on a date: money in the books that is not at the bank yet, and money at the bank that is not in the books yet. What cannot be explained this way is an error, and is not accepted.
+11. The accountant hands it in, with a note if lines of the bank are not in the books. The treasurer completes it. If a figure has changed since, it goes back. Completing it locks the matches up to that day. Only the latest one can be reopened, with a reason.
+12. Closing a month warns if a bank account is not confirmed up to its end. It does not refuse.
+
+Reconciliation never edits ledger entries. The check of the ledger compares every match with the books again.
 
 ## 13. Financial reports
 

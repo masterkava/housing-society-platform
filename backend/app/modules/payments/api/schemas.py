@@ -100,6 +100,7 @@ class PaymentView(ApiModel):
     cancel_asked_by_me: bool
     recorded_by: str | None
     recorded_by_me: bool
+    in_bank_on: date | None = Field(description="The day on which a statement of the bank shows it")
     receipts: list[ReceiptView]
 
 

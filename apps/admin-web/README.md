@@ -12,6 +12,7 @@ http://127.0.0.1:8000/local/messages. In Green Park, `esha@example.com` is the a
 `chitra@example.com` the treasurer and `devan@example.com` the chairman. Its books hold an invented
 year up to today, with a voucher and the closing of a month waiting for the treasurer. The last three
 months are billed. The next bills, a correction, a cheque and an unexplained transfer wait for somebody.
+A bank statement is brought in, with some lines matched and others open.
 
 - The access token stays in memory. The refresh token is in a cookie that no script can read, so a
   reload continues the session. Only one tab at a time renews it, because each refresh token works once.
@@ -34,6 +35,8 @@ months are billed. The next bills, a correction, a cheque and an unexplained tra
   it is saved, and a bill flat by flat before it is issued. What both apps say about them is in `@hsp/domain`.
 - The pages about vendors, their bills and the budget are in `src/features/expenses`. While a bill is typed,
   the server works out tax, advances and warnings. Approve appears only for somebody who may do it.
+- The pages about the bank are in `src/features/bank`. `file.ts` turns a CSV, an Excel workbook or a web page into rows
+  of text, without a library, and the server makes sense of them. The file itself stays on the computer.
 - A file goes from the browser straight to the storage, with `uploadFile` from `@hsp/society-client`. Any page
   that takes a file uses it. The storage is another site, so name it when you build:
   `FILE_STORAGE_ORIGIN=https://files.example.com pnpm build`. Without it the browser refuses uploads. The

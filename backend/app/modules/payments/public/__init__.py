@@ -1,1 +1,8 @@
-"""Public interface of the payments module. No other module needs anything of it yet."""
+"""Public interface of the payments module: what it says about the books."""
+
+from app.modules.payments.application.reconciling import (
+    bank_accounts_confirmed,
+    bank_matches_agree,
+)
+
+__all__ = ["bank_accounts_confirmed", "bank_matches_agree"]

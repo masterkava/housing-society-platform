@@ -4,7 +4,6 @@ The money, its receipts, what they settle and the entry are written together. A 
 the day it was received, and is taken back if the bank returns it.
 """
 
-import re
 import uuid
 from collections import defaultdict
 from collections.abc import Mapping, Sequence
@@ -47,6 +46,7 @@ from app.modules.billing.public import (
     show_accounts,
 )
 from app.modules.identity.public import require_recent_second_factor
+from app.modules.payments.domain.matching import reference_key
 from app.modules.payments.infrastructure.tables import IncomingPayment, Receipt
 from app.shared.dates import india_date
 from app.shared.identifiers import new_id
@@ -98,10 +98,6 @@ class NewPayment:
     note: str | None = None
     # Somebody has seen that the number was used before.
     not_the_same: bool = False
-
-
-def reference_key(reference: str) -> str:
-    return re.sub(r"[^0-9A-Z]", "", reference.upper())
 
 
 def _refuse(field: str, code: str, message: str) -> Invalid:
