@@ -104,6 +104,25 @@ Accepted when:
 
 *Moved, each to the phase that first needs it*: consent records and a directory of residents (release 3), document uploads (1E), invitation messages (`notifications`), `property.*` events (their first consumer), nominations, merging and splitting of units, society policies, applications filled in by the tenant, committee mode in the app, an administrator appointed by an authority (platform console), and deletion of what a refused applicant told us (with the retention jobs).
 
+### MVP before the pilot
+
+Chosen by the product owner on 30 December 2026. The MVP is what is built up to 1E, the bank comparison of 1C and the visitors part of release 2, plus seven additions. This section decides the order where it differs from the releases below.
+
+| # | Addition | Comes from |
+|---|---|---|
+| 1 | Bills and receipts as PDF, and a message in the app for each new one | 1B, 1E |
+| 2 | A read-only role for the auditor, export of the books as CSV, a summary of GST charged to members, printed I and J registers | 1A, 1B |
+| 3 | Import of a society from Excel as well as CSV, with the areas of flats | F2 |
+| 4 | Marathi, Hindi, larger text, and four tabs for residents: Home, Gate, Bills, Society | PO-16 |
+| 5 | Daily help: regular helpers linked to flats, check-in, check-out and a monthly calendar | Release 2 |
+| 6 | Register of maintenance contracts with a reminder 30 days before the end, and a warning when a meeting notice is too late | Release 4, 1E |
+| 7 | Consent records and the retention jobs | F2, 1E |
+
+- The shadow pilot can start after 1 to 3. Residents and guards join after 4, once phone alerts and SMS codes work on real phones.
+- Export for Tally waits for a sample file from an accountant. The retention jobs wait for a lawyer to confirm the periods (PO-23).
+- Unchanged: approval of visitors by the household and codes for them, approval of bill runs by a second person, and the 12% interest cap of Maharashtra.
+- After the pilot: the rest of releases 2 to 5, and SaaS readiness before society two. Online payments stay on hold. The pilot does not wait for them, or for the points of 1C that depend on them.
+
 ### Release 1: society and finance
 
 **1A Accounting core (L).** Chart templates, periods, journals, funds, opening balances, trial balance, ledgers, statements.
