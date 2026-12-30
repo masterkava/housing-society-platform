@@ -1,6 +1,8 @@
 """The one place where modules are put together. Both the API and the workers use it."""
 
 # Each of these registers its tables.
+from collections.abc import Sequence
+
 import app.modules.access.infrastructure.tables
 import app.modules.accounting.infrastructure.tables
 import app.modules.audit.infrastructure.tables
@@ -32,6 +34,7 @@ from app.modules.billing.public import (
 )
 from app.modules.committee.public import OfficeRoles
 from app.modules.identity.public import ContactVault
+from app.modules.notifications.public import MESSAGE_DUE, AlertProvider, AlertSender
 from app.modules.platform.public import ADMINISTRATOR_INVITED
 from app.modules.property.public import RegisterRoles
 from app.modules.system.public import system_check_job
@@ -53,7 +56,8 @@ def build_vault(settings: ContactSettings) -> ContactVault:
     )
 
 
-def build_catalogue(clock: Clock) -> EventCatalogue:
+def build_catalogue(clock: Clock, alerts: Sequence[AlertProvider] = ()) -> EventCatalogue:
+    """`alerts` are the push services, tried in order. None is chosen yet."""
     catalogue = EventCatalogue()
     jobs = JobRunner(clock)
     jobs.add(system_check_job)
@@ -62,4 +66,6 @@ def build_catalogue(clock: Clock) -> EventCatalogue:
     catalogue.add(ADMINISTRATOR_INVITED, ("access.first_administrator", inviter.handle, None))
     issuer = BillIssuer(clock)
     catalogue.add(BILL_BATCH_DUE, ("billing.issue_bills", issuer.handle, issuer.give_up))
+    sender = AlertSender(clock, alerts)
+    catalogue.add_task(MESSAGE_DUE, "notifications.alerts", sender.run, sender.give_up)
     return catalogue

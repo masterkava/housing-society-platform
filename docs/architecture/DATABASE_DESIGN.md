@@ -157,7 +157,9 @@ Class: P platform, A platform data about one society, U user, S society, B bridg
 | `announcements.notice`, `audience_rule`, `event`, `poll`, `poll_response` | Audience resolved at send time and recorded |
 | `amenities.amenity`, `booking_rule`, `booking` | Overlap prevented by constraint for single-capacity amenities |
 | `governance.meeting`, `agenda_item`, `attendance`, `resolution`, `ballot`, `ballot_eligibility`, `vote`, `compliance_item` | Eligibility comes from the member register and is frozen. One vote record per eligibility |
-| `documents.document`, `document_version`, `access_rule` | Checksum, storage key, scan status, classification |
+| `documents.stored_file` | Name, type and size as announced, status of the check, SHA-256, what it is used for. The storage key follows from the ids and the checksum |
+| `documents.document` | Title, category, who may read it, date, withdrawn. A paper of a flat names the ownership, and the household if it may read it too |
+| `documents.document_version` | Number, file, what changed. Append only |
 
 ### Cross-cutting
 
@@ -173,8 +175,9 @@ Class: P platform, A platform data about one society, U user, S society, B bridg
 | `core.idempotency_key` | S | Actor, key, request fingerprint, stored response, expiry. A user twin serves `/me` commands |
 | `core.job` | S | Type, status, progress, result reference. A platform twin serves platform jobs |
 | `core.purge_authorisation` | A | Society, scope, legal basis, two approvers, window, result |
-| `notifications.template` | P | Platform templates. Society wording is in `notifications.template_override`, class S |
-| `notifications.delivery`, `preference` | S | Provider message id, status history |
+| `notifications.message` | S | What a society told several people at one moment, as it was sent. Templates are code, like roles (ADR-032). Tables for them come with the first society that needs its own wording |
+| `notifications.delivery` | S | One message to one person on one channel: status, provider message id, read at. The `in_app` row is the record |
+| `notifications.preference` | S | Which categories ring on the person's phone |
 | `notifications.account_delivery` | U | OTP and account security messages, which belong to no society |
 
 ## 3. Key relationships and cardinality

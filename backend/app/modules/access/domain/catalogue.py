@@ -62,6 +62,8 @@ PERMISSIONS: Mapping[str, Permission] = {
     "documents.file.upload": Permission(),
     "documents.flat.read": ALWAYS,
     "documents.own.read": ALWAYS,
+    "notifications.inbox.read": ALWAYS,
+    "notifications.inbox.update": ALWAYS,
     "payments.cancellation.approve": Permission(),
     "payments.deposit.confirm": ALWAYS,
     "payments.own.read": ALWAYS,
@@ -112,6 +114,8 @@ MEMBER_PERMISSIONS = frozenset(
         # A file stays with whoever uploaded it, until something that they may write uses it.
         "documents.file.upload",
         "documents.own.read",
+        "notifications.inbox.read",
+        "notifications.inbox.update",
         "payments.own.read",
         "people.own.update",
         "property.home.read",

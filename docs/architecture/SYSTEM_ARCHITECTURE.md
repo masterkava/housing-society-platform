@@ -79,10 +79,11 @@ A module may depend only on lower layers, or on a module of the same layer where
 | Layer | Packages |
 |---|---|
 | 0 Kernel | `core` (configuration, database session, request context, errors, events), `shared` (money, dates, identifiers, pagination) |
-| 1 Technical | `audit`, `system` (job status and self-check, uses `audit`), `documents`, `notifications`, `identity` (uses `notifications`) |
+| 1 Technical | `audit`, `system` (job status and self-check, uses `audit`), `notifications`, `identity` (uses `notifications`) |
 | 2 Tenancy | `platform`, `society` (uses `platform`) |
 | 3 Access and people | `access`, `people` (uses `access`) |
 | 4 Registers | `property`, `committee` (both use `people`) |
+| 4a Papers and files | `documents` |
 | 5 Workflows and ledger | `residency`, `accounting` |
 | 6 Finance operations | `billing`, `expenses`, `payments` (uses `billing`) |
 | 7 Operations and community | `visitors`, `staff`, `complaints`, `assets`, `amenities`, `announcements`, `directory`, `community`, `governance` |
@@ -91,7 +92,8 @@ Four places where a lower layer needs knowledge from a higher one are solved by 
 
 - `access` must know whether someone owns or occupies a unit. It defines a *relationship provider* interface, and `property` registers an implementation at start-up.
 - `access` must know who holds an office. `committee` registers an *office provider* in the same way.
-- `documents` must check permission and `notifications` must resolve an audience. Each defines an interface, implemented by `access` and by the module that owns the audience.
+- `documents` stands above `property`, because the papers of a flat belong to its owners and household (ADR-042). Modules above it attach files through its public package. A module below it that needs a file asks for a port.
+- `notifications` must not know who lives where. The module that has something to tell resolves the audience and passes the accounts.
 - `notifications` must deliver messages about invoices without knowing invoices. Callers pass a template key and data.
 
 `accounting` never imports `billing`, `expenses` or `payments`. It accepts posting requests and knows nothing about flats or vendors beyond opaque sub-ledger references.
@@ -135,6 +137,8 @@ Request handlers and workers use SQLAlchemy's synchronous session, with FastAPI 
 
 A use case writes an event row in the same transaction as its state change. In the same transaction it writes a dispatch row with only the event id, type, society and queue. A relay with its own narrow database role reads the dispatch rows and publishes them. The worker loads the payload under the society's context (ADR-028). Consumers are idempotent and record the event ids they handled.
 
+- A consumer runs inside a transaction. Work that calls an outside service is registered as a task instead: it opens its own short transactions, and none while it waits.
+- An event can be held back until a moment, for example until the night is over.
 - Delivery is at least once. Ordering is guaranteed only per aggregate, and consumers must tolerate gaps.
 - Redis holds only transport state. If it is lost, unpublished and unacknowledged dispatch rows are re-sent.
 - Long jobs (bill runs, imports, exports) have a job record in PostgreSQL holding progress and result, so users can see them and workers can resume them.

@@ -6,10 +6,10 @@ from typing import Annotated, Any
 from fastapi import Query, Response
 
 from app.core.database import SocietyUnitOfWork
+from app.core.events import EnterSociety
 from app.core.fields import Cursor, Limit, Search
 from app.core.http import (
     ClockDep,
-    Steps,
     in_society,
     in_society_steps,
     problem_responses,
@@ -156,7 +156,7 @@ def post_file(
     responses=CONFLICT,
 )
 def post_check(
-    steps: Annotated[Steps, in_society_steps(UPLOAD)],
+    steps: Annotated[EnterSociety, in_society_steps(UPLOAD)],
     clock: ClockDep,
     files: FilesDep,
     file_id: uuid.UUID,
@@ -308,7 +308,7 @@ def post_link(
     },
 )
 def get_content(
-    steps: Annotated[Steps, in_society_steps(READ_OWN)],
+    steps: Annotated[EnterSociety, in_society_steps(READ_OWN)],
     clock: ClockDep,
     files: FilesDep,
     document_id: uuid.UUID,

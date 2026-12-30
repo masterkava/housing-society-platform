@@ -18,7 +18,7 @@ from sqlalchemy import func, select, text, update
 
 from app.core.access import Principal
 from app.core.crypto import FieldCipher, KeyedHash
-from app.core.database import Base, Database, enter_user
+from app.core.database import Base, Database, DataClass, enter_user
 from app.core.http import ApiServices
 from app.entrypoints.api import create_app
 from app.modules.access.api.dependencies import AccessHttp
@@ -324,7 +324,7 @@ def test_nothing_readable_is_stored(world: World) -> None:
     dump = ""
     with world.identity.services.database.transaction() as session:
         for table in Base.metadata.sorted_tables:
-            if table.schema in ("identity", "notifications") or "account_audit" in table.name:
+            if table.info["data_class"] is DataClass.USER:
                 rows = session.scalars(text(f"SELECT t::text FROM {table.fullname} t"))
                 dump += "\n".join(rows)
     assert person.tokens["session_id"] in dump

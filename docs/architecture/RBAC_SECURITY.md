@@ -112,6 +112,8 @@ R read, W create and update, A approve, P post, V reverse, X export, – none. "
 | Member register | R | R | RWA | R | R | – | – | Own R | – | – | – | – |
 | Representation | R | R | RA | – | – | – | – | Own W | – | – | – | – |
 | Notices | RW | RWA | RWA | R | R | – | RW | R | R | R | R | R |
+| Documents of the society | RW | R | RW | R | R | as a member | as a member | R, not the committee's | R, for everyone | R, for everyone | R, for everyone | R, for everyone |
+| Papers of flats | RW | – | RW | – | – | – | – | Own R | Own R, if meant for the home | – | – | – |
 | Meetings and votes | R | RWA | RW | R | R | – | – | R, vote | – | – | – | – |
 | Audit log | R | R | R | finance | – | – | – | – | – | – | – | – |
 
@@ -197,7 +199,7 @@ Calls to residents use a masked-calling provider, or a "ring resident" notificat
 | Passwords | Argon2id, checked against known breached passwords |
 | Input | Strict schemas that reject unknown fields. Parameterised queries only |
 | Browser | Strict content security policy, CSRF protection on cookie endpoints, no tokens in local storage |
-| Uploads | Type and size limits, malware scan before download is allowed, separate origin, forced download for risky types |
+| Uploads | Type by content and size limits, malware scan before anything can use the file, a daily limit per person, separate origin, forced download for types that a browser should not show |
 | Rate limits | Per address, user and society, stricter on authentication and export |
 | Webhooks | Signature, replay protection, inbox |
 | Dependencies | Lock files, automated updates, vulnerability and secret scanning, software bill of materials |

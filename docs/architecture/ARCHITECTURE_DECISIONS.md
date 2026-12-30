@@ -325,6 +325,13 @@ All records have status **Proposed** until the product owner approves the bluepr
 - **Rationale**: no event can be missed or arrive in the wrong order, and a corrected register is right without a second step.
 - **Trade-offs**: between a sale and the next bill or receipt, the list of accounts still shows the seller. Two people who work at the same time wait for each other for a moment.
 
+## ADR-042 Files are checked before use, and a paper of a flat belongs to people
+
+- **Context**: documents, complaints and vouchers need files. The hosting is chosen last. A signed URL works for whoever has it, but a restricted document must not open with a copied link. A flat outlives its owners.
+- **Options for restricted files**: signed URLs with a short life; links that work once; the content through the API with the reader's own token.
+- **Decision**: one kind of stored file for all modules, behind the ports `FileStore` and `FileScanner`. It is checked when the client asks, outside any transaction, and what passed is stored again under its checksum. Ordinary documents get a signed URL for five minutes. Those of the committee and of a flat are sent by the API. A paper of a flat names the ownership, and if wanted the household, of the day it was added. `documents` therefore stands above `property`. Who may read a document is one column, not a table of rules.
+- **Trade-offs**: the API carries the bytes of restricted files, at most 20 MB each. After a sale the office has to add a paper again for the buyer. A document with several groups of readers would need the table after all.
+
 ## Open decisions
 
 Product-owner decisions are listed in [RISKS_AND_ASSUMPTIONS.md](RISKS_AND_ASSUMPTIONS.md). Technical choices that can wait:

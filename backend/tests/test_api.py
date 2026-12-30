@@ -75,6 +75,8 @@ from app.modules.billing.infrastructure.tables import (
 from app.modules.committee.infrastructure.tables import OfficeHolding
 from app.modules.identity.api.dependencies import IdentityHttp
 from app.modules.identity.infrastructure.tables import UserAccount, UserSession
+from app.modules.notifications.infrastructure.tables import Delivery
+from app.modules.notifications.public import NewMessage, tell_members
 from app.modules.payments.application.recording import (
     NewPayment,
     Share,
@@ -724,6 +726,20 @@ def a_document(client: TestClient, society: uuid.UUID, database: Database) -> An
     return response.json()["id"]
 
 
+def a_notification(client: TestClient, society: uuid.UUID, database: Database) -> uuid.UUID:
+    """To the stranger, who asks for it in the test below."""
+    with database.society_transaction(context_for(society), FakeAccess()) as uow:
+        values = {"title": "Water", "summary": "No water today"}
+        new = NewMessage("announcements.notice", values, "test.thing", uuid.uuid7())
+        tell_members(uow, FakeClock(), new, [STRANGER])
+        return (
+            uow.session.scalars(
+                select(Delivery.id).where(Delivery.channel == "in_app").order_by(Delivery.id.desc())
+            ).first()
+            or uuid.uuid7()
+        )
+
+
 LATEST_OPEN_DAY = select(func.max(Period.ends_on)).where(Period.status == "open")
 
 OBJECT_FACTORIES: dict[str, Factory] = {
@@ -734,6 +750,7 @@ OBJECT_FACTORIES: dict[str, Factory] = {
     "withdrawDocument": a_document,
     "createDocumentLink": a_document,
     "getDocumentContent": a_document,
+    "readMyNotification": a_notification,
     "updateChargeHead": in_books(a_charge),
     "addChargePrice": in_books(a_charge),
     "previewCharge": in_books(a_charge),
@@ -926,9 +943,11 @@ BODIES: dict[str, dict[str, Any]] = {
     "startUpload": {"file_name": "a.pdf", "content_type": "application/pdf", "size": 5},
     "createDocument": {**DOCUMENT, "file_id": SOMEBODY},
     "updateDocument": {**DOCUMENT, "version": 1},
-    "addDocumentVersion": {"version": 1},
+    "addDocumentVersion": {"version": 1, "file_id": SOMEBODY},
     "withdrawDocument": REASON,
     "createDocumentLink": {},
+    "readMyNotifications": {"up_to": SOMEBODY},
+    "saveMyAlertChoice": {"category": "community", "push": False},
     "addBillingPolicy": {
         "starts_on": "2028-04-01",
         "months": 1,

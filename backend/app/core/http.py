@@ -4,7 +4,7 @@ import re
 import time
 import uuid
 from collections.abc import Callable, Iterator
-from contextlib import AbstractContextManager, contextmanager
+from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Annotated, Any
 
@@ -45,6 +45,7 @@ from app.core.errors import (
     Unauthenticated,
     Unavailable,
 )
+from app.core.events import EnterSociety
 from app.core.idempotency import IdempotencyKeyReused, fingerprint, run_once
 from app.core.logging import add_to_log_context, get_logger, start_log_context
 from app.shared.identifiers import new_id
@@ -446,9 +447,6 @@ class SocietyTransaction(_InSociety):
         yield from self._enter(society_id, request, credentials)
 
 
-Steps = Callable[[], AbstractContextManager[SocietyUnitOfWork]]
-
-
 class SocietySteps(_InSociety):
     """For an operation that asks an outside service, which no transaction may wait for.
 
@@ -458,7 +456,7 @@ class SocietySteps(_InSociety):
 
     def __call__(
         self, society_id: SocietyInPath, request: Request, credentials: BearerCredentials
-    ) -> Steps:
+    ) -> EnterSociety:
         enter = contextmanager(self._enter)
         with enter(society_id, request, credentials) as uow:
             uow.authorise(self.permission)

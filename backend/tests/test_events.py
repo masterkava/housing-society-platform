@@ -5,12 +5,13 @@ from dataclasses import dataclass, field
 from datetime import timedelta
 
 import pytest
-from sqlalchemy import select, text
+from sqlalchemy import func, select, text
 
 from app.core.context import SYSTEM, PlatformContext
 from app.core.database import Database, PlatformUnitOfWork, SocietyUnitOfWork
 from app.core.events import (
     MAX_ATTEMPTS,
+    EnterSociety,
     EventCatalogue,
     EventPayload,
     EventProcessor,
@@ -23,6 +24,7 @@ from app.core.events import (
 )
 from app.core.relay import DispatchMessage, OutboxRelay, redelivery_delay
 from app.core.tables import OutboxDispatch, ProcessedEvent
+from app.modules.audit.infrastructure.tables import AuditRecord
 from app.modules.audit.public import record_audit
 from tests.conftest import FakeAccess, FakeClock, context_for
 
@@ -125,6 +127,53 @@ def test_events_of_many_societies_reach_their_own_society(world: World) -> None:
         assert world.dispatch(society, event_id).acknowledged_at == world.clock.now()
     world.clock.advance(timedelta(days=1))
     assert world.relay.run_once() == 0
+
+
+def test_an_event_can_wait_for_its_moment(world: World, society_a: uuid.UUID) -> None:
+    due = world.clock.now() + timedelta(hours=2)
+    with world.app.society_transaction(context_for(society_a), world.access) as uow:
+        publish(uow, BELL_RANG, Rang(bell_id=uuid.uuid7()), world.clock, not_before=due)
+    assert world.relay.run_once() == 0
+    world.clock.advance(timedelta(hours=2))
+    assert world.relay.run_once() == 1
+
+
+def test_a_task_waits_outside_a_transaction_and_is_done_once(
+    world: World, society_a: uuid.UUID
+) -> None:
+    runs: list[uuid.UUID] = []
+    broken = True
+
+    def run(enter: EnterSociety, event: Received[Rang]) -> None:
+        with enter() as uow:
+            assert uow.society_id == society_a
+            record_audit(
+                uow, world.clock, action="step", object_type="bell", object_id=event.event_id
+            )
+        runs.append(event.payload.bell_id)
+        if broken:
+            raise RuntimeError("no answer from outside")
+
+    catalogue = EventCatalogue()
+    catalogue.add_task(BELL_RANG, "test.task", run, world.listener.give_up)
+    world.processor = EventProcessor(world.app, catalogue, world.access, world.clock)
+    event_id = world.ring(society_a)
+    for _ in range(MAX_ATTEMPTS):
+        world.relay.run_once()
+        world.deliver_all()
+        world.clock.advance(timedelta(hours=1))
+    # Each step was kept, although the task failed.
+    with world.app.society_transaction(context_for(society_a), world.access) as uow:
+        steps = select(func.count()).where(AuditRecord.action == "step")
+        assert uow.session.scalar(steps) == MAX_ATTEMPTS
+    assert world.listener.gave_up == [event_id]
+
+    broken = False
+    again = world.ring(society_a)
+    for _ in range(2):
+        world.processor.process(again, BELL_RANG.name, society_a)
+    assert len(runs) == MAX_ATTEMPTS + 1
+    assert world.dispatch(society_a, again).acknowledged_at
 
 
 def test_an_event_disappears_with_its_transaction(world: World, society_a: uuid.UUID) -> None:
