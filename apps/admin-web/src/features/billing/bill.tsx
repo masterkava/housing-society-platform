@@ -1,5 +1,5 @@
 import type { Schemas } from "@hsp/api-client";
-import { formatDay, formatMoney, howCharged, isNothing } from "@hsp/domain";
+import { formatDay, formatMoney, howCharged, isNothing, monthsOf, spanName } from "@hsp/domain";
 import { Badge, Button, Failure, Loading } from "@hsp/ui-web";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
@@ -7,13 +7,8 @@ import type { ReactNode } from "react";
 import { S, useMay, useRead, useSocietyId } from "../../app/api";
 import { m } from "../../i18n";
 import { Facts, Figure } from "../books/shared";
-import { spanName } from "./shared";
 
 export const BILL_TONES = { unpaid: "warn", part_paid: "blue", paid: "good", cancelled: "bad" } as const;
-
-/** How many months a bill covers, from its first and last day. */
-const monthsOf = (first: string, last: string) =>
-  (Number(last.slice(0, 4)) - Number(first.slice(0, 4))) * 12 + Number(last.slice(5, 7)) - Number(first.slice(5, 7)) + 1;
 
 /** What the society prints: its name and address above, and nothing of the program around it. */
 export function Paper({ title, number, children }: { title: string; number: string; children: ReactNode }) {

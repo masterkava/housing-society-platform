@@ -68,3 +68,23 @@ export function howCharged(inputs: Record<string, string | null>): string | null
   else if (amount && times && times !== "1") text = rate(amount);
   return text && times && times !== "1" && counted !== "reading" ? say.times(text, times) : text;
 }
+
+/** The first day of the month that is `ahead` months after the one of `day`. */
+export function monthAfter(day: string, ahead: number): string {
+  const count = Number(day.slice(0, 4)) * 12 + Number(day.slice(5, 7)) - 1 + ahead;
+  return `${Math.floor(count / 12)}-${String((count % 12) + 1).padStart(2, "0")}-01`;
+}
+
+/** "October 2026", or "October to December 2026". */
+export function spanName(starts_on: string, months = 1): string {
+  const last = monthAfter(starts_on, months - 1);
+  const name = (day: string) => labels.months[Number(day.slice(5, 7)) - 1]!;
+  const year = (day: string) => day.slice(0, 4);
+  if (months === 1) return labels.span.one(name(starts_on), year(starts_on));
+  if (year(starts_on) === year(last)) return labels.span.sameYear(name(starts_on), name(last), year(last));
+  return labels.span.twoYears(name(starts_on), year(starts_on), name(last), year(last));
+}
+
+/** How many months lie between the first and the last day of a bill. */
+export const monthsOf = (first: string, last: string) =>
+  (Number(last.slice(0, 4)) - Number(first.slice(0, 4))) * 12 + Number(last.slice(5, 7)) - Number(first.slice(5, 7)) + 1;

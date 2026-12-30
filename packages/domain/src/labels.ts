@@ -75,6 +75,15 @@ export const labels = {
   voucherStatus: { draft: "Draft", submitted: "Waiting for approval", posted: "Posted", withdrawn: "Dropped" },
   periodStatus: { future: "Not open yet", open: "Open", soft_closed: "Late entries only", closed: "Closed" },
   closeKind: { close_period: "Close", reopen_period: "Reopen", close_year: "Close the year for good" },
+  months: [
+    "January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
+    "November", "December",
+  ],
+  span: {
+    one: (month: string, year: string) => `${month} ${year}`,
+    sameYear: (from: string, to: string, year: string) => `${from} to ${to} ${year}`,
+    twoYears: (from: string, year: string, to: string, last: string) => `${from} ${year} to ${to} ${last}`,
+  },
   billState: { unpaid: "Unpaid", part_paid: "Partly paid", paid: "Paid", cancelled: "Cancelled" },
   method: { cash: "Cash", cheque: "Cheque", bank_transfer: "Bank transfer" },
   paymentStatus: {

@@ -1,5 +1,5 @@
 import type { Schemas } from "@hsp/api-client";
-import { formatDay, formatMoney, howCharged, isNothing, today } from "@hsp/domain";
+import { formatDay, formatMoney, howCharged, isNothing, spanName, today } from "@hsp/domain";
 import { Badge, Button, Dialog, Failure, Loading } from "@hsp/ui-web";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -8,7 +8,7 @@ import { S, useChange, useMay, useRead, useSocietyId } from "../../app/api";
 import { entry, FormDialog, Pick, ReasonDialog, required, Text } from "../../app/form";
 import { m, words } from "../../i18n";
 import { Facts, Figure } from "../books/shared";
-import { monthOptions, spanName, useHeads } from "./shared";
+import { monthOptions, useHeads } from "./shared";
 
 type Run = Schemas["RunView"];
 type Detail = Schemas["RunDetail"];

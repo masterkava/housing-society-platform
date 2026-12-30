@@ -1,5 +1,5 @@
 import type { Schemas } from "@hsp/api-client";
-import { formatDay, formatMoney, isNothing, today } from "@hsp/domain";
+import { formatDay, formatMoney, isNothing, monthAfter, today } from "@hsp/domain";
 import { Badge, Button, Failure, Loading } from "@hsp/ui-web";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
@@ -9,7 +9,7 @@ import { m } from "../../i18n";
 import { Figure, useFunds } from "../books/shared";
 import { BILL_TONES } from "./bill";
 import { CorrectionDialog } from "./corrections";
-import { monthAfter, useReceivables } from "./shared";
+import { useReceivables } from "./shared";
 
 export function DuesPage() {
   const societyId = useSocietyId();

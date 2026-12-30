@@ -157,7 +157,8 @@ class ExampleBills:
         number = f"{month:%y%m}"
         for flat, days in (("A-202", 4), ("B-101", 6), ("B-202", 8)):
             self._pay(flat, month, days, "bank_transfer", f"UTR{number}{flat[0]}{flat[2:]}77")
-        self._pay("A-101", month, 9, "cash", None)
+        # The owner who signs in to the app still owes a part of the latest bill.
+        self._pay("A-101", month, 9, "cash", None, part=Decimal(2000) if latest else None)
         cheque = self._pay("A-102", month, 10, "cheque", f"{number}21")
         if latest:
             return

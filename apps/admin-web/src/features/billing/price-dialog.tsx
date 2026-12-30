@@ -1,5 +1,5 @@
 import type { Schemas } from "@hsp/api-client";
-import { ApiError, fieldErrors, howCharged, today } from "@hsp/domain";
+import { ApiError, fieldErrors, howCharged, spanName, today } from "@hsp/domain";
 import { Button, Dialog, Failure, Field } from "@hsp/ui-web";
 import { useState } from "react";
 
@@ -10,7 +10,7 @@ import { Figure, typedAmount } from "../books/shared";
 import { useNodes, useUnits } from "../queries";
 import { plainPercent } from "./bill";
 import { AREAS, INLETS, type Method, type Price, readList, type Rule } from "./rules";
-import { type Head, monthOptions, spanName } from "./shared";
+import { type Head, monthOptions } from "./shared";
 
 type Input = Schemas["ChargePriceInput"];
 type Preview = Schemas["PreviewView"];

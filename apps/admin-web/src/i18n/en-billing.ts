@@ -8,11 +8,6 @@ export const billing = {
     corrections: "Corrections",
     charges: "Charges",
   },
-  span: {
-    one: (month: string, year: string) => `${month} ${year}`,
-    sameYear: (from: string, to: string, year: string) => `${from} to ${to} ${year}`,
-    twoYears: (from: string, year: string, to: string, last: string) => `${from} ${year} to ${to} ${last}`,
-  },
   bills: {
     title: "Bills",
     lead: "The accountant prepares the bills of all flats together. The treasurer approves them, and only then do they count.",

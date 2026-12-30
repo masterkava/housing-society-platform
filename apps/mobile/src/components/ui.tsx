@@ -64,6 +64,24 @@ export function Line(props: { title: ReactNode; below?: ReactNode; end?: ReactNo
   );
 }
 
+/** A line that opens something. All of it can be touched. */
+export function LinkLine(props: Parameters<typeof Line>[0] & { label: string; onPress: () => void }) {
+  const { label, onPress, ...line } = props;
+  return (
+    <Pressable role="link" aria-label={label} onPress={onPress} style={({ pressed }) => pressed && s.pressed}>
+      <Line {...line} />
+    </Pressable>
+  );
+}
+
+/** Plain text in a line: the name of an entry, or the amount at its end. */
+export const Entry = ({ children, strong = false }: { children: ReactNode; strong?: boolean }) => (
+  <Text style={[s.entry, strong && s.entryStrong]}>{children}</Text>
+);
+
+/** The one figure that a screen is about. */
+export const Figure = ({ children }: { children: ReactNode }) => <Text style={s.figure}>{children}</Text>;
+
 export function Button(props: {
   title: string;
   onPress: () => void;
@@ -160,7 +178,12 @@ export function Failure({ error, retry }: { error: Error | null; retry?: () => v
 
 // Forms
 
-function Labelled(props: { label: string; help?: string | undefined; error?: string | undefined; children: ReactNode }) {
+function Labelled(props: {
+  label: string;
+  help?: string | undefined;
+  error?: string | undefined;
+  children: ReactNode;
+}) {
   return (
     <View style={s.field}>
       <Text style={s.label}>{props.label}</Text>
@@ -302,6 +325,16 @@ const s = StyleSheet.create({
   buttonText: { fontFamily: FONT.strong, fontSize: 16, color: colours.ink, textAlign: "center" },
   mainText: { color: "#fff" },
   dangerText: { color: colours.bad },
+  entry: { fontFamily: FONT.plain, fontSize: 17, lineHeight: 23, color: colours.ink },
+  entryStrong: { fontFamily: FONT.heavy },
+  figure: {
+    fontFamily: FONT.heavy,
+    fontSize: 40,
+    lineHeight: 46,
+    letterSpacing: -0.8,
+    color: colours.ink,
+    marginBottom: 4,
+  },
   link: { minHeight: touch, minWidth: touch, alignItems: "flex-end", justifyContent: "center" },
   linkText: {
     fontFamily: FONT.strong,
@@ -319,7 +352,7 @@ const s = StyleSheet.create({
     paddingHorizontal: 9,
     paddingVertical: 2,
   },
-  plateText: { fontFamily: FONT.strong, fontSize: 16, color: colours.ink, fontVariant: ["tabular-nums"] },
+  plateText: { fontFamily: FONT.strong, fontSize: 16, color: colours.ink },
   loading: { padding: 48, alignItems: "center" },
   notice: { borderRadius: radius.control, padding: 14 },
   field: { marginTop: 12 },

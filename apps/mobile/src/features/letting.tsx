@@ -24,6 +24,7 @@ import {
   Words,
 } from "../components/ui";
 import { m } from "../i18n";
+import { Back } from "./back";
 import { OTHERS, type Other, useHomes } from "./homes";
 
 type Application = Schemas["ApplicationView"];
@@ -206,7 +207,7 @@ export function NewTenant({ unitId }: { unitId: string }) {
   const societyId = useSocietyId();
   return (
     <Screen>
-      <Back />
+      <Back to="home" />
       <Title>{m.letting.title}</Title>
       <Words>{m.letting.intro}</Words>
       <LettingForm
@@ -219,24 +220,6 @@ export function NewTenant({ unitId }: { unitId: string }) {
         }
       />
     </Screen>
-  );
-}
-
-function Back() {
-  const router = useRouter();
-  const societyId = useSocietyId();
-  return (
-    <View style={{ alignSelf: "flex-start" }}>
-      <LinkButton
-        title={`‹ ${m.common.back}`}
-        label={m.common.back}
-        onPress={() =>
-          router.canGoBack()
-            ? router.back()
-            : router.replace({ pathname: "/s/[societyId]/home", params: { societyId } })
-        }
-      />
-    </View>
   );
 }
 
@@ -266,7 +249,7 @@ export function OneApplication({ applicationId }: { applicationId: string }) {
   if (!row)
     return (
       <Screen>
-        <Back />
+        <Back to="home" />
         <Failure error={query.error} retry={() => void query.refetch()} />
       </Screen>
     );
@@ -284,7 +267,7 @@ export function OneApplication({ applicationId }: { applicationId: string }) {
     );
   return (
     <Screen>
-      <Back />
+      <Back to="home" />
       <Title>{row.tenant}</Title>
       <Quiet>{row.unit_label}</Quiet>
       <Card>

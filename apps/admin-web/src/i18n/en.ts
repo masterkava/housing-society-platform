@@ -569,8 +569,4 @@ export const en = {
     clearDues: "The buyer becomes a member once the dues are paid",
     noRule: "No rule recorded",
   },
-  months: [
-    "January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
-    "November", "December",
-  ],
 };
