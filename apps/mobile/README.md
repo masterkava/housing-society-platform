@@ -37,6 +37,9 @@ set `EXPO_PUBLIC_API_URL` to the address of your computer, for example `http://1
   They are made smaller before they are sent.
 - Four tabs for residents: Home, Gate, Bills and Society. Notices, complaints, documents and one's own page are
   behind Society. The person at the top right of every tab opens one's own page.
+- The notice about personal data is `src/features/privacy.tsx`, behind one's own page, and on the Home tab until it was read.
+  How long things stay comes from the server. The other sentences are in the texts, so when their meaning changes,
+  raise `NOTICE_VERSION` in `backend/app/modules/privacy/domain/notice.py`.
 - Every text is in `src/i18n`: `en.ts`, `mr.ts` and `hi.ts` have the same shape, and a missing text fails the type
   check. Labels shared with the office are in `packages/domain`, in English. **No native speaker has checked the
   Marathi and Hindi yet.** Read `m` while something is drawn, never at the top of a file.

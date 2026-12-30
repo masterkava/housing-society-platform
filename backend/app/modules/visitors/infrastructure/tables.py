@@ -182,6 +182,8 @@ class GateEntry(EditedRow, Base):
         Index("ix_gate_entry_occupancy_id", "society_id", "occupancy_id", "id"),
         Index("ix_gate_entry_unit_id", "society_id", "unit_id", "id"),
         Index("ix_gate_entry_ended_at", "society_id", "ended_at"),
+        Index("ix_gate_entry_pass_id", "society_id", "pass_id"),
+        Index("ix_gate_entry_old", "society_id", "updated_at"),
         _IN_SCHEMA,
     )
 

@@ -16,7 +16,7 @@ from psycopg import sql
 
 OWNER = "migrator"
 # ADR-028. Later phases add their own roles together with the first table that needs them.
-RUNTIME_ROLES = ("app", "identity", "relay", "platform")
+RUNTIME_ROLES = ("app", "identity", "relay", "platform", "retention")
 ROLES = (OWNER, *RUNTIME_ROLES)
 
 

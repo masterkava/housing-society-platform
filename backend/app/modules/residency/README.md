@@ -2,7 +2,7 @@
 
 Tenants, from the owner's wish to let a flat to the day on which they move in.
 
-- **Public**: nothing. No other module needs it yet.
+- **Public**: `OLD_APPLICATIONS`, for the deletion of old data. No module reads this one.
 - **Surface**, inside a society: `units/{id}/tenant-applications`, `tenant-applications` with its
   steps for the office, and `my-tenant-applications` for owners.
 
@@ -26,5 +26,5 @@ the flat is the secretary's own.
 
 ## Not here yet
 
-An application that the tenant fills in, uploaded documents, reminders before a lease ends, and
-deleting the details of refused tenants after a time that the society sets.
+An application that the tenant fills in, uploaded documents, and reminders before a lease ends. The details of
+refused tenants go once the society has switched that on, see `privacy`.

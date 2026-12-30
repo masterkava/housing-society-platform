@@ -56,7 +56,7 @@ def sample_rows(society_id: uuid.UUID, clock: FakeClock) -> dict[str, Any]:
     component_id, advance_id, credit_id, policy_id = (uuid.uuid7() for _ in range(4))
     head_id, run_id, invoice_id, note_id = (uuid.uuid7() for _ in range(4))
     message_id, vendor_id, vendor_item_id, notice_id = (uuid.uuid7() for _ in range(4))
-    gate_id, pass_id, helper_id = (uuid.uuid7() for _ in range(3))
+    gate_id, pass_id, helper_id, rule_id = (uuid.uuid7() for _ in range(4))
     payment_id, first = uuid.uuid7(), date(2027, 1, 1)
     bank_account_id, statement_id, statement_line_id = (uuid.uuid7() for _ in range(3))
     journal_line_id, voucher_id, match_id = (uuid.uuid7() for _ in range(3))
@@ -132,6 +132,18 @@ def sample_rows(society_id: uuid.UUID, clock: FakeClock) -> dict[str, Any]:
         "people.contact_point": {
             "id": uuid.uuid7(), "society_id": society_id, "party_id": party_id, "kind": "phone",
             "value_hash": "h", "value_encrypted": "e", "visibility": "private", "created_at": now,
+        },
+        "people.consent_record": {
+            "id": uuid.uuid7(), "society_id": society_id, "user_account_id": uuid.uuid7(),
+            "purpose": "privacy_notice", "decision": "seen", "wording_version": 1, "at": now,
+        },
+        "privacy.deletion_rule": {
+            "id": rule_id, "society_id": society_id, "kind": "visitors", "days": 365,
+            "advice": "a", "status": "proposed", "proposed_at": now, "proposed_by": uuid.uuid7(),
+        },
+        "privacy.deletion_run": {
+            "id": uuid.uuid7(), "society_id": society_id, "rule_id": rule_id, "kind": "visitors",
+            "on_day": first, "older_than": now, "removed": 1, "finished_at": now,
         },
         "people.identity_document_ref": {
             "id": uuid.uuid7(), "society_id": society_id, "party_id": party_id, "kind": "pan",
@@ -703,6 +715,18 @@ def test_each_role_reads_only_what_it_needs(
     else:
         with pytest.raises(ProgrammingError, match="permission denied"):
             read()
+
+
+# `retention` deletes, and sees of each record only how old it is. See tests/test_privacy.py.
+@pytest.mark.parametrize("table", ALL_TABLES, ids=names(ALL_TABLES))
+def test_the_deleting_role_reads_nothing_that_names_a_person(
+    databases: dict[str, Database], table: Table
+) -> None:
+    if table.fullname == "privacy.deletion_run":
+        return
+    with pytest.raises(ProgrammingError, match="permission denied"):
+        with databases["retention"].transaction() as session:
+            session.execute(text(f"SELECT * FROM {table.fullname}"))
 
 
 @pytest.mark.parametrize("role", READABLE)

@@ -87,6 +87,7 @@ A module may depend only on lower layers, or on a module of the same layer where
 | 5 Workflows and ledger | `residency`, `accounting` |
 | 6 Finance operations | `billing`, `expenses`, `payments` (uses `billing`) |
 | 7 Operations and community | `visitors`, `staff`, `complaints`, `assets`, `amenities`, `announcements`, `directory`, `community`, `governance` |
+| 8 Personal data | `privacy`. The modules that own old records hand it what may go, put together at start-up |
 
 Four places where a lower layer needs knowledge from a higher one are solved by inversion:
 

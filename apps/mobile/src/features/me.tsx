@@ -8,6 +8,7 @@ import { m } from "../i18n";
 import { AlertChoices } from "./alerts";
 import { Back } from "./back";
 import { Preferences } from "./preferences";
+import { PrivacyLink } from "./privacy";
 import { SocietyName } from "./societies";
 
 type Contact = Schemas["ContactView"];
@@ -66,6 +67,7 @@ export function Me() {
         </Card>
       )}
       <AlertChoices />
+      <PrivacyLink />
       <Button title={m.signIn.out} onPress={() => void session.signOut()} />
     </Screen>
   );

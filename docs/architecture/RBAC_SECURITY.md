@@ -121,6 +121,7 @@ R read, W create and update, A approve, P post, V reverse, X export, – none. "
 | Documents of the society | RW | R | RW | R | R | as a member | as a member | as a member | R, not the committee's | R, for everyone | R, for everyone | R, for everyone | R, for everyone |
 | Papers of flats | RW | – | RW | – | – | – | – | – | Own R | Own R, if meant for the home | – | – | – |
 | Meetings and votes | R | RWA | RW | R | R | – | – | – | R, vote | – | – | – | – |
+| Consents, and deletion of old data | RW, stop | RA, stop | RW, stop | – | – | – | – | – | Own | Own | Own | Own | Own |
 | Audit log | R | R | R | finance | – | – | – | – | – | – | – | – | – |
 
 Notes:
@@ -130,6 +131,7 @@ Notes:
 - The accountant opens months and asks to close them, and the Treasurer closes. The Treasurer asks to reopen, and the Chairman or the Secretary agrees. The Secretary sees the periods for this, but not the books.
 - Vendor bills and payments: the treasurer approves, and the Chairman agrees above the society's limit and for restricted funds. New bank details of a vendor are entered by the accountant and confirmed by the treasurer. Full account numbers are shown only to these two.
 - The auditor reads what the accountant and the treasurer do, and the member register with its share certificates. They have no contact details, papers of flats, audit log or complaints. Their access ends by itself on the day given with the appointment.
+- Old data: the Society Admin or the Secretary proposes how long one kind stays, and the Chairman approves with a fresh second factor. Each of the three can stop it at once, also during a suspension.
 - Exporting the books is for the accountant, the treasurer and the auditor. It needs a fresh second factor, works during a suspension, and leaves an audit record with the files and days. Vendors' PAN and bank details are not in it.
 - Bank statements: the accountant brings them in, matches them and hands in the comparison of a day. The Treasurer completes it or sends it back, with a fresh second factor, and may reopen the latest one. Completing needs another person than handing in.
 - The Society Admin does not see member dues by default. The list that they bring in may contain old dues. These go to the accountant and cannot be read back (ADR-048). Many societies will combine roles, which is allowed and visible in the audit report.
@@ -247,6 +249,13 @@ Events of one society, one user account, or the platform itself go to separate a
 The Digital Personal Data Protection Act, 2023 and Rules, 2025 commence in stages. The Rules were notified on 13 November 2025, consent-manager provisions started on 13 November 2026, and most duties, including notice, security, breach reporting and individuals' rights, start on **13 May 2027**. A shorter period has been discussed publicly, but no notification was found. The platform is built to the full duties from the start.
 
 Working position, for legal confirmation: the **society is the data fiduciary** for its registers, finance and gate records, and the **platform is its processor** under contract. The platform is itself a fiduciary for user accounts, its own billing, and possibly for the directory and marketplace.
+
+### What is built
+
+- **Notice.** The residents' app says in three languages what is kept, why, who sees it, how long, and what one can ask for. How long comes from the rules that are active in that society. The server records who read which version. The app calls this reading and not consent, because registers and bills do not rest on consent.
+- **Consent.** Sharing a phone number or address with the committee is recorded when it is given and when it is withdrawn.
+- **Deletion.** See ADR-053 and [DATABASE_DESIGN.md](DATABASE_DESIGN.md) section 7. It is off until two people switch it on.
+- **Not built**: requests for access, correction, erasure, grievance and nomination inside the app, the notice at the gate, and a hold on single records.
 
 ### Design rules
 

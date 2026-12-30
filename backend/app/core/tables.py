@@ -111,6 +111,7 @@ class IdempotencyKey(Base):
     __table_args__ = (
         UniqueConstraint("society_id", "id"),
         UniqueConstraint("society_id", "actor_user_id", "key"),
+        Index("ix_idempotency_key_expires_at", "society_id", "expires_at"),
         {"schema": "core", "info": data_class(DataClass.SOCIETY)},
     )
 

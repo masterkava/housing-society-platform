@@ -39,4 +39,6 @@ one of many, such as a bill of a bill run, sets `one_of_many` and goes through `
   count as failed. Local work uses the pretend one in `devtools/local_messages.py`.
 - SMS, WhatsApp and email for messages of a society. An SMS adapter needs the DLT registration of
   the sender and of each text.
-- Removal of old messages after 180 days, with the other retention jobs.
+
+Old messages go once the society has switched that on, see `privacy`. Those of a notice stay, because they prove
+whom it reached.

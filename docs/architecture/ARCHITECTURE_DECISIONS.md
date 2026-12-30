@@ -416,6 +416,17 @@ All records have status **Proposed** until the product owner approves the bluepr
 - **Rationale**: guards see people and not which door they go to, so attendance per flat would be invented. A guessed exit would be worse than none where wages depend on it.
 - **Trade-offs**: a home sees that its cook was inside, not that they were in its kitchen. The number is no secret and proves nothing, so the guard still looks at the person. There is no photo until consent of people without the app is settled. Whoever the office took off the list needs a new record to come back.
 
+## ADR-053 Old data is deleted by a role of its own, after two people decided
+
+- **Context**: the DPDP Act asks to erase personal data when its purpose is over, and its Rules to keep some of it for at least one year. A lawyer has not confirmed the periods (PO-23). What is deleted by mistake is gone. Until now no role could delete anything.
+- **Options for the right to delete**: give `app` the right on some tables; a function that runs with its owner's rights; a role that can only delete.
+- **Options for the periods**: fixed in the program; a setting that one person changes; a decision of two people per kind of data.
+- **Options for the nightly start**: a scheduler; an event held back that plans the next one.
+- **Decision**: the role `retention` may delete from a short list of tables, and reads only the columns that tell how old a row is. A trigger on each of them wants an active rule of that society and compares the row with the database's own clock. A period has from 365 to 3,650 days. The administrator or the secretary proposes it and writes down who confirmed it. The chairman approves with a fresh second factor. No rule exists at first. The first round waits until the next night, and each round plans the next. Whole rows go, children first, 500 at a time. What proves the delivery of a notice stays, and so do open incidents and tenants who moved in.
+- **Rationale**: a mistake in the program, or a stolen credential of the API, still cannot delete anything. The credential of `retention` cannot delete what is young, or what nobody decided about. Deleting rows is simpler to check than emptying their fields, and the number that went is enough for a report.
+- **Trade-offs**: the worker holds a second credential. A hold for one dispute stops a whole kind of data. The trigger costs one more read for each deleted row. The names in the audit log and in backups stay until those end.
+- **Reconsider when**: a lawyer asks for periods under a year, or for a hold on single records.
+
 ## Open decisions
 
 Product-owner decisions are listed in [RISKS_AND_ASSUMPTIONS.md](RISKS_AND_ASSUMPTIONS.md). Technical choices that can wait:

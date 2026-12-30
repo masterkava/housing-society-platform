@@ -115,6 +115,11 @@ def platform_db(databases: dict[str, Database], clean: None) -> Database:
     return databases["platform"]
 
 
+@pytest.fixture
+def retention_db(databases: dict[str, Database], clean: None) -> Database:
+    return databases["retention"]
+
+
 @dataclass
 class FakeClock:
     current: datetime = datetime(2027, 1, 15, 10, 0, tzinfo=UTC)
@@ -306,6 +311,7 @@ def town(
     app_db: Database,
     platform_db: Database,
     relay_db: Database,
+    retention_db: Database,
     clock: FakeClock,
     mailbox: LocalMailbox,
     identity: IdentityHttp,
@@ -315,4 +321,14 @@ def town(
     # Imported here, because that module needs this one.
     from tests.town import build_town
 
-    return build_town(app_db, platform_db, relay_db, clock, mailbox, identity, access_http, files)
+    return build_town(
+        app_db,
+        platform_db,
+        relay_db,
+        retention_db,
+        clock,
+        mailbox,
+        identity,
+        access_http,
+        files,
+    )

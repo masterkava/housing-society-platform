@@ -15,6 +15,7 @@ from app.entrypoints.composition import (
     build_access,
     build_accounting,
     build_billing,
+    build_privacy,
     build_property,
     build_vault,
 )
@@ -50,6 +51,7 @@ from app.modules.payments.api.bank_routes import router as bank_router
 from app.modules.payments.api.routes import router as payments_router
 from app.modules.people.api.routes import router as people_router
 from app.modules.people.public import link_joined_person
+from app.modules.privacy.api.routes import router as privacy_router
 from app.modules.property.api.routes import router as property_router
 from app.modules.residency.api.routes import router as residency_router
 from app.modules.society.api.routes import router as society_router
@@ -93,6 +95,7 @@ def create_app(
     app.state.accounting = build_accounting()
     app.state.billing = build_billing()
     app.state.property = build_property()
+    app.state.privacy = build_privacy()
     app.state.files = files
 
     app.include_router(auth_router)
@@ -118,6 +121,7 @@ def create_app(
     app.include_router(gate_router)
     app.include_router(visitors_router)
     app.include_router(helpers_router)
+    app.include_router(privacy_router)
     app.include_router(audit_router)
     app.include_router(system_router)
 

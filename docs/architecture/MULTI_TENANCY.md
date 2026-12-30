@@ -80,6 +80,7 @@ The society is not placed in the token because a user may work in several societ
 | `identity` | The identity module, inside the API process, on a connection of its own | Class U tables only: accounts, credentials, sessions, account messages and account audit. The `app` role sees only whether the signed-in person's own session is open |
 | `platform` | Platform API | Platform tables and platform data about societies. No access to society tables |
 | `support` | Support views in the console | Read-only on society tables. Its policy requires an unexpired grant for that society and staff member, checked by the database |
+| `retention` | The society worker, on a connection of its own | The only role that may delete. Only from the tables in its migrations, only under RLS, and only rows that an active rule of that society allows by the clock of the database. Reads ids, dates and states, never a name or a text (ADR-053) |
 | `maintenance` | Purge jobs, started by hand | Deletes protected data only inside an approved purge authorisation. Credentials are issued per use, with an alert |
 | `reporting` | Read replica, future | Read-only, still under RLS |
 
@@ -107,7 +108,7 @@ RLS is the safety net, not the plan. Repositories are created from a verified co
 - Every job envelope carries `society_id`, the initiating user or "system", a correlation id, and an idempotency key.
 - A use case writes the event and one row in `core.outbox_dispatch` in its own transaction. The relay publishes only the event id, type and society id. The worker then loads the payload under that society's context.
 - The worker opens a transaction, sets the context from the envelope and only then runs the handler. The base task does this, not each handler.
-- One job handles one society. The scheduler lists societies by status and enqueues one job per society. This includes nightly ledger checks, payment polling and retention.
+- One job handles one society. The scheduler lists societies by status and enqueues one job per society. This includes nightly ledger checks and payment polling. Deletion of old data needs no scheduler: each round is an event held back until its night, and it plans the next one.
 - A job started by a user rechecks that user's permission when it runs, because it may have waited.
 - Concurrency limits per society stop one large import from delaying everyone.
 

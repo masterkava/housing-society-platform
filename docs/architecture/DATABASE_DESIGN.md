@@ -62,7 +62,9 @@ Class: P platform, A platform data about one society, U user, S society, B bridg
 | `people.representation` | Representative party, represented party, basis (company signatory, power of attorney, guardian), powers, document, period |
 | `people.contact_point` | Type, encrypted value, search hash, visibility (default private), verified at. The same number may belong to several parties |
 | `people.identity_document_ref` | Document type, last four characters, verified by and at. No full number |
-| `people.consent_record` | Purpose, notice version, given at, withdrawn at. Append only |
+| `people.consent_record` | Login, purpose (notice about personal data, sharing a contact), decision (seen, given, withdrawn), version of the wording, when. One row for each decision. Append only |
+| `privacy.deletion_rule` | Kind of data, days (365 to 3,650), who confirmed the period, status, who proposed, decided and ended it, next round. One proposed and one active rule per kind. Days and proposer never change |
+| `privacy.deletion_run` | Rule, day, how old the records were, how many went |
 | `property.ownership_tenure` | Unit, period, legal basis, primary party. No overlap per unit among rows in force |
 | `property.ownership_share` | Tenure, party, numerator, denominator, or "not stated". Stated shares total exactly 1 |
 | `property.member_record` | Party, unit, register number, class (member, joint, associate, provisional), holder order, period, reason for its end. One holder for each place in a unit at a time |
@@ -152,7 +154,7 @@ Class: P platform, A platform data about one society, U user, S society, B bridg
 | `visitors.gate`, `gate_rule` | Name unique among the gates in use. One rule per society: what happens without an answer, and after how many minutes |
 | `visitors.delivery_preference` | One per occupancy: ask, let in, or leave at the gate |
 | `visitors.pass` | Host unit and occupancy, kind, name, valid window of at most 24 hours, number of people and how many came, status. The code is six plain digits, because the household has to see it again and it is worthless elsewhere |
-| `visitors.helper` | Daily help: name, kind, a gate number of five digits that is unique in the society and never used again, end and reason |
+| `visitors.helper` | Daily help: name, kind, a gate number of five digits that is unique in the society and free again only when the row is deleted, end and reason |
 | `visitors.helper_flat` | Helper, unit and occupancy, status (proposed, active, declined, ended), whether the home wants messages, start and end. One open link per helper and occupancy |
 | `visitors.helper_stay` | Helper, gate, in and out. At most one open stay per helper. Without a recorded exit it is marked `exit_missed`. Names no flat |
 | `visitors.incident` | Gate, time, category, description, reported by, outcome. Attachments come later |
@@ -307,6 +309,8 @@ Periods below are design defaults, held as configuration. Each needs legal confi
 
 **Two stages.** Data first leaves everyday use, then is deleted. In between it is *restricted*: hidden from ordinary roles and opened only for a legal or security reason, with an audit entry. This matters because the DPDP Rules, 2025 are reported to require personal data, traffic data and logs to be kept for at least one year for specified purposes. Until a lawyer confirms the scope (PO-23), nothing personal is deleted before one year.
 
+**What runs today.** Deletion is off in every society until two people switch it on for one kind of data (ADR-053). The kinds are visitors, daily help, closed incidents, tenants who did not move in, messages, and technical copies. The other rows of the table below are plans. The restricted stage exists for visitors only, whom the office cannot see after 90 days.
+
 | Data | In everyday use | Restricted until | At the end |
 |---|---|---|---|
 | Ledger, invoices, receipts, vouchers | Life of the society's subscription, and at least 8 financial years | Not used | Export, then purge |
@@ -314,15 +318,19 @@ Periods below are design defaults, held as configuration. Each needs legal confi
 | Minutes, resolutions, audit reports | Life of the society | Not used | Handed to the society |
 | Tenant and occupant records | Until move-out | 3 years after move-out | Anonymise the party where no financial link remains |
 | Identity document files | Until verification | 1 year (PO-23) | Delete the file, keep the verification fact |
-| Visitor entries | 90 days (PO-14) | 1 year (PO-23) | Remove name, phone and photo, keep counts |
+| Visitor entries and passes | 90 days (PO-14) | 1 year (PO-23) | Delete the row, keep the number of the round |
+| Stays and ended links of daily help, then the helper | 90 days for the office (PO-14) | 1 year (PO-23) | Delete the rows. Whoever was taken off the list stays |
+| Incidents at the gate | Until closed | 3 years after closing | Delete the row |
+| Applications of tenants who did not move in | Until decided | 1 year (PO-23) | Delete with its steps and checks |
 | Attendance | 1 year | 3 years | Delete |
 | Messages and listings | Until removed or inactive | 1 year after last activity | Delete |
-| Notification deliveries | 180 days | 1 year (PO-23) | Delete the content, keep counts |
+| Messages of the society and their deliveries | Until deleted | 1 year (PO-23) | Delete. Those of a notice stay as proof |
+| Answers kept for a repeated tap | 24 hours | 1 year (PO-23) | Delete |
 | Security and access logs | At least 1 year | Not used | Delete |
 | Audit records | As long as the record they describe, and at least 8 years for finance | Not used | Delete or export |
 | Raw gateway payloads | 90 days | 2 years | Delete, keep identifiers |
 
-A legal hold stops deletion for a named set of records. Deletion jobs report what they removed.
+A legal hold stops deletion for a named set of records. Until that is built, the office stops the whole kind at once. Each round records what it removed. A restored backup is brought up to date by the next round, because the age of a row decides and not a list of deletions.
 
 **Purging protected data.** Posted finance and audit records can be removed only when a society leaves or retention ends. It needs a purge authorisation with a legal basis and two approvers, a verified export, and the `maintenance` role, which is limited to that society and time window. The authorisation and the final digests are kept.
 

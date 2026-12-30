@@ -51,7 +51,7 @@ test.each(OTHERS)("%s has every text, with the same gaps", (language) => {
 });
 
 test.each(OTHERS)("%s explains every refusal that this app can meet", (language) => {
-  const met = /^(auth|complaints|document|file|idempotency|request|residency|resource|service|visitors)\.|^(unknown|offline)$/;
+  const met = /^(auth|complaints|document|file|idempotency|request|residency|resource|service|visitors)\.|^(unknown|offline|privacy\.notice_changed)$/;
   for (const code of Object.keys(TEXTS.en.errors).filter((one) => met.test(one)))
     expect(TEXTS[language].errors[code], code).toMatch(/[\u0900-\u097F]/);
 });

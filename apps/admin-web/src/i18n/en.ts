@@ -9,6 +9,7 @@ import { notices } from "./en-notices";
 import { documents } from "./en-documents";
 import { expenses } from "./en-expenses";
 import { gate } from "./en-gate";
+import { privacy } from "./en-privacy";
 import { societyList } from "./en-import";
 
 /** Every text of the app. What both apps say is in `labels` of `@hsp/domain`. Another
@@ -25,6 +26,7 @@ export const en = {
   ...complaints,
   ...contracts,
   ...societyList,
+  ...privacy,
   product: "Society office",
   nav: {
     label: "Main",

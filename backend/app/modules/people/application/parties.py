@@ -23,7 +23,14 @@ from app.modules.access.public import (
 )
 from app.modules.audit.public import Change, record_audit, text_changes
 from app.modules.identity.public import Contact, ContactKind, ContactVault, ProtectedContact
-from app.modules.people.domain.people import DocumentKind, PartyKind, Visibility
+from app.modules.people.application.consents import SHARING_WORDING, record_consent
+from app.modules.people.domain.people import (
+    ConsentDecision,
+    ConsentPurpose,
+    DocumentKind,
+    PartyKind,
+    Visibility,
+)
 from app.modules.people.infrastructure.tables import ContactPoint, IdentityDocumentRef, Party
 from app.shared.identifiers import new_id
 from app.shared.labels import sort_key
@@ -362,6 +369,11 @@ def share_contact(
     if party is None or contact.party_id != party.id:
         raise NotFound
     changed = apply(contact, {"visibility": visibility})
+    if changed:
+        shared = visibility is not Visibility.PRIVATE
+        decision = ConsentDecision.GIVEN if shared else ConsentDecision.WITHDRAWN
+        purpose = ConsentPurpose.CONTACT_SHARING
+        record_consent(uow, clock, purpose, decision, SHARING_WORDING, contact.id)
     _audit(uow, clock, party.id, "contact.shared", text_changes(changed))
     return contact
 

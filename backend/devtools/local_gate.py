@@ -1,5 +1,5 @@
-"""Puts an invented gate into one local society: visitors, a parcel, an expected guest, daily help
-and what a guard reported."""
+"""Puts an invented gate into one local society: visitors, a parcel, an expected guest, daily help,
+what a guard reported, and visitors of long ago that may be deleted one day."""
 
 import uuid
 from datetime import datetime, time, timedelta
@@ -77,6 +77,12 @@ def keep_example_gate(
         def ago(hours: float) -> object:
             return now - timedelta(hours=hours)
 
+        uow.session.add_all(
+            came(24 * days, kind="guest", visitor_name="Example Visitor", status="left",
+                 basis="resident", entered_at=ago(24 * days), ended_at=ago(24 * days - 2),
+                 updated_at=ago(24 * days - 2))
+            for days in range(370, 440, 2)
+        )  # fmt: skip
         uow.session.add_all(
             [
                 came(26, kind="guest", visitor_name="Nikhil Rao", status="left", basis="resident",

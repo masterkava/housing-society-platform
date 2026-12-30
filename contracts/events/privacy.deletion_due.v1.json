@@ -1,0 +1,21 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "rule_id": {
+      "format": "uuid",
+      "title": "Rule Id",
+      "type": "string"
+    },
+    "round_at": {
+      "format": "date-time",
+      "title": "Round At",
+      "type": "string"
+    }
+  },
+  "required": [
+    "rule_id",
+    "round_at"
+  ],
+  "title": "DeletionDue",
+  "type": "object"
+}

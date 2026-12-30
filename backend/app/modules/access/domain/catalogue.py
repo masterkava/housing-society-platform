@@ -115,6 +115,14 @@ PERMISSIONS: Mapping[str, Permission] = {
     "people.representation.approve": Permission(),
     "people.representation.create": Permission(),
     "people.representation.read": ALWAYS,
+    "privacy.consent.read": ALWAYS,
+    "privacy.deletion.approve": Permission(),
+    "privacy.deletion.propose": Permission(),
+    "privacy.deletion.read": ALWAYS,
+    # Keeping data is always possible.
+    "privacy.deletion.stop": ALWAYS,
+    "privacy.own.read": ALWAYS,
+    "privacy.own.update": ALWAYS,
     "property.delegation.manage": ALWAYS,
     "property.home.read": ALWAYS,
     "property.household.manage": ALWAYS,
@@ -169,6 +177,8 @@ MEMBER_PERMISSIONS = frozenset(
         "notifications.inbox.update",
         "payments.own.read",
         "people.own.update",
+        "privacy.own.read",
+        "privacy.own.update",
         "property.home.read",
         "residency.own.read",
         "visitors.own.read",
@@ -221,6 +231,9 @@ _WATCH_GATE = frozenset(
         "visitors.incident.read",
     }
 )
+_WATCH_PRIVACY = frozenset(
+    {"privacy.consent.read", "privacy.deletion.read", "privacy.deletion.stop"}
+)
 # `work` says who can be given a complaint.
 _HANDLE_COMPLAINTS = frozenset({"complaints.complaint.manage", "complaints.complaint.work"})
 _KEEP_REGISTERS = _HOUSEHOLD | {
@@ -260,7 +273,9 @@ ROLE_PERMISSIONS: Mapping[RoleKey, frozenset[str]] = {
     | _WRITE_NOTICES
     | _WATCH_GATE
     | _HANDLE_COMPLAINTS
+    | _WATCH_PRIVACY
     | {
+        "privacy.deletion.propose",
         "announcements.notice.withdraw",
         "assets.contract.manage",
         "committee.holding.cancel",
@@ -286,7 +301,10 @@ ROLE_PERMISSIONS: Mapping[RoleKey, frozenset[str]] = {
     | _READ_BOOKS
     | _WRITE_NOTICES
     | _PUBLISH_NOTICES
+    | _WATCH_PRIVACY
     | {
+        # The administrator or the secretary proposes. What is deleted never comes back.
+        "privacy.deletion.approve",
         "access.assignment.approve",
         "accounting.period.confirm",
         "audit.record.read",
@@ -308,8 +326,10 @@ ROLE_PERMISSIONS: Mapping[RoleKey, frozenset[str]] = {
     | _PUBLISH_NOTICES
     | _WATCH_GATE
     | _HANDLE_COMPLAINTS
+    | _WATCH_PRIVACY
     | {
         "assets.contract.manage",
+        "privacy.deletion.propose",
         "complaints.rule.manage",
         "access.assignment.approve",
         # To agree to the reopening of a month. The books themselves stay closed to them.

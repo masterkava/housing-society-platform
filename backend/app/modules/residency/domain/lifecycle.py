@@ -19,6 +19,8 @@ CHANGEABLE = frozenset({Status.DRAFT, Status.INFO_REQUESTED})
 BEFORE_DECISION = CHANGEABLE | {Status.SUBMITTED, Status.UNDER_VERIFICATION}
 # What still needs somebody to act.
 OPEN = BEFORE_DECISION | {Status.APPROVED}
+# Nobody moved in and no household was entered, so the register does not need what they told us.
+CAME_TO_NOTHING = frozenset({Status.DRAFT, Status.REJECTED, Status.WITHDRAWN})
 
 NEXT: dict[Status, frozenset[Status]] = {
     Status.DRAFT: frozenset({Status.SUBMITTED, Status.UNDER_VERIFICATION, Status.WITHDRAWN}),

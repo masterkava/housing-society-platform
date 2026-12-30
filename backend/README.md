@@ -6,7 +6,7 @@ One codebase, several processes. Each process gets the credential of its own dat
 |---|---|---|
 | API | `uvicorn app.entrypoints.api:build --factory` | `app`, and `identity` for sign-in |
 | Platform API | `uvicorn app.entrypoints.platform_api:build --factory` | `platform` |
-| Society worker | `python -m app.entrypoints.worker society` | `app` |
+| Society worker | `python -m app.entrypoints.worker society` | `app`, and `retention` to delete old data |
 | Platform worker | `python -m app.entrypoints.worker platform` | `platform` |
 | Relay | `python -m app.entrypoints.relay` | `relay` |
 | Migrations | `alembic upgrade head` | `migrator` |

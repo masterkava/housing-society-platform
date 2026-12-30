@@ -44,6 +44,7 @@ export function open(page: ReactNode, routes: Record<string, Handler> = {}, kept
     [`GET ${at("/my-notices")}`]: () => [200, { items: [], next_cursor: null }],
     [`GET ${at("/my-alert-choices")}`]: () => [200, { items: [] }],
     [`GET ${at("/my-notifications")}`]: () => [200, { items: [], unread: 0, next_cursor: null }],
+    [`GET ${at("/privacy-notice")}`]: () => [200, { version: 1, seen_at: "2026-12-01T04:30:00Z", deleted_after: [] }],
     ...routes,
   };
   const send = async (request: Request) => {

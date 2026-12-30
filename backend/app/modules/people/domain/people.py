@@ -14,6 +14,20 @@ class Visibility(enum.StrEnum):
     COMMITTEE = "committee"
 
 
+class ConsentPurpose(enum.StrEnum):
+    """Only what the app really asks. A new optional use of data adds its own purpose."""
+
+    # That somebody read the notice. This is no consent, and nothing depends on it.
+    PRIVACY_NOTICE = "privacy_notice"
+    CONTACT_SHARING = "contact_sharing"
+
+
+class ConsentDecision(enum.StrEnum):
+    SEEN = "seen"
+    GIVEN = "given"
+    WITHDRAWN = "withdrawn"
+
+
 class Basis(enum.StrEnum):
     """Why one party may act for another."""
 

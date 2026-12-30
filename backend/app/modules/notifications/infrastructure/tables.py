@@ -50,6 +50,7 @@ class Message(SocietyRow, Base):
     __table_args__ = (
         UniqueConstraint("society_id", "id"),
         Index("ix_message_source_id", "society_id", "source_id"),
+        Index("ix_message_created_at", "society_id", "created_at"),
         _OF_SOCIETY,
     )
 

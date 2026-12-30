@@ -121,6 +121,8 @@ from app.modules.payments.infrastructure.bank_tables import (
 from app.modules.payments.infrastructure.tables import Receipt
 from app.modules.people.infrastructure.tables import ContactPoint, Party, Representation
 from app.modules.platform.infrastructure.tables import SocietyRegistration
+from app.modules.privacy.domain.retention import OldKind
+from app.modules.privacy.infrastructure.tables import DeletionRule
 from app.modules.property.infrastructure.tables import Occupancy
 from app.modules.society.infrastructure.tables import Unit
 from app.modules.visitors.infrastructure.helper_tables import HelperFlat
@@ -369,6 +371,26 @@ def at_home(path: str, body: dict[str, Any], *found: str) -> Factory:
         return row[found[0]][-1][found[1]]
 
     return make
+
+
+def a_deletion_rule(client: TestClient, society: uuid.UUID, database: Database) -> Any:
+    """Proposed by somebody else, so that the caller may decide. One kind has one proposal."""
+    row_id = uuid.uuid7()
+    with database.society_transaction(context_for(society), FakeAccess()) as uow:
+        taken = set(uow.session.scalars(select(DeletionRule.kind)))
+        uow.session.add(
+            DeletionRule(
+                id=row_id,
+                society_id=society,
+                kind=next(kind for kind in OldKind if kind not in taken),
+                days=365,
+                advice="Lawyer, 2 January",
+                status="proposed",
+                proposed_at=FakeClock().now(),
+                proposed_by=uuid.uuid7(),
+            )
+        )
+    return row_id
 
 
 def a_slot(client: TestClient, society: uuid.UUID, _: Database) -> Any:
@@ -1185,6 +1207,9 @@ OBJECT_FACTORIES: dict[str, Factory] = {
     "listHelperStays": a_helper,
     "closeIncident": an_incident,
     "readMyNotification": a_notification,
+    "approveDeletionRule": a_deletion_rule,
+    "refuseDeletionRule": a_deletion_rule,
+    "stopDeletionRule": a_deletion_rule,
     "approveExpensePolicy": in_books(a_proposed_policy),
     "refuseExpensePolicy": in_books(a_proposed_policy),
     "getVendor": in_books(a_vendor),
@@ -1465,6 +1490,10 @@ BODIES: dict[str, dict[str, Any]] = {
     "submitReconciliation": {"as_of": "2026-06-30", "note": "still to be entered"},
     "returnReconciliation": REASON,
     "reopenReconciliation": REASON,
+    "confirmPrivacyNotice": {"version": 1},
+    "proposeDeletionRule": {"kind": "visitors", "days": 365, "advice": "Lawyer, 2 January"},
+    "refuseDeletionRule": REASON,
+    "stopDeletionRule": REASON,
     "proposeExpensePolicy": {"decision": "meeting"},
     "refuseExpensePolicy": REASON,
     "createVendor": {"name": "Bright"},

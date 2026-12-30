@@ -162,6 +162,7 @@ Areas and water inlets are dated measurements with a source, because laws and po
 | `assets` | MaintenanceContract. Later Asset, MaintenanceSchedule, WorkOrder, MeterReading | People are reminded once for each last day. A reading cannot fall without a meter-change record |
 | `directory` | ProfessionalProfile | Exists only while consent is active |
 | `community` | Group, Conversation, Listing, ModerationCase | Every item can be reported and removed |
+| `privacy` | DeletionRule, DeletionRun | Nothing is deleted without a rule that two people decided. Consents belong to `people` |
 | `announcements` | Notice, Event, Poll | A poll is informal. A formal vote belongs to governance |
 | `amenities` | Amenity, BookingRule, Booking | No overlapping confirmed bookings beyond capacity |
 | `governance` | Meeting, AgendaItem, Resolution, Ballot, ComplianceItem | Eligibility is frozen when a ballot opens |
@@ -238,7 +239,8 @@ Names are past tense and versioned. Payloads carry identifiers and the minimum n
 | `complaints.deadline_passed.v1` | complaints, held back until the time allowed has passed | complaints (tells the office and the chairman) |
 | `complaints.confirmation_lapsed.v1` | complaints, held back for seven days | complaints (closes it) |
 | `assets.contract_ending.v1` | assets, held back until 30 days before the last day | assets (tells whoever looks after contracts, the chairman and the treasurer) |
-| `people.consent_withdrawn.v1` | people | directory, community, notifications |
+| `privacy.deletion_due.v1` | privacy, held back until the next night | privacy (deletes what is old, and plans the next round) |
+| `people.consent_withdrawn.v1`, not built yet | people | directory, community, notifications |
 
 Access removal does not wait for an event. Permission checks read current property and committee facts, and events only clear caches.
 

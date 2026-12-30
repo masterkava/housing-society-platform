@@ -33,6 +33,7 @@ import { HelperQuestions } from "./helpers";
 import { type Home, type Other, others, useHomes } from "./homes";
 import { OpenApplications } from "./letting";
 import { Emergencies, NewNotices } from "./notices";
+import { PrivacyNews } from "./privacy";
 import { Top } from "./societies";
 import { AtTheGate } from "./visitors";
 
@@ -69,6 +70,7 @@ export function Homes() {
       <NewNotices />
       <BillNews />
       <ContractNews />
+      <PrivacyNews />
       {guard && homes.data && homes.data.items.length > 0 && (
         <Button title={m.gate.open} onPress={() => router.navigate(gate)} />
       )}

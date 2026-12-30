@@ -19,6 +19,11 @@ class Settings(BaseSettings):
     database_pool_timeout_seconds: float = 5.0
 
 
+class SocietyWorkerSettings(Settings):
+    # The one role that may delete (ADR-053).
+    retention_database_url: SecretStr
+
+
 class ContactSettings(Settings):
     """Keys for phone numbers and addresses, the same in every process that handles them."""
 
@@ -50,6 +55,10 @@ class PlatformApiSettings(ContactSettings):
 
 def load_platform_api_settings() -> PlatformApiSettings:
     return PlatformApiSettings()
+
+
+def load_society_worker_settings() -> SocietyWorkerSettings:
+    return SocietyWorkerSettings()
 
 
 def load_settings() -> Settings:

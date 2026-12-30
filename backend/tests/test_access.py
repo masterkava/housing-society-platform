@@ -110,6 +110,11 @@ MATRIX = {
     "people.representation.approve": "secretary",
     "people.representation.create": "society_admin",
     "people.representation.read": "society_admin chairman secretary",
+    "privacy.consent.read": "society_admin chairman secretary",
+    "privacy.deletion.approve": "chairman",
+    "privacy.deletion.propose": "society_admin secretary",
+    "privacy.deletion.read": "society_admin chairman secretary",
+    "privacy.deletion.stop": "society_admin chairman secretary",
     "property.delegation.manage": "owner tenant",
     "property.household.manage": "society_admin secretary owner tenant family_member",
     "property.member.manage": "secretary",
@@ -176,6 +181,7 @@ def test_nobody_both_prepares_and_approves_in_the_books() -> None:
         ("expenses.payment.prepare", "expenses.payment.approve"),
         ("expenses.payment.approve", "expenses.payment.second"),
         ("expenses.policy.propose", "expenses.policy.approve"),
+        ("privacy.deletion.propose", "privacy.deletion.approve"),
     ):
         for role, granted in ROLE_PERMISSIONS.items():
             assert not {prepare, approve} <= granted, role

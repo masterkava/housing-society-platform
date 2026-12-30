@@ -1,6 +1,7 @@
 """Public interface of the notifications module."""
 
 from app.modules.notifications.application.inbox import mark_source_read, unread_sources
+from app.modules.notifications.application.old import OLD_MESSAGES
 from app.modules.notifications.application.send_account_message import (
     AccountMessenger,
     MessageProvider,
@@ -23,6 +24,7 @@ from app.modules.notifications.domain.messages import AccountMessage, Channel
 
 __all__ = [
     "MESSAGE_DUE",
+    "OLD_MESSAGES",
     "AccountMessage",
     "AccountMessenger",
     "AlertProvider",

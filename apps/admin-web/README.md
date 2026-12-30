@@ -54,5 +54,7 @@ A bank statement is brought in, with some lines matched and others open.
   because each look is recorded.
 - Visitors, gates and incidents are in `src/features/gate.tsx`, their texts in `en-gate.ts`. Each look at the list of
   visitors is recorded, so the page does not load it before somebody opens it.
+- Personal data is in `src/features/privacy.tsx`: how long old records stay, who read the notice, and what was deleted.
+  Nothing is deleted until somebody proposes a period there and the chairman approves it.
 - The app and the API must share one origin. Serve `/api/` from the API and `index.html` for every
   other unknown path. Send `frame-ancestors 'none'` as a header, because a page cannot set it.

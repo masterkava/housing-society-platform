@@ -55,6 +55,7 @@ services:
       HSP_PASSWORD_IDENTITY: local-identity
       HSP_PASSWORD_RELAY: local-relay
       HSP_PASSWORD_PLATFORM: local-platform
+      HSP_PASSWORD_RETENTION: local-retention
     depends_on:
       postgres:
         condition: service_healthy
@@ -148,6 +149,7 @@ services:
     environment:
       HSP_ENVIRONMENT: local
       HSP_DATABASE_URL: postgresql+psycopg://app:local-app@postgres/hsp
+      HSP_RETENTION_DATABASE_URL: postgresql+psycopg://retention:local-retention@postgres/hsp
       HSP_REDIS_URL: redis://redis:6379/0
 
   platform-worker:

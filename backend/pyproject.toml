@@ -80,6 +80,7 @@ type = "layers"
 layers = [
     "app.entrypoints",
     "app.modules.system",
+    "app.modules.privacy",
     "app.modules.announcements : app.modules.assets",
     "app.modules.expenses : app.modules.payments",
     "app.modules.billing",
@@ -290,6 +291,28 @@ protected_modules = [
 allowed_importers = ["app.modules.visitors", "app.entrypoints"]
 
 [[tool.importlinter.contracts]]
+name = "Only the public part of privacy is used by others"
+type = "protected"
+protected_modules = [
+    "app.modules.privacy.domain",
+    "app.modules.privacy.application",
+    "app.modules.privacy.infrastructure",
+    "app.modules.privacy.api",
+]
+allowed_importers = ["app.modules.privacy", "app.entrypoints"]
+
+[[tool.importlinter.contracts]]
+name = "Only the public part of residency is used by others"
+type = "protected"
+protected_modules = [
+    "app.modules.residency.domain",
+    "app.modules.residency.application",
+    "app.modules.residency.infrastructure",
+    "app.modules.residency.api",
+]
+allowed_importers = ["app.modules.residency", "app.entrypoints"]
+
+[[tool.importlinter.contracts]]
 name = "Only the public part of notifications is used by others"
 type = "protected"
 protected_modules = [
@@ -318,6 +341,7 @@ source_modules = [
     "app.modules.complaints.domain",
     "app.modules.documents.domain",
     "app.modules.platform.domain",
+    "app.modules.privacy.domain",
     "app.modules.property.domain",
     "app.modules.residency.domain",
     "app.modules.society.domain",

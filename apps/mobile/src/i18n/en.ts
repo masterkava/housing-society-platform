@@ -502,6 +502,56 @@ export const en = {
     private: "Only the office can look it up, and each look is recorded",
     noRecord: "The society has no entry for you in its register yet.",
   },
+  privacy: {
+    title: "Your personal data",
+    lead: "What the society keeps about you, and what you can ask for",
+    news: "Please read what the society keeps about you, why, and what you can ask for.",
+    read: "Read it",
+    parts: [
+      {
+        title: "What is kept",
+        lines: [
+          "Your name, mobile number and email address, your flat, and whether you own it or live in it.",
+          "The adults in your home, your vehicles, and how many children there are, without their names.",
+          "Your bills and payments, your complaints with their photos, and the papers of your flat.",
+          "Who came to your flat, when, and who let them in. Who helps in your home, and when they came.",
+          "The society does not keep Aadhaar numbers here.",
+        ],
+      },
+      {
+        title: "Why",
+        lines: [
+          "To keep the registers of the society, send bills, look after complaints, and ask you about visitors.",
+          "The app shows no advertising.",
+        ],
+      },
+      {
+        title: "Who sees it",
+        lines: [
+          "The office and the committee, each only what their work needs. Guards see who is expected and who came.",
+          "Other residents do not see your number, your bills or your visitors.",
+        ],
+      },
+      {
+        title: "What you decide",
+        lines: [
+          "Your number is private. You can share it with the committee and stop at any time, under You and your settings.",
+        ],
+      },
+    ],
+    howLong: "How long",
+    byLaw: "Registers, bills and accounts stay as long as the law asks for them.",
+    notYet: "Nothing else is deleted automatically yet.",
+    goes: "Only these are deleted automatically, once they are old enough:",
+    after: (days: number) => `After ${days} days`,
+    rights: "What you can ask for",
+    ask: "Ask the secretary to show you what is kept, to correct it, or to delete what is no longer needed.",
+    board:
+      "If the society does not help, you can complain to the Data Protection Board of India. The law gives you these rights from 13 May 2027.",
+    done: "I have read this",
+    noConsent: "This only says that you have read it. You agree to nothing by it.",
+    wasRead: (day: string) => `You read this on ${day}.`,
+  },
 };
 
 export type Texts = typeof en;

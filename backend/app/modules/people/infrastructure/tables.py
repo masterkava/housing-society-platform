@@ -6,6 +6,7 @@ from sqlalchemy import (
     CheckConstraint,
     ForeignKeyConstraint,
     Index,
+    Integer,
     Text,
     UniqueConstraint,
     Uuid,
@@ -153,3 +154,33 @@ class IdentityDocumentRef(SocietyRow, Base):
     last_four: Mapped[str] = mapped_column(Text)
     verified_at: Mapped[datetime] = mapped_column(Instant)
     verified_by: Mapped[uuid.UUID | None] = mapped_column(Uuid)
+
+
+class ConsentRecord(SocietyRow, Base):
+    """What somebody decided about their own data, and which words they saw. Append only."""
+
+    __tablename__ = "consent_record"
+    __table_args__ = (
+        UniqueConstraint("society_id", "id"),
+        ForeignKeyConstraint(
+            ["society_id", "contact_point_id"],
+            ["people.contact_point.society_id", "people.contact_point.id"],
+        ),
+        CheckConstraint("purpose IN ('privacy_notice', 'contact_sharing')", name="purpose"),
+        CheckConstraint("decision IN ('seen', 'given', 'withdrawn')", name="decision"),
+        CheckConstraint("(purpose = 'privacy_notice') = (decision = 'seen')", name="seen"),
+        CheckConstraint(
+            "(purpose = 'contact_sharing') = (contact_point_id IS NOT NULL)", name="contact"
+        ),
+        CheckConstraint("wording_version > 0", name="wording_version"),
+        Index("ix_consent_record_user_account_id", "society_id", "user_account_id", "id"),
+        _IN_SCHEMA,
+    )
+
+    # A guard or a worker has no entry in the register, so this is the login and not the party.
+    user_account_id: Mapped[uuid.UUID] = mapped_column(Uuid)
+    purpose: Mapped[str] = mapped_column(Text)
+    decision: Mapped[str] = mapped_column(Text)
+    wording_version: Mapped[int] = mapped_column(Integer)
+    contact_point_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
+    at: Mapped[datetime] = mapped_column(Instant)

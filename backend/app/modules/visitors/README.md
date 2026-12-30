@@ -2,7 +2,8 @@
 
 Who comes through the gate, who said yes, and who is still inside.
 
-- **Public**: `ANSWER_DUE` and `AnswerClock`, for the worker. No other module reads this one.
+- **Public**: `ANSWER_DUE`, `AnswerClock`, `OLD_VISITORS`, `OLD_HELPERS` and
+  `OLD_INCIDENTS`, for the worker. No other module reads this one.
 - **Surface**, inside a society: `gate/...` for guards, `my-visitors`, `my-visits`, `visits/{id}/answer`,
   `visitor-passes` and `delivery-choice` for homes, `visits`, `gate-settings`, `gates` and
   `incidents` for the office. For daily help: `gate/helpers`, `my-helpers`, `helper-links/{id}/...`
@@ -41,7 +42,8 @@ link to one household, and a `helper_stay` is one time inside.
   the start and the end of its own link, and is never told for whom else the person works.
 - A move-out ends the link. Whoever moves in begins with nothing.
 - The office can take somebody off the list, with a reason that only the office reads. The homes are
-  told that it happened. It cannot be undone, and the number is not used again.
+  told that it happened. It cannot be undone, and the number is not used again. The number of a helper who simply stopped is free once
+  their record was deleted (`privacy`).
 
 ## Invariants
 
@@ -69,4 +71,6 @@ link to one household, and a `helper_stay` is one time inside.
 - The attendance of the society's own staff. It comes with the staff module.
 - Photos of helpers, the days and hours on which they may come, and any check of their identity.
 - Photos of visitors, parcels and incidents.
-- Removing names, and the stays of helpers, after one year (PO-23), with the other retention jobs.
+
+Old entries, passes, closed incidents, and the stays and names of helpers go once the society has switched that on, see
+`privacy`.

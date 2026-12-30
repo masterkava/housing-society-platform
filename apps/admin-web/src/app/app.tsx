@@ -57,6 +57,7 @@ import { EditNoticePage, noticeSearch, NoticePage, NoticesPage } from "../featur
 import { OverviewPage } from "../features/overview";
 import { ParkingPage } from "../features/parking";
 import { PeoplePage, PersonPage } from "../features/people";
+import { PrivacyPage } from "../features/privacy";
 import { RegistersPage } from "../features/registers";
 import { SettingsPage } from "../features/settings";
 import { SocietiesPage } from "../features/societies";
@@ -128,6 +129,8 @@ function SocietyFrame() {
   const seesContracts = useMay("assets.contract.read");
   const seesDocuments = useMay("documents.document.read");
   const seesAccess = useMay("access.membership.read");
+  const decidesDeletion = useMay("privacy.deletion.read");
+  const seesConsents = useMay("privacy.consent.read");
   const seesProfile = useMay("society.profile.read");
   const seesPeriods = useMay("accounting.period.read");
   const seesJournal = useMay("accounting.journal.read");
@@ -206,6 +209,11 @@ function SocietyFrame() {
         {seesAccess && (
           <Link to="/s/$societyId/access" params={params}>
             {m.nav.access}
+          </Link>
+        )}
+        {(decidesDeletion || seesConsents) && (
+          <Link to="/s/$societyId/privacy" params={params}>
+            {m.privacy.title}
           </Link>
         )}
         {seesProfile && (
@@ -476,6 +484,7 @@ const paper = createRoute({
   },
 });
 const access = createRoute({ getParentRoute: () => society, path: "/access", component: AccessPage });
+const privacy = createRoute({ getParentRoute: () => society, path: "/privacy", component: PrivacyPage });
 const settings = createRoute({ getParentRoute: () => society, path: "/settings", component: SettingsPage });
 const books = createRoute({ getParentRoute: () => society, path: "/books", component: BooksPage });
 const opening = createRoute({ getParentRoute: () => society, path: "/books/opening", component: OpeningPage });
@@ -761,6 +770,7 @@ const createAppRouter = (history?: RouterHistory) =>
         documents,
         paper,
         access,
+        privacy,
         settings,
         books,
         opening,

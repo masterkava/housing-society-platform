@@ -42,6 +42,7 @@ class Town:
     app_db: Database
     platform_db: Database
     relay_db: Database
+    retention_db: Database
     access: AccessHttp
     phones: LocalPhones
 
@@ -104,7 +105,7 @@ class Town:
 
     def run_workers(self) -> int:
         """Everything that is due now, and what follows from it. Returns the number of events."""
-        catalogue = build_catalogue(self.clock, [self.phones])
+        catalogue = build_catalogue(self.clock, [self.phones], self.retention_db)
         processor = EventProcessor(self.app_db, catalogue, self.access.control, self.clock)
         done = 0
         while True:
@@ -165,6 +166,7 @@ def build_town(
     app_db: Database,
     platform_db: Database,
     relay_db: Database,
+    retention_db: Database,
     clock: FakeClock,
     mailbox: LocalMailbox,
     identity: IdentityHttp,
@@ -178,7 +180,7 @@ def build_town(
     files.serve(app)
     client = TestClient(app, base_url="https://testserver")
     world = World(client, clock, mailbox, identity)
-    return Town(world, app_db, platform_db, relay_db, access_http, LocalPhones())
+    return Town(world, app_db, platform_db, relay_db, retention_db, access_http, LocalPhones())
 
 
 def refused(response: Response, status: int, code: str) -> Any:
