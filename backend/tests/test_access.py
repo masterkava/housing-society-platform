@@ -50,8 +50,14 @@ MATRIX = {
     "accounting.period.read": "chairman secretary treasurer accountant",
     "audit.record.read": "society_admin chairman secretary",
     "billing.account.read": "chairman secretary treasurer accountant",
+    "billing.adjustment.approve": "treasurer",
+    "billing.adjustment.prepare": "accountant",
+    "billing.adjustment.second": "chairman secretary",
+    "billing.charge.manage": "accountant",
     "billing.opening.approve": "treasurer",
     "billing.opening.prepare": "accountant",
+    "billing.run.approve": "treasurer",
+    "billing.run.prepare": "accountant",
     "committee.holding.approve": "chairman secretary treasurer",
     "committee.holding.cancel": "society_admin",
     "committee.holding.confirm": "chairman",
@@ -109,6 +115,10 @@ def test_nobody_both_prepares_and_approves_in_the_books() -> None:
         ("accounting.journal.create", "accounting.journal.post"),
         ("accounting.period.prepare", "accounting.period.close"),
         ("billing.opening.prepare", "billing.opening.approve"),
+        ("billing.run.prepare", "billing.run.approve"),
+        ("billing.adjustment.prepare", "billing.adjustment.approve"),
+        ("billing.adjustment.prepare", "billing.adjustment.second"),
+        ("billing.adjustment.approve", "billing.adjustment.second"),
     ):
         for role, granted in ROLE_PERMISSIONS.items():
             assert not {prepare, approve} <= granted, role

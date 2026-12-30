@@ -19,7 +19,9 @@ from sqlalchemy.dialects.postgresql import Range
 
 from app.core.access import DenyAll
 from app.core.database import Database, SocietyUnitOfWork
+from app.core.events import Received
 from app.core.http import ApiServices, StrictRoute, declared_permission, in_society
+from app.core.records import get_row
 from app.core.tables import Job, OutboxDispatch
 from app.entrypoints.api import create_app
 from app.modules.access.api.dependencies import AccessHttp
@@ -42,13 +44,41 @@ from app.modules.accounting.domain.ledger import EntryType, Line
 from app.modules.accounting.infrastructure.tables import CloseRequest, Period
 from app.modules.audit.infrastructure.tables import AuditRecord
 from app.modules.audit.public import Change, record_audit
-from app.modules.billing.infrastructure.tables import ReceivableAccount
+from app.modules.billing.application.adjustments import AdjustmentDetails, prepare_adjustment
+from app.modules.billing.application.runs import (
+    BillBatchDue,
+    BillIssuer,
+    RunDetails,
+    prepare_run,
+    submit_run,
+)
+from app.modules.billing.application.settings import (
+    ChargePolicyDetails,
+    HeadDetails,
+    PolicyDetails,
+    add_charge_policy,
+    save_head,
+    save_policy,
+)
+from app.modules.billing.domain.charges import AppliesTo, Fixed, Per, Purpose
+from app.modules.billing.domain.settling import Order
+from app.modules.billing.infrastructure.tables import (
+    Adjustment,
+    BillRun,
+    ChargeHead,
+    Invoice,
+    InvoiceLine,
+    Note,
+    OpenItem,
+    ReceivableAccount,
+)
 from app.modules.committee.infrastructure.tables import OfficeHolding
 from app.modules.identity.api.dependencies import IdentityHttp
 from app.modules.identity.infrastructure.tables import UserAccount, UserSession
 from app.modules.people.infrastructure.tables import ContactPoint, Party, Representation
 from app.modules.platform.infrastructure.tables import SocietyRegistration
 from app.modules.property.infrastructure.tables import Occupancy
+from app.modules.society.infrastructure.tables import Unit
 from tests.conftest import FakeAccess, FakeClock, add_member, context_for, session_id_of
 
 USER = uuid.uuid7()
@@ -486,6 +516,143 @@ def a_receivable_account(client: TestClient, society: uuid.UUID, database: Datab
     return row_id
 
 
+def a_charge(uow: SocietyUnitOfWork, clock: FakeClock) -> uuid.UUID:
+    """The society bills 100 rupees a month to every flat."""
+    head = uow.session.scalar(select(ChargeHead.id).limit(1))
+    if head:
+        return head
+    since, books = date(2026, 4, 1), Books(uow)
+    policy = PolicyDetails(
+        since, 1, 9, 0, Decimal(12), Order.PRINCIPAL_FIRST, False, None, Decimal(0), None, "test"
+    )
+    save_policy(uow, clock, policy)
+    income = an_account("4010")(uow, clock)
+    details = HeadDetails(
+        "Upkeep", Purpose.OTHER, books.general.id, income, True, True, 1, active=True
+    )
+    head = save_head(uow, clock, details).id
+    rule = Fixed(method="fixed", amount=Decimal(100))
+    price = ChargePolicyDetails(since, None, Per.MONTH, rule, AppliesTo(), "test")
+    add_charge_policy(uow, clock, head, price, ())
+    return head
+
+
+def a_run(uow: SocietyUnitOfWork, clock: FakeClock, unit: uuid.UUID) -> uuid.UUID:
+    """For this flat alone. Whatever was open before is dropped."""
+    a_charge(uow, clock)
+    uow.session.execute(
+        update(BillRun).where(BillRun.status != "issued").values(status="withdrawn")
+    )
+    day = uow.session.scalar(LATEST_OPEN_DAY)
+    assert day
+    others = uow.session.scalars(select(Unit.id).where(Unit.id != unit)).all()
+    owned_since = date(2027, 1, 1)
+    details = RunDetails("regular", owned_since, None, day, None, (), others, None)
+    return prepare_run(uow, clock, details).id
+
+
+def a_bill_run(*steps: str) -> Factory:
+    """Prepared by somebody else for one new flat."""
+
+    def make(client: TestClient, society: uuid.UUID, database: Database) -> uuid.UUID:
+        unit = uuid.UUID(an_owned_unit(client, society, database))
+
+        def prepare(uow: SocietyUnitOfWork, clock: FakeClock) -> uuid.UUID:
+            run = a_run(uow, clock, unit)
+            if steps:
+                submit_run(uow, clock, run)
+            return run
+
+        run: uuid.UUID = in_books(prepare)(client, society, database)
+        if "issue" in steps:
+            assert client.post(f"{base(society)}/bill-runs/{run}/approve").is_success
+            with database.society_transaction(context_for(society), FakeAccess()) as uow:
+                issuer = BillIssuer(FakeClock())
+                received = Received(uuid.uuid7(), BillBatchDue(run_id=run), FakeClock().now())
+                (issuer.give_up if "stop" in steps else issuer.handle)(uow, received)
+        return run
+
+    return make
+
+
+def an_invoice(client: TestClient, society: uuid.UUID, database: Database) -> uuid.UUID:
+    run = a_bill_run("submit", "issue")(client, society, database)
+    with database.society_transaction(context_for(society), FakeAccess()) as uow:
+        query = select(Invoice.id).where(Invoice.run_id == run).order_by(Invoice.id.desc())
+        return uow.session.scalars(query.limit(1)).one()
+
+
+def an_adjustment(kind: str = "credit_note", *, approved: bool = False) -> Factory:
+    def make(client: TestClient, society: uuid.UUID, database: Database) -> uuid.UUID:
+        invoice = an_invoice(client, society, database)
+
+        def prepare(uow: SocietyUnitOfWork, clock: FakeClock) -> uuid.UUID:
+            bill = get_row(uow, Invoice, invoice)
+            line = uow.session.scalars(
+                select(InvoiceLine).where(
+                    InvoiceLine.invoice_id == invoice, InvoiceLine.kind == "charge"
+                )
+            ).one()
+            item = uow.session.scalars(select(OpenItem).where(OpenItem.source_id == invoice)).one()
+            new = AdjustmentDetails(
+                kind,
+                bill.account_id,
+                bill.bill_date,
+                "test",
+                item_id=item.id,
+                cause="waiver",
+                amounts={line.component_id: Decimal(10)},
+            )
+            return prepare_adjustment(uow, clock, new).id
+
+        found: uuid.UUID = in_books(prepare)(client, society, database)
+        if approved:
+            assert client.post(f"{base(society)}/adjustments/{found}/approve").is_success
+        return found
+
+    return make
+
+
+def a_write_off(client: TestClient, society: uuid.UUID, database: Database) -> uuid.UUID:
+    """A write-off that another treasurer agreed to."""
+    found: uuid.UUID = an_adjustment("write_off", approved=True)(client, society, database)
+    with database.society_transaction(context_for(society), FakeAccess()) as uow:
+        values = {"decided_by": uuid.uuid7()}
+        uow.session.execute(update(Adjustment).where(Adjustment.id == found).values(values))
+    return found
+
+
+def a_note(client: TestClient, society: uuid.UUID, database: Database) -> uuid.UUID:
+    found = an_adjustment(approved=True)(client, society, database)
+    with database.society_transaction(context_for(society), FakeAccess()) as uow:
+        note = get_row(uow, Adjustment, found).note_id
+        assert note
+        return note
+
+
+def of_the_caller(make: Factory, table: Any) -> Factory:
+    """The flat of this document belongs to the stranger, who asks for it in the test below."""
+
+    def create(client: TestClient, society: uuid.UUID, database: Database) -> uuid.UUID:
+        found = make(client, society, database)
+        with database.society_transaction(context_for(society), FakeAccess()) as uow:
+            account = get_row(uow, ReceivableAccount, get_row(uow, table, found).account_id)
+            member = select(SocietyMembership.id).where(
+                SocietyMembership.user_account_id == STRANGER
+            )
+            member_id = uow.session.scalar(member)
+            party = update(Party)
+            uow.session.execute(
+                party.where(Party.membership_id == member_id).values(membership_id=None)
+            )
+            uow.session.execute(
+                party.where(Party.id == account.party_id).values(membership_id=member_id)
+            )
+            return account.id if table is Adjustment else found
+
+    return create
+
+
 def an_entry(client: TestClient, society: uuid.UUID, database: Database) -> Any:
     voucher = in_books(a_voucher(submit=True))(client, society, database)
     return client.post(f"{base(society)}/vouchers/{voucher}/post").json()["entry_id"]
@@ -494,6 +661,29 @@ def an_entry(client: TestClient, society: uuid.UUID, database: Database) -> Any:
 LATEST_OPEN_DAY = select(func.max(Period.ends_on)).where(Period.status == "open")
 
 OBJECT_FACTORIES: dict[str, Factory] = {
+    "updateChargeHead": in_books(a_charge),
+    "addChargePrice": in_books(a_charge),
+    "previewCharge": in_books(a_charge),
+    "listReadings": in_books(a_charge),
+    "saveReadings": in_books(a_charge),
+    "getBillRun": a_bill_run(),
+    "changeBillRun": a_bill_run(),
+    "submitBillRun": a_bill_run(),
+    "withdrawBillRun": a_bill_run(),
+    "rejectBillRun": a_bill_run("submit"),
+    "approveBillRun": a_bill_run("submit"),
+    "continueBillRun": a_bill_run("submit", "issue", "stop"),
+    "getInvoice": an_invoice,
+    "getBillingNote": a_note,
+    "getAccountStatement": a_receivable_account,
+    "withdrawAdjustment": an_adjustment(),
+    "approveAdjustment": an_adjustment(),
+    "rejectAdjustment": an_adjustment(),
+    "secondAdjustment": a_write_off,
+    "declineAdjustment": a_write_off,
+    "getMyInvoice": of_the_caller(an_invoice, Invoice),
+    "getMyBillingNote": of_the_caller(a_note, Note),
+    "getMyStatement": of_the_caller(an_adjustment(), Adjustment),
     "getReceivableAccount": a_receivable_account,
     "openPeriod": in_books(a_period("future")),
     "softClosePeriod": in_books(a_period("open")),
@@ -592,7 +782,14 @@ SECOND_OBJECT: dict[str, tuple[str, Factory]] = {
     "allotParkingSlot": ("unit_id", a_unit),
 }
 # Days that an operation needs in its query.
-DAYS = {"since": "2026-04-01", "until": "2026-06-30", "as_of": "2026-06-30"}
+DAYS = {
+    "since": "2026-04-01",
+    "until": "2026-06-30",
+    "as_of": "2026-06-30",
+    "start": "2026-04-01",
+    "end": "2026-06-30",
+    "starts_on": "2026-04-01",
+}
 # In a body, this stands for a person of the society.
 SOMEBODY = "00000000-0000-7000-8000-000000000001"
 
@@ -622,7 +819,47 @@ DEPOSIT = {
     "matures_on": "2028-01-01",
     "interest": "cumulative",
 }
+CHARGE = {
+    "name": "Lift",
+    "purpose": "other",
+    "fund_id": str(uuid.uuid7()),
+    "income_account_id": str(uuid.uuid7()),
+}
+PRICE = {
+    "starts_on": "2028-04-01",
+    "per": "month",
+    "rule": {"method": "fixed", "amount": "5"},
+    "decision": "meeting",
+}
+ADJUSTMENT = {
+    "kind": "transfer",
+    "account_id": str(uuid.uuid7()),
+    "on": "2026-05-01",
+    **REASON,
+}
 BODIES: dict[str, dict[str, Any]] = {
+    "addBillingPolicy": {
+        "starts_on": "2028-04-01",
+        "months": 1,
+        "due_days": 9,
+        "grace_days": 0,
+        "interest_percent": "12",
+        "decision": "meeting",
+    },
+    "addChargeHead": CHARGE,
+    "updateChargeHead": {**CHARGE, "version": 1},
+    "addChargePrice": PRICE,
+    "previewCharge": PRICE,
+    "saveReadings": {
+        "starts_on": "2028-04-01",
+        "readings": [{"unit_id": str(uuid.uuid7()), "quantity": "1"}],
+    },
+    "prepareBillRun": {"starts_on": "2026-04-01", "bill_date": "2026-04-01"},
+    "changeBillRun": {"version": 1, "bill_date": "2026-04-01"},
+    "rejectBillRun": REASON,
+    "prepareAdjustment": ADJUSTMENT,
+    "rejectAdjustment": REASON,
+    "declineAdjustment": REASON,
     "saveOpeningBalance": {"version": 0, "lines": [], "dues": [], "advances": []},
     "rejectOpeningBalance": REASON,
     "startBooks": {"chart": "cooperative", "from_month": "2026-04-01"},
@@ -882,6 +1119,13 @@ def test_every_operation_hides_objects_of_other_societies(
         if name == "updateDeposit":
             fund = in_books(a_general_fund)(stranger, society_b, app_db)
             body = {**(body or {}), "fund_id": str(fund)}
+        if name == "updateChargeHead":
+            fund = in_books(a_general_fund)(stranger, society_b, app_db)
+            income = in_books(an_account("4010"))(stranger, society_b, app_db)
+            body = {**(body or {}), "fund_id": str(fund), "income_account_id": str(income)}
+        if name == "saveReadings":
+            unit = a_unit(stranger, society_b, app_db)
+            body = {**(body or {}), "readings": [{"unit_id": unit, "quantity": "1"}]}
         if name == "reverseJournalEntry":
             with app_db.society_transaction(context_for(society_b), FakeAccess()) as uow:
                 body = {**REASON, "entry_date": str(uow.session.scalar(LATEST_OPEN_DAY))}

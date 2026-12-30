@@ -95,25 +95,29 @@ Class: P platform, A platform data about one society, U user, S society, B bridg
 | `accounting.journal_line` | Entry, account, debit, credit, fund (not null), cost centre node, sub-ledger type and id |
 | `accounting.number_series` | Document type and year, next number |
 | `accounting.period_snapshot` | Account and dimension balances at close, and a digest of the period's entries |
-| `billing.charge_head` | Name, income or fund account, fund, tax treatment |
-| `billing.charge_policy` | Method, parameters, applicability, effective period |
+| `billing.policy` | One row for each decision: from when, months in a bill, days to pay, grace, interest rate, order of settling, rounding, GST method, bounce charge |
+| `billing.charge_head` | Name, purpose, income account, fund, whether it bears interest and counts for GST |
+| `billing.charge_policy` | Method and parameters (JSON), applicability, effective period, decision, state rules departed from |
+| `billing.reading` | Head, unit, period, quantity. A correction supersedes the row |
 | `billing.receivable_account` | Type (member, occupant, customer), party billed, optional unit, opened, closed to new bills. At most one member account per unit accepts new bills. A closed account can still be paid |
 | `billing.account_tenure` | Receivable account, ownership tenure, period |
-| `billing.bill_run` | Billing period, policy versions, status, totals |
+| `billing.bill_run` | Kind, period, dates, policy version, status, who prepared and decided, how far it has been issued. One open run per society |
+| `billing.bill_run_item` | Draft of one bill: lines, totals, last bill, what is missing |
 | `billing.invoice`, `invoice_line` | Number, type (regular, supplementary, replacement), replaces, dates, receivable account, line calculation inputs, journal entry |
-| `billing.debit_note` | Number, reason (interest, bounce, tax, refund recovery), receivable account, journal entry |
+| `billing.billed_period` | Unit, head and days that a regular bill covers. No overlap |
+| `billing.note`, `note_line` | Credit note or debit note: number, cause, reason, corrected item, receivable account, journal entry |
+| `billing.adjustment` | A credit note, debit note, write-off or transfer that was asked for: details, reason, status, who prepared, decided and seconded, the entry it became |
 | `billing.opening_balance` | One per society: the old trial balance, dues and advances as typed (JSON), status, who prepared and who decided, the entry it became |
 | `billing.open_item` | Receivable account, source type and id, due date, original due date, whether interest was kept apart, number and total of its components, journal entry. Immutable |
 | `billing.open_item_component` | Open item, charge head, kind (principal, interest, tax), fund, amount. Immutable |
 | `billing.item_liability` | Open item, liable party, basis, period |
-| `billing.interest_period` | Component, days covered, principal, rate, amount, debit note or invoice line. No overlap per component |
-| `billing.tax_line` | Document, line, service code, taxable value, rate, central, state and integrated tax, treatment, rule version |
-| `billing.tax_threshold` | Unit and month, amount counted, treatment applied |
+| `billing.interest_charge` | Component, days covered, principal, rate, amount, the interest component it was billed as. No overlap per component, except with rows released by a correction |
+| `billing.tax_line` | Document, service code, taxable value, rate, central, state and integrated tax, treatment, method, rule version |
+| `billing.tax_month` | Unit, month, document, amount counted towards the limit, amount taxed. The running total is the sum |
 | `billing.dues_certificate` | Number, account, as-of date, amount, issued to |
-| `billing.credit_note` | Number, corrected document, reason, amount, journal entry |
-| `billing.advance` | Receivable account, source (receipt or credit note), amount. The balance is derived |
-| `billing.write_off`, `billing.arrears_transfer` | Amount or items, reason, approvals, journal entry. A transfer links the closed items to the new ones |
-| `billing.allocation` | Credit source type and id (receipt, advance, credit note, write-off, transfer), open-item component, amount, effective date, allocation policy version, journal entry if it posts. Reversed by a counter-row |
+| `billing.advance`, `advance_use` | Receivable account, source (receipt or credit note), amount, and what became of it. The balance is derived |
+| `billing.credit` | What settles dues: source type and id (receipt, advance, credit note, write-off, transfer), account, amount, effective date, ledger date, policy version, journal entry. Taken back by a second row below zero |
+| `billing.allocation` | Credit, open-item component, amount |
 | `payments.gateway_account` | Provider, mode, secret reference |
 | `payments.payment_intent` | Total amount, purpose, provider order id, status |
 | `payments.payment_intent_line` | Intent, receivable account, amount, chosen open items |

@@ -223,7 +223,7 @@ Names are past tense and versioned. Payloads carry identifiers and the minimum n
 | Event | Producer | Typical consumers |
 |---|---|---|
 | `society.activated.v1` | platform | society, accounting (seed chart of accounts) |
-| `property.ownership_transferred.v1` | property | access, billing, directory |
+| `property.ownership_transferred.v1` | property | access, directory. `billing` reads the register instead (ADR-041) |
 | `property.occupancy_started.v1` / `occupancy_ended.v1` | property | access, visitors, community, billing (occupancy-based charges) |
 | `residency.application_decided.v1` | residency | notifications |
 | `committee.office_started.v1` / `office_ended.v1` | committee | access, audit |

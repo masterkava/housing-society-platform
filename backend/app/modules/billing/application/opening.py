@@ -351,7 +351,7 @@ def post_opening(uow: SocietyUnitOfWork, clock: Clock) -> OpeningBalance:
             prepared_by=row.submitted_by,
         ),
     )
-    _add_items(uow, clock, row, details, known, accounts, entry.id)
+    _add_items(uow, clock, row, details, known, accounts, entry.id, examined.on)
     row.status, row.entry_id = "posted", entry.id
     row.decided_at, row.decided_by = clock.now(), uow.context.actor.user_id
     uow.session.flush()
@@ -423,6 +423,7 @@ def _add_items(
     known: _Resolved,
     accounts: Mapping[uuid.UUID, uuid.UUID],
     entry_id: uuid.UUID,
+    on: date,
 ) -> None:
     components = []
     for due in new.dues:
@@ -440,6 +441,7 @@ def _add_items(
             component_count=len(parts),
             total=due.total,
             entry_id=entry_id,
+            entered_on=on,
             created_at=clock.now(),
         )
         uow.session.add(item)
@@ -450,6 +452,7 @@ def _add_items(
                 item_id=item.id,
                 kind=kind,
                 fund_id=known.funds[due.fund.casefold()],
+                bears_interest=True,
                 amount=amount,
             )
             for kind, amount in parts.items()
@@ -467,6 +470,7 @@ def _add_items(
             fund_id=known.funds[advance.fund.casefold()],
             amount=advance.amount,
             entry_id=entry_id,
+            entered_on=on,
             created_at=clock.now(),
         )
         for advance in new.advances

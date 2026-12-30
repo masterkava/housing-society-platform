@@ -190,6 +190,7 @@ def test_sql_cannot_change_what_was_owed(town: Town, books: Bookkeeping) -> None
     more = {
         "id": uuid.uuid7(), "society_id": books.society, "item_id": item["id"],
         "kind": "interest", "fund_id": books.fund("General"), "amount": 5,
+        "bears_interest": True,
     }  # fmt: skip
     for statement, message in (
         (update(OpenItem).values(due_on=date(2026, 1, 1)), "permission denied"),

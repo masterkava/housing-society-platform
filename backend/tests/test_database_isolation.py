@@ -51,6 +51,19 @@ def sample_rows(society_id: uuid.UUID, clock: FakeClock) -> dict[str, Any]:
     year_id, period_id, snapshot_id, entry_id = (uuid.uuid7() for _ in range(4))
     bank_id, surplus_id, fund_id = (uuid.uuid7() for _ in range(3))
     account_id, item_id = uuid.uuid7(), uuid.uuid7()
+    component_id, advance_id, credit_id, policy_id = (uuid.uuid7() for _ in range(4))
+    head_id, run_id, invoice_id, note_id = (uuid.uuid7() for _ in range(4))
+    first = date(2027, 1, 1)
+    # Of a bill or a note.
+    numbered = {
+        "society_id": society_id, "year_id": year_id, "serial": 1, "number": "1", "line_count": 1,
+        "total": 5, "entry_id": entry_id, "created_at": now,
+    }  # fmt: skip
+    line = {
+        "id": uuid.uuid7(), "society_id": society_id, "position": 1, "kind": "charge",
+        "name": "Water", "component_id": component_id, "fund_id": fund_id, "account_id": bank_id,
+        "amount": 5,
+    }  # fmt: skip
     of_january = {"starts_on": date(2027, 1, 1), "ends_on": date(2027, 1, 31)}
 
     def dated(**values: Any) -> dict[str, Any]:
@@ -264,13 +277,96 @@ def sample_rows(society_id: uuid.UUID, clock: FakeClock) -> dict[str, Any]:
             "total": 5, "entry_id": entry_id, "created_at": now,
         },
         "billing.open_item_component": {
-            "id": uuid.uuid7(), "society_id": society_id, "item_id": item_id, "kind": "principal",
-            "fund_id": fund_id, "amount": 5,
+            "id": component_id, "society_id": society_id, "item_id": item_id, "kind": "principal",
+            "fund_id": fund_id, "bears_interest": True, "amount": 5,
         },
         "billing.advance": {
-            "id": uuid.uuid7(), "society_id": society_id, "account_id": account_id,
+            "id": advance_id, "society_id": society_id, "account_id": account_id,
             "source_type": "opening", "source_id": uuid.uuid7(), "fund_id": fund_id, "amount": 5,
             "entry_id": entry_id, "created_at": now,
+        },
+        "billing.account_tenure": {
+            "id": uuid.uuid7(), "society_id": society_id, "account_id": account_id,
+            "tenure_id": tenure_id, "created_at": now,
+        },
+        "billing.policy": {
+            "id": policy_id, "society_id": society_id, "number": 1, "starts_on": first, "months": 1,
+            "due_days": 9, "grace_days": 0, "interest_percent": 12,
+            "settling_order": "principal_first", "round_to_rupee": False, "bounce_charge": 0,
+            "decision": "d", "created_at": now,
+        },
+        "billing.charge_head": {
+            **edited, "id": head_id, "name": "Water", "purpose": "water", "fund_id": fund_id,
+            "bears_interest": True, "counts_for_gst": True, "position": 1, "active": True,
+        },
+        "billing.charge_policy": {
+            "id": uuid.uuid7(), "society_id": society_id, "head_id": head_id, "starts_on": first,
+            "per": "month", "rule": {}, "applies_to": {}, "decision": "d", "accepted": [],
+            "created_at": now,
+        },
+        "billing.reading": {
+            "id": uuid.uuid7(), "society_id": society_id, "head_id": head_id, "unit_id": unit_id,
+            "starts_on": first, "quantity": 1, "created_at": now,
+        },
+        "billing.bill_run": {
+            **edited, "id": run_id, "kind": "regular", "starts_on": first, "months": 1,
+            "bill_date": first, "due_on": first, "policy_id": policy_id, "head_ids": [],
+            "left_out": [], "status": "draft", "attempt": 1, "issued_up_to": 0,
+        },
+        "billing.bill_run_item": {
+            "id": uuid.uuid7(), "society_id": society_id, "run_id": run_id, "attempt": 1,
+            "position": 0, "unit_id": unit_id, "lines": [], "charges": 5, "interest": 0, "tax": 0,
+            "total": 5, "problems": [], "created_at": now,
+        },
+        "billing.invoice": {
+            **numbered, "id": invoice_id, "kind": "regular", "run_id": run_id,
+            "account_id": account_id, "unit_id": unit_id, "flat": "A", "billed_to": "B",
+            **of_january, "bill_date": first, "due_on": first, "brought_forward": 0,
+            "policy_id": policy_id,
+        },
+        "billing.invoice_line": {
+            **line, "invoice_id": invoice_id, "head_id": head_id, "inputs": {},
+        },
+        "billing.billed_period": {
+            "id": uuid.uuid7(), "society_id": society_id, "unit_id": unit_id, "head_id": head_id,
+            "invoice_id": invoice_id, "period": Range(first, date(2027, 2, 1)),
+        },
+        "billing.interest_charge": {
+            "id": uuid.uuid7(), "society_id": society_id, "component_id": component_id,
+            "days": Range(first, date(2027, 2, 1)), "principal": 5, "percent": 12, "amount": 1,
+            "charged_as": component_id, "created_at": now,
+        },
+        "billing.note": {
+            **numbered, "id": note_id, "kind": "credit_note", "cause": "waiver", "reason": "r",
+            "account_id": account_id, "note_date": first,
+        },
+        "billing.note_line": {**line, "note_id": note_id},
+        "billing.adjustment": {
+            **edited, "id": uuid.uuid7(), "kind": "write_off", "account_id": account_id,
+            "on_date": first, "details": {}, "total": 5, "reason": "r", "status": "submitted",
+        },
+        "billing.tax_line": {
+            "id": uuid.uuid7(), "society_id": society_id, "document_type": "invoice",
+            "document_id": invoice_id, "service_code": "999598", "treatment": "exempt",
+            "method": "whole", "rule_version": "1", "taxable": 5, "rate": 0, "central": 0,
+            "state": 0, "integrated": 0,
+        },
+        "billing.tax_month": {
+            "id": uuid.uuid7(), "society_id": society_id, "unit_id": unit_id, "month": first,
+            "document_id": invoice_id, "counted": 5, "taxed": 0,
+        },
+        "billing.credit": {
+            "id": credit_id, "society_id": society_id, "account_id": account_id,
+            "source_type": "advance", "source_id": advance_id, "amount": 1, "effective_on": first,
+            "entered_on": first, "entry_id": entry_id, "created_at": now,
+        },
+        "billing.allocation": {
+            "id": uuid.uuid7(), "society_id": society_id, "credit_id": credit_id,
+            "component_id": component_id, "amount": 1,
+        },
+        "billing.advance_use": {
+            "id": uuid.uuid7(), "society_id": society_id, "advance_id": advance_id,
+            "kind": "applied", "amount": 1, "credit_id": credit_id,
         },
         "audit.audit_record": {
             "id": uuid.uuid7(), "society_id": society_id, "occurred_at": now,

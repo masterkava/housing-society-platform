@@ -1,8 +1,10 @@
 """What other modules ask about owners."""
 
 import uuid
-from collections.abc import Collection
+from collections import Counter, defaultdict
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass
+from datetime import date
 
 from sqlalchemy import select
 
@@ -12,7 +14,14 @@ from app.core.records import holds_on
 from app.modules.access.public import my_membership_id
 from app.modules.property.application.ownership import owner_ids
 from app.modules.property.application.roles import RegisterRoles
-from app.modules.property.infrastructure.tables import OwnershipTenure
+from app.modules.property.infrastructure.tables import (
+    Occupancy,
+    OwnershipShare,
+    OwnershipTenure,
+    ParkingAllotment,
+    ParkingSlot,
+    Vehicle,
+)
 from app.shared.dates import india_date
 
 
@@ -65,3 +74,122 @@ def my_tenures(uow: SocietyUnitOfWork, clock: Clock, permission: str) -> set[uui
             )
         )
     )
+
+
+@dataclass(frozen=True)
+class Tenure:
+    """Who owned a flat together, and for how long. `until` is the first day after it."""
+
+    id: uuid.UUID
+    unit_id: uuid.UUID
+    since: date | None
+    until: date | None
+    primary_party_id: uuid.UUID
+    owners: frozenset[uuid.UUID]
+
+
+def ownership_on(
+    uow: SocietyUnitOfWork, day: date, unit_ids: Collection[uuid.UUID] | None = None
+) -> dict[uuid.UUID, Tenure]:
+    """By flat. Left out are flats that nobody owned on that day."""
+    query = select(OwnershipTenure).where(holds_on(OwnershipTenure, uow.society_id, day))
+    if unit_ids is not None:
+        query = query.where(OwnershipTenure.unit_id.in_(unit_ids))
+    return {one.unit_id: one for one in _tenures(uow, uow.session.scalars(query).all())}
+
+
+def tenures_by_id(uow: SocietyUnitOfWork, ids: Collection[uuid.UUID]) -> dict[uuid.UUID, Tenure]:
+    rows = uow.session.scalars(
+        select(OwnershipTenure).where(
+            OwnershipTenure.society_id == uow.society_id, OwnershipTenure.id.in_(ids)
+        )
+    ).all()
+    return {one.id: one for one in _tenures(uow, rows)}
+
+
+def tenures_of(uow: SocietyUnitOfWork, party_ids: Collection[uuid.UUID]) -> list[Tenure]:
+    """Every flat that one of them owned at any time."""
+    rows = uow.session.scalars(
+        select(OwnershipTenure).where(
+            OwnershipTenure.society_id == uow.society_id,
+            OwnershipTenure.superseded_at.is_(None),
+            OwnershipTenure.id.in_(
+                select(OwnershipShare.tenure_id).where(
+                    OwnershipShare.society_id == uow.society_id,
+                    OwnershipShare.party_id.in_(party_ids),
+                )
+            ),
+        )
+    ).all()
+    return _tenures(uow, rows)
+
+
+def _tenures(uow: SocietyUnitOfWork, rows: Collection[OwnershipTenure]) -> list[Tenure]:
+    owners = defaultdict(set)
+    for tenure_id, party_id in uow.session.execute(
+        select(OwnershipShare.tenure_id, OwnershipShare.party_id).where(
+            OwnershipShare.society_id == uow.society_id,
+            OwnershipShare.tenure_id.in_([row.id for row in rows]),
+        )
+    ):
+        owners[tenure_id].add(party_id)
+    return [
+        Tenure(
+            row.id,
+            row.unit_id,
+            row.period.lower,
+            row.period.upper,
+            row.primary_party_id,
+            frozenset(owners[row.id]),
+        )
+        for row in rows
+    ]
+
+
+@dataclass(frozen=True)
+class UseOnDay:
+    # `owner_occupied`, `let` or `vacant`.
+    occupancy: str
+    counts: Mapping[str, int]
+
+
+def use_on(uow: SocietyUnitOfWork, day: date) -> Mapping[uuid.UUID, UseOnDay]:
+    """How each flat was used on that day. A flat without anything is vacant."""
+    kinds = defaultdict(set)
+    for unit_id, occupancy in uow.session.execute(
+        select(Occupancy.unit_id, Occupancy.kind).where(holds_on(Occupancy, uow.society_id, day))
+    ):
+        kinds[unit_id].add(occupancy)
+    counts: dict[uuid.UUID, Counter[str]] = defaultdict(Counter)
+    for unit_id, slot in uow.session.execute(
+        select(ParkingAllotment.unit_id, ParkingSlot.kind)
+        .join(
+            ParkingSlot,
+            (ParkingSlot.society_id == ParkingAllotment.society_id)
+            & (ParkingSlot.id == ParkingAllotment.slot_id),
+        )
+        .where(holds_on(ParkingAllotment, uow.society_id, day))
+    ):
+        counts[unit_id]["parking_slots"] += 1
+        counts[unit_id]["open_parking" if slot == "open" else "covered_parking"] += 1
+    for unit_id, vehicle in uow.session.execute(
+        select(Occupancy.unit_id, Vehicle.kind)
+        .join(
+            Vehicle,
+            (Vehicle.society_id == Occupancy.society_id) & (Vehicle.occupancy_id == Occupancy.id),
+        )
+        .where(holds_on(Occupancy, uow.society_id, day), holds_on(Vehicle, uow.society_id, day))
+    ):
+        if vehicle in ("car", "two_wheeler"):
+            counts[unit_id][f"{vehicle}s"] += 1
+    return {
+        unit_id: UseOnDay(_use_of(kinds[unit_id]), counts[unit_id])
+        for unit_id in kinds.keys() | counts.keys()
+    }
+
+
+def _use_of(kinds: Collection[str]) -> str:
+    """A caretaker keeps a flat for its owner, and does not make it a let one."""
+    if "let" in kinds or "company" in kinds:
+        return "let"
+    return "owner_occupied" if "owner" in kinds else "vacant"

@@ -1,4 +1,4 @@
-"""What members owe. So far this is what a society brings from its old books."""
+"""What a society brings from its old books, and what each member owes."""
 
 import uuid
 from collections.abc import Sequence
@@ -44,6 +44,7 @@ from app.modules.billing.application.opening import (
     submit_opening,
     withdraw_opening,
 )
+from app.modules.billing.application.settings import list_heads
 from app.modules.people.public import known_parties
 
 router = society_router("billing")
@@ -191,12 +192,13 @@ def post_post(uow: Approves, clock: ClockDep) -> OpeningState:
 # Accounts
 
 
-def _values(one: AccountShown) -> dict[str, Any]:
+def account_values(one: AccountShown) -> dict[str, Any]:
     return {
         "id": one.account.id,
         "flat": one.flat,
         "party_name": one.party,
         "opened_on": one.account.opened_on,
+        "closed_to_bills_on": one.account.closed_to_bills_on,
         "owed": one.owed,
         "advance": one.advance,
     }
@@ -210,7 +212,7 @@ def _values(one: AccountShown) -> dict[str, Any]:
 def get_accounts(uow: Reads) -> ReceivableAccountList:
     found = list_accounts(uow)
     return ReceivableAccountList(
-        items=[ReceivableAccountView(**_values(one)) for one in found.items],
+        items=[ReceivableAccountView(**account_values(one)) for one in found.items],
         owed=found.owed,
         advance=found.advance,
     )
@@ -223,19 +225,42 @@ def get_accounts(uow: Reads) -> ReceivableAccountList:
 )
 def get_account(uow: Reads, account_id: uuid.UUID) -> ReceivableAccountDetail:
     found = read_account(uow, account_id)
+    heads = {one.head.id: one.head.name for one in list_heads(uow)}
     return ReceivableAccountDetail(
-        **_values(found.shown),
+        **account_values(found.shown),
         open_items=[
             OpenItemView(
                 id=item.id,
+                source=item.source_type,
+                source_id=item.source_id,
                 reference=item.reference,
                 due_on=item.due_on,
                 original_due_on=item.original_due_on,
                 interest_known=item.interest_known,
                 total=item.total,
-                components=[ComponentView.model_validate(one) for one in components],
+                unpaid=sum(due.unpaid for due in dues),
+                components=[
+                    ComponentView(
+                        id=due.component.id,
+                        kind=due.component.kind,
+                        charge=heads.get(due.component.head_id) if due.component.head_id else None,
+                        fund_id=due.component.fund_id,
+                        amount=due.component.amount,
+                        unpaid=due.unpaid,
+                    )
+                    for due in dues
+                ],
             )
-            for item, components in found.items
+            for item, dues in found.items
         ],
-        advances=[AdvanceView.model_validate(one) for one in found.advances],
+        advances=[
+            AdvanceView(
+                id=one.advance.id,
+                reference=one.advance.reference,
+                fund_id=one.advance.fund_id,
+                amount=one.advance.amount,
+                left=one.left,
+            )
+            for one in found.advances
+        ],
     )

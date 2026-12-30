@@ -3,9 +3,15 @@
 from app.modules.property.application.common import refuse_own
 from app.modules.property.application.for_others import (
     CurrentOwnership,
+    Tenure,
+    UseOnDay,
     current_ownership,
     my_tenures,
     owners_to_bill,
+    ownership_on,
+    tenures_by_id,
+    tenures_of,
+    use_on,
 )
 from app.modules.property.application.occupancy import (
     NewLease,
@@ -26,10 +32,16 @@ __all__ = [
     "PoliceCheck",
     "RegisterRoles",
     "Relationship",
+    "Tenure",
+    "UseOnDay",
     "current_ownership",
     "end_occupancy",
     "insert_occupancy",
     "my_tenures",
     "owners_to_bill",
+    "ownership_on",
     "refuse_own",
+    "tenures_by_id",
+    "tenures_of",
+    "use_on",
 ]

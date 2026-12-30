@@ -8,6 +8,7 @@ RISKS_AND_ASSUMPTIONS.md section 4. A society lawyer must confirm it before real
 
 import enum
 from dataclasses import dataclass
+from decimal import Decimal
 
 from app.modules.platform.domain.societies import OrganisationType
 
@@ -29,6 +30,13 @@ class JurisdictionProfile:
     first_holder_votes: bool
     # A buyer becomes a member only when the dues of the flat are paid.
     transfer_needs_clear_dues: bool
+    # What members may be charged. None: the state sets no limit that we know of.
+    interest_cap_percent: Decimal | None = None
+    service_charges_equal: bool = False
+    non_occupancy_cap_percent: Decimal | None = None
+    # Least contributions, in percent of the construction cost for each year.
+    sinking_fund_least_percent: Decimal | None = None
+    repair_fund_least_percent: Decimal | None = None
     confirmed_by_lawyer: bool = False
 
 
@@ -47,6 +55,11 @@ MAHARASHTRA_COOPERATIVE = JurisdictionProfile(
     issues_share_certificates=True,
     first_holder_votes=True,
     transfer_needs_clear_dues=True,
+    interest_cap_percent=Decimal(12),
+    service_charges_equal=True,
+    non_occupancy_cap_percent=Decimal(10),
+    sinking_fund_least_percent=Decimal("0.25"),
+    repair_fund_least_percent=Decimal("0.75"),
 )
 
 # Oldest version first. A version is never removed.
