@@ -165,7 +165,7 @@ Areas and water inlets are dated measurements with a source, because laws and po
 | `announcements` | Notice, Event, Poll | A poll is informal. A formal vote belongs to governance |
 | `amenities` | Amenity, BookingRule, Booking | No overlapping confirmed bookings beyond capacity |
 | `governance` | Meeting, AgendaItem, Resolution, Ballot, ComplianceItem | Eligibility is frozen when a ballot opens |
-| `documents` | Document, DocumentVersion, AccessRule | Versions are immutable |
+| `documents` | StoredFile, Document, DocumentVersion | Versions are immutable. A file is used once, and only after its check |
 | `notifications` | MessageTemplate, Delivery, ChannelPreference | Emergency notices ignore non-legal opt-outs |
 | `audit` | AuditRecord | Append only |
 

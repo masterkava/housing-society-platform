@@ -159,7 +159,9 @@ Class: P platform, A platform data about one society, U user, S society, B bridg
 | `announcements.event`, `poll`, `poll_response` | Later |
 | `amenities.amenity`, `booking_rule`, `booking` | Overlap prevented by constraint for single-capacity amenities |
 | `governance.meeting`, `agenda_item`, `attendance`, `resolution`, `ballot`, `ballot_eligibility`, `vote`, `compliance_item` | Eligibility comes from the member register and is frozen. One vote record per eligibility |
-| `documents.document`, `document_version`, `access_rule` | Checksum, storage key, scan status, classification |
+| `documents.stored_file` | Name, type and size as announced, status of the check, SHA-256, what it is used for. The storage key follows from the ids and the checksum |
+| `documents.document` | Title, category, who may read it, date, withdrawn. A paper of a flat names the ownership, and the household if it may read it too |
+| `documents.document_version` | Number, file, what changed. Append only |
 
 ### Cross-cutting
 

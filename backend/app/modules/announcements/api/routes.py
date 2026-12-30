@@ -115,7 +115,7 @@ def _details(body: NoticeInput) -> NoticeDetails:
 )
 def get_notices(
     uow: Reads,
-    show: Annotated[reading.Show, Query()] = "sent",
+    show: Annotated[reading.NoticeShow, Query()] = "sent",
     cursor: Cursor = None,
     limit: Limit = 25,
 ) -> NoticeList:
@@ -196,7 +196,7 @@ def put_notice(
 def get_recipients(
     uow: Reads,
     notice_id: uuid.UUID,
-    show: Annotated[reading.Which, Query()] = "all",
+    show: Annotated[reading.RecipientShow, Query()] = "all",
     cursor: Cursor = None,
     limit: Limit = 50,
 ) -> RecipientList:

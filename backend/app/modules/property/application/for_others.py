@@ -57,16 +57,38 @@ def owners_to_bill(
     return {row.unit_id: row.primary_party_id for row in rows}
 
 
-def my_tenures(uow: SocietyUnitOfWork, clock: Clock, permission: str) -> set[uuid.UUID]:
-    """The present ownerships for which the person may do this, as owner or for an owner."""
+def _my_scopes(uow: SocietyUnitOfWork, clock: Clock, permission: str, kind: str) -> set[uuid.UUID]:
     membership_id = my_membership_id(uow)
     if membership_id is None:
         return set()
-    units = {
+    return {
         role.scope.id
         for role in RegisterRoles(clock).roles_of(uow.session, uow.society_id, membership_id)
-        if role.scope and role.scope.kind == "unit" and permission in role.permissions
+        if role.scope and role.scope.kind == kind and permission in role.permissions
     }
+
+
+def my_occupancies(uow: SocietyUnitOfWork, clock: Clock, permission: str) -> set[uuid.UUID]:
+    """The present households for which the person may do this."""
+    return _my_scopes(uow, clock, permission, "occupancy")
+
+
+def current_occupancy(uow: SocietyUnitOfWork, clock: Clock, unit_id: uuid.UUID) -> uuid.UUID | None:
+    """The household that lives in the flat today, the first one if there are several."""
+    return uow.session.scalar(
+        select(Occupancy.id)
+        .where(
+            holds_on(Occupancy, uow.society_id, india_date(clock.now())),
+            Occupancy.unit_id == unit_id,
+        )
+        .order_by(Occupancy.household)
+        .limit(1)
+    )
+
+
+def my_tenures(uow: SocietyUnitOfWork, clock: Clock, permission: str) -> set[uuid.UUID]:
+    """The present ownerships for which the person may do this, as owner or for an owner."""
+    units = _my_scopes(uow, clock, permission, "unit")
     return set(
         uow.session.scalars(
             select(OwnershipTenure.id).where(

@@ -68,6 +68,15 @@ services:
       provision:
         condition: service_completed_successfully
 
+  # Uploaded files stand in for the storage of a cloud provider. A new volume belongs to root.
+  file-folder:
+    <<: *backend
+    command: ["chown", "10001", "/files"]
+    user: "0"
+    cap_add: [CHOWN]
+    volumes: ["files:/files"]
+    depends_on: {}
+
   # Adds synthetic people and societies, and does nothing when they exist.
   seed:
     <<: *backend
@@ -77,9 +86,12 @@ services:
       HSP_DATABASE_URL: postgresql+psycopg://app:local-app@postgres/hsp
       HSP_IDENTITY_DATABASE_URL: postgresql+psycopg://identity:local-identity@postgres/hsp
       HSP_PLATFORM_DATABASE_URL: postgresql+psycopg://platform:local-platform@postgres/hsp
-    volumes: ["../../backend/devtools:/srv/devtools:ro"]
+      HSP_LOCAL_FILES: /files
+    volumes: ["../../backend/devtools:/srv/devtools:ro", "files:/files"]
     depends_on:
       migrate:
+        condition: service_completed_successfully
+      file-folder:
         condition: service_completed_successfully
 
   # The API uses the fake keys and the mailbox in backend/devtools. That folder is mounted here because the image does not contain it.
@@ -90,7 +102,8 @@ services:
       HSP_ENVIRONMENT: local
       HSP_DATABASE_URL: postgresql+psycopg://app:local-app@postgres/hsp
       HSP_IDENTITY_DATABASE_URL: postgresql+psycopg://identity:local-identity@postgres/hsp
-    volumes: ["../../backend/devtools:/srv/devtools:ro"]
+      HSP_LOCAL_FILES: /files
+    volumes: ["../../backend/devtools:/srv/devtools:ro", "files:/files"]
     depends_on:
       seed:
         condition: service_completed_successfully
@@ -154,4 +167,5 @@ services:
       HSP_REDIS_URL: redis://redis:6379/0
 
 volumes:
+  files:
   postgres:

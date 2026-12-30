@@ -54,6 +54,12 @@ holds an event back until that moment.
 A table about one person uses `protect_user_table`, and one that a society shares with the person it
 names uses `protect_bridge_table`.
 
+## Calling an outside service from a route
+
+No transaction may wait for another system. `in_society_steps` in place of `in_society` checks the
+person and gives the route a way to open short transactions, before and after the call. The check of an
+uploaded file in `documents` is an example. In a worker, use `add_task` of the event catalogue.
+
 ## Adding an endpoint
 
 1. Use `society_router` and `in_society`. Commands that must not act twice use `IdempotentCommand`.

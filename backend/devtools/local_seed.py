@@ -29,6 +29,8 @@ from app.modules.platform.application.staff import add_staff
 from app.modules.platform.application.staff_access import find_staff
 from app.modules.platform.infrastructure.tables import SocietyRegistration
 from devtools.local_books import keep_example_books
+from devtools.local_documents import keep_example_documents
+from devtools.local_files import LocalFiles
 from devtools.local_notices import put_up_example_notices
 from devtools.local_staff_issuer import STAFF
 
@@ -66,7 +68,7 @@ ROLES = {
 }
 
 
-def seed(settings: ApiSettings, platform_database_url: str) -> None:
+def seed(settings: ApiSettings, platform_database_url: str, files: LocalFiles) -> None:
     """May be run again. It adds what is missing."""
     now = SystemClock().now()
     platform, society_side, identity_side = (
@@ -154,6 +156,7 @@ def seed(settings: ApiSettings, platform_database_url: str) -> None:
     ) as uow:
         _let_owner_in(uow, FARAH, now)
     put_up_example_notices(society_side, SystemClock(), GREEN_PARK, writer=ASHA, publisher=DEVAN)
+    keep_example_documents(society_side, SystemClock(), files, GREEN_PARK, ASHA)
     for database in (platform, society_side, identity_side):
         database.close()
 

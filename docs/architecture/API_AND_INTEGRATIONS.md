@@ -79,10 +79,13 @@ UPI rules change often. The design uses intent links and dynamic QR codes, and d
 ### File storage
 
 1. The client asks to upload, giving type, size and purpose.
-2. The server authorises, creates a pending document, and returns a signed upload with limits.
+2. The server authorises, creates a pending file, and returns a signed upload for exactly that type and size, valid for 15 minutes.
 3. The client uploads directly.
-4. The file is checked, scanned, and becomes available.
-5. Each download is authorised and gets a signed URL valid for a few minutes.
+4. The client asks for the check. The server reads the file, decides by its content what it is, has it scanned, and stores it again under a key with its checksum. The upload address can no longer reach it.
+5. A module attaches the file to one record. Only the person who uploaded it can do that.
+6. Each download is authorised and gets a signed URL valid for five minutes. A restricted file has no URL. The API sends its content to the signed-in reader.
+
+The ports are `FileStore` and `FileScanner` in `documents`. The adapters for S3 and the scan are written when the hosting is chosen. The bucket then needs a rule that deletes what is left under `incoming/`, a CORS rule for uploads from the web app, and the web app needs the storage address in its content security policy.
 
 ## 6. Webhooks
 

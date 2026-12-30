@@ -5,6 +5,8 @@ python -m devtools.local platform-api
 python -m devtools.local seed
 python -m devtools.local worker
 
+Uploaded files are kept in HSP_LOCAL_FILES, or in a temporary folder.
+
 Reads HSP_ENVIRONMENT, HSP_DATABASE_URL, HSP_IDENTITY_DATABASE_URL for the API and the seed,
 and HSP_PLATFORM_DATABASE_URL for the seed.
 """
@@ -17,6 +19,7 @@ from pydantic import SecretStr
 
 from app.core.config import PlatformApiSettings
 from app.entrypoints import api, platform_api, worker
+from devtools.local_files import local_files
 from devtools.local_messages import LocalMailbox, LocalPhones, show_messages
 from devtools.local_seed import seed
 from devtools.local_settings import FAKE_KEYS, local_settings
@@ -29,14 +32,16 @@ class NoBreaches:
 
 
 def run_api(host: str) -> None:
-    mailbox = LocalMailbox()
+    mailbox, files = LocalMailbox(), local_files()
     application = api.build(
         local_settings(
             "local", os.environ["HSP_DATABASE_URL"], os.environ["HSP_IDENTITY_DATABASE_URL"]
         ),
         providers=mailbox.providers(),
         breached=NoBreaches(),
+        files=files.storage(),
     )
+    files.serve(application)
     show_messages(application, mailbox)
     uvicorn.run(application, host=host, port=8000, log_config=None)
 
@@ -73,6 +78,7 @@ def main() -> None:
                     "local", os.environ["HSP_DATABASE_URL"], os.environ["HSP_IDENTITY_DATABASE_URL"]
                 ),
                 os.environ["HSP_PLATFORM_DATABASE_URL"],
+                local_files(),
             )
         case _:
             sys.exit("Usage: python -m devtools.local api|platform-api|worker|seed")

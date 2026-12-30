@@ -64,6 +64,11 @@ PERMISSIONS: Mapping[str, Permission] = {
     "committee.holding.create": Permission(),
     "committee.holding.read": ALWAYS,
     "committee.term.manage": Permission(),
+    "documents.document.manage": Permission(),
+    "documents.document.read": ALWAYS,
+    "documents.file.upload": Permission(),
+    "documents.flat.read": ALWAYS,
+    "documents.own.read": ALWAYS,
     "notifications.inbox.read": ALWAYS,
     "notifications.inbox.update": ALWAYS,
     "payments.cancellation.approve": Permission(),
@@ -114,6 +119,9 @@ MEMBER_PERMISSIONS = frozenset(
         "announcements.own.read",
         "billing.own.read",
         "committee.directory.read",
+        # A file stays with whoever uploaded it, until something that they may write uses it.
+        "documents.file.upload",
+        "documents.own.read",
         "notifications.inbox.read",
         "notifications.inbox.update",
         "payments.own.read",
@@ -148,6 +156,7 @@ _READ_SOCIETY = frozenset({"society.profile.read", "society.structure.read", "pe
 _READ_REGISTERS = _READ_SOCIETY | {
     "announcements.notice.read",
     "committee.holding.read",
+    "documents.document.read",
     "people.party.read",
     "property.member.read",
     "property.register.read",
@@ -156,6 +165,9 @@ _READ_REGISTERS = _READ_SOCIETY | {
 # Permissions about a household. Residents have them for their own, see `property.RegisterRoles`.
 _HOUSEHOLD = frozenset({"property.household.manage", "property.vehicle.manage"})
 _KEEP_REGISTERS = _HOUSEHOLD | {
+    "documents.document.manage",
+    # Sale deeds and agreements name people, so the rest of the committee does not see them.
+    "documents.flat.read",
     "people.party.update",
     "people.contact.read",
     "property.occupancy.manage",
@@ -288,12 +300,13 @@ ROLE_PERMISSIONS: Mapping[RoleKey, frozenset[str]] = {
     # These three come from the property register, never from an appointment.
     RoleKey.OWNER: _HOUSEHOLD
     | {
+        "documents.flat.read",
         "property.delegation.manage",
         "residency.application.confirm",
         "residency.application.create",
         "residency.application.read",
     },
-    RoleKey.TENANT: _HOUSEHOLD | {"property.delegation.manage"},
+    RoleKey.TENANT: _HOUSEHOLD | {"documents.flat.read", "property.delegation.manage"},
     RoleKey.FAMILY_MEMBER: _HOUSEHOLD,
 }
 

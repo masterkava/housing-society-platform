@@ -79,10 +79,11 @@ A module may depend only on lower layers, or on a module of the same layer where
 | Layer | Packages |
 |---|---|
 | 0 Kernel | `core` (configuration, database session, request context, errors, events), `shared` (money, dates, identifiers, pagination) |
-| 1 Technical | `audit`, `system` (job status and self-check, uses `audit`), `documents`, `notifications`, `identity` (uses `notifications`) |
+| 1 Technical | `audit`, `system` (job status and self-check, uses `audit`), `notifications`, `identity` (uses `notifications`) |
 | 2 Tenancy | `platform`, `society` (uses `platform`) |
 | 3 Access and people | `access`, `people` (uses `access`) |
 | 4 Registers | `property`, `committee` (both use `people`) |
+| 4a Papers and files | `documents` |
 | 5 Workflows and ledger | `residency`, `accounting` |
 | 6 Finance operations | `billing`, `expenses`, `payments` (uses `billing`) |
 | 7 Operations and community | `visitors`, `staff`, `complaints`, `assets`, `amenities`, `announcements`, `directory`, `community`, `governance` |
@@ -91,7 +92,7 @@ Four places where a lower layer needs knowledge from a higher one are solved by 
 
 - `access` must know whether someone owns or occupies a unit. It defines a *relationship provider* interface, and `property` registers an implementation at start-up.
 - `access` must know who holds an office. `committee` registers an *office provider* in the same way.
-- `documents` must check permission. It defines an interface, implemented by `access`.
+- `documents` stands above `property`, because the papers of a flat belong to its owners and household (ADR-042). Modules above it attach files through its public package. A module below it that needs a file asks for a port.
 - `notifications` must not know who lives where. The module that has something to tell resolves the audience and passes the accounts.
 - `notifications` must deliver messages about invoices without knowing invoices. Callers pass a template key and data.
 

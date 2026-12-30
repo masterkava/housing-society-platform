@@ -32,8 +32,8 @@ from app.shared.pagination import Page, encode_cursor, encode_key_cursor
 
 READ_OWN = "announcements.own.read"
 
-type Show = Literal["open", "sent"]
-type Which = Literal["all", "unread", "without_app"]
+type NoticeShow = Literal["open", "sent"]
+type RecipientShow = Literal["all", "unread", "without_app"]
 
 _OPEN = (
     NoticeStatus.DRAFT,
@@ -83,7 +83,7 @@ def _latest_first(
 
 
 def list_notices(
-    uow: SocietyUnitOfWork, *, show: Show = "sent", cursor: str | None = None, limit: int = 25
+    uow: SocietyUnitOfWork, *, show: NoticeShow = "sent", cursor: str | None = None, limit: int = 25
 ) -> Page[Shown]:
     uow.authorise(READ)
     states: tuple[NoticeStatus, ...] = _SENT if show == "sent" else _OPEN
@@ -139,7 +139,7 @@ def list_recipients(
     uow: SocietyUnitOfWork,
     notice_id: uuid.UUID,
     *,
-    show: Which = "all",
+    show: RecipientShow = "all",
     cursor: str | None = None,
     limit: int = 50,
 ) -> Page[RecipientShown]:

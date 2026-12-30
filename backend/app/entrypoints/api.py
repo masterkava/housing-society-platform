@@ -21,6 +21,8 @@ from app.modules.audit.api.routes import router as audit_router
 from app.modules.billing.api.bill_routes import router as bills_router
 from app.modules.billing.api.routes import router as billing_router
 from app.modules.committee.api.routes import router as committee_router
+from app.modules.documents.api.routes import router as documents_router
+from app.modules.documents.public import FileStorage
 from app.modules.identity.api.auth_routes import router as auth_router
 from app.modules.identity.api.dependencies import IdentityHttp
 from app.modules.identity.api.me_routes import router as me_router
@@ -48,7 +50,12 @@ IDENTITY_ROLE = "identity"
 
 
 def create_app(
-    services: ApiServices, identity: IdentityHttp, access: AccessHttp, *, show_docs: bool = False
+    services: ApiServices,
+    identity: IdentityHttp,
+    access: AccessHttp,
+    *,
+    files: FileStorage | None = None,
+    show_docs: bool = False,
 ) -> FastAPI:
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
@@ -71,6 +78,7 @@ def create_app(
     app.state.identity = identity
     app.state.access = access
     app.state.accounting = build_accounting()
+    app.state.files = files
 
     app.include_router(auth_router)
     app.include_router(me_router)
@@ -80,6 +88,7 @@ def create_app(
     app.include_router(people_router)
     app.include_router(property_router)
     app.include_router(committee_router)
+    app.include_router(documents_router)
     app.include_router(residency_router)
     app.include_router(accounting_router)
     app.include_router(billing_router)
@@ -120,6 +129,7 @@ def build(
     settings: ApiSettings | None = None,
     providers: Mapping[Channel, Sequence[MessageProvider]] | None = None,
     breached: BreachedPasswords | None = None,
+    files: FileStorage | None = None,
 ) -> FastAPI:
     settings = settings or load_api_settings()
     configure_logging(settings.log_level)
@@ -148,4 +158,7 @@ def build(
         access=access.control,
         clock=clock,
     )
-    return create_app(services, identity, access, show_docs=settings.environment == "local")
+    # No storage or malware scan is chosen yet, so outside local work every upload is refused.
+    return create_app(
+        services, identity, access, files=files, show_docs=settings.environment == "local"
+    )

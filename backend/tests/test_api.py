@@ -89,7 +89,9 @@ from app.modules.people.infrastructure.tables import ContactPoint, Party, Repres
 from app.modules.platform.infrastructure.tables import SocietyRegistration
 from app.modules.property.infrastructure.tables import Occupancy
 from app.modules.society.infrastructure.tables import Unit
+from devtools.local_files import LocalFiles
 from tests.conftest import FakeAccess, FakeClock, add_member, context_for, session_id_of
+from tests.files import PDF, send_file
 
 USER = uuid.uuid7()
 STRANGER = uuid.uuid7()
@@ -101,8 +103,12 @@ def services(app_db: Database, access: FakeAccess, clock: FakeClock) -> ApiServi
 
 
 @pytest.fixture
-def api(services: ApiServices, identity: IdentityHttp, access_http: AccessHttp) -> FastAPI:
-    return create_app(services, identity, access_http)
+def api(
+    services: ApiServices, identity: IdentityHttp, access_http: AccessHttp, files: LocalFiles
+) -> FastAPI:
+    app = create_app(services, identity, access_http, files=files.storage())
+    files.serve(app)
+    return app
 
 
 @pytest.fixture
@@ -705,6 +711,22 @@ def an_entry(client: TestClient, society: uuid.UUID, database: Database) -> Any:
     return client.post(f"{base(society)}/vouchers/{voucher}/post").json()["entry_id"]
 
 
+def an_upload(client: TestClient, society: uuid.UUID, _: Database) -> Any:
+    """Sent, and not checked yet."""
+    return send_file(client, base(society), PDF, check=False)
+
+
+def a_file(client: TestClient, society: uuid.UUID, _: Database) -> Any:
+    return send_file(client, base(society), PDF)
+
+
+def a_document(client: TestClient, society: uuid.UUID, database: Database) -> Any:
+    body = {**DOCUMENT, "file_id": a_file(client, society, database)}
+    response = client.post(f"{base(society)}/documents", json=body)
+    assert response.is_success, response.text
+    return response.json()["id"]
+
+
 def a_notification(client: TestClient, society: uuid.UUID, database: Database) -> uuid.UUID:
     """To the stranger, who asks for it in the test below."""
     with database.society_transaction(context_for(society), FakeAccess()) as uow:
@@ -752,6 +774,13 @@ OBJECT_FACTORIES: dict[str, Factory] = {
     "listNoticeRecipients": a_notice("publish", send=True),
     "getMyNotice": a_notice("publish", send=True),
     "readMyNotice": a_notice("publish", send=True),
+    "finishUpload": an_upload,
+    "getDocument": a_document,
+    "updateDocument": a_document,
+    "addDocumentVersion": a_document,
+    "withdrawDocument": a_document,
+    "createDocumentLink": a_document,
+    "getDocumentContent": a_document,
     "readMyNotification": a_notification,
     "updateChargeHead": in_books(a_charge),
     "addChargePrice": in_books(a_charge),
@@ -880,6 +909,7 @@ OBJECT_FACTORIES: dict[str, Factory] = {
 # Operations whose body names another object of the same society.
 SECOND_OBJECT: dict[str, tuple[str, Factory]] = {
     "mergeParty": ("into", a_party),
+    "addDocumentVersion": ("file_id", a_file),
     "allotParkingSlot": ("unit_id", a_unit),
     "clearCheque": ("bank_account_id", in_books(an_account("1020"))),
 }
@@ -946,6 +976,7 @@ NOTICE: dict[str, Any] = {
     "audience": {"groups": ["everyone"]},
     "show_until": "2027-02-01",
 }
+DOCUMENT = {"title": "Bye-laws", "category": "bye_laws", "audience": "everyone"}
 BODIES: dict[str, dict[str, Any]] = {
     "createNotice": NOTICE,
     "updateNotice": {**NOTICE, "version": 1},
@@ -959,6 +990,12 @@ BODIES: dict[str, dict[str, Any]] = {
         "audience": NOTICE["audience"],
         "confirmed": {"with_login": 1, "without_login": 0},
     },
+    "startUpload": {"file_name": "a.pdf", "content_type": "application/pdf", "size": 5},
+    "createDocument": {**DOCUMENT, "file_id": SOMEBODY},
+    "updateDocument": {**DOCUMENT, "version": 1},
+    "addDocumentVersion": {"version": 1, "file_id": SOMEBODY},
+    "withdrawDocument": REASON,
+    "createDocumentLink": {},
     "readMyNotifications": {"up_to": SOMEBODY},
     "saveMyAlertChoice": {"category": "community", "push": False},
     "addBillingPolicy": {

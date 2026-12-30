@@ -83,6 +83,7 @@ layers = [
     "app.modules.payments",
     "app.modules.billing",
     "app.modules.accounting : app.modules.residency",
+    "app.modules.documents",
     "app.modules.committee : app.modules.property",
     "app.modules.people",
     "app.modules.access",
@@ -189,6 +190,17 @@ protected_modules = [
 allowed_importers = ["app.modules.committee", "app.entrypoints"]
 
 [[tool.importlinter.contracts]]
+name = "Only the public part of documents is used by others"
+type = "protected"
+protected_modules = [
+    "app.modules.documents.domain",
+    "app.modules.documents.application",
+    "app.modules.documents.infrastructure",
+    "app.modules.documents.api",
+]
+allowed_importers = ["app.modules.documents", "app.entrypoints"]
+
+[[tool.importlinter.contracts]]
 name = "Only the public part of accounting is used by others"
 type = "protected"
 protected_modules = [
@@ -254,6 +266,7 @@ source_modules = [
     "app.modules.notifications.domain",
     "app.modules.people.domain",
     "app.modules.committee.domain",
+    "app.modules.documents.domain",
     "app.modules.platform.domain",
     "app.modules.property.domain",
     "app.modules.residency.domain",
