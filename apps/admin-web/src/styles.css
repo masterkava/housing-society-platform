@@ -251,6 +251,13 @@ tr.past > * { color: var(--quiet); }
 .readings label { display: flex; align-items: center; gap: 8px; }
 .readings span { flex: 0 0 64px; font-weight: 600; }
 
+/* Documents */
+.document-filter { display: grid; grid-template-columns: minmax(0, 2fr) minmax(180px, 1fr); gap: 12px; margin-bottom: 8px; }
+.rows .whole { grid-column: 1 / -1; }
+.field .file { position: relative; display: grid; margin: 0; overflow-wrap: anywhere; }
+.field .file input { inset: 0; width: 100% !important; height: 100%; cursor: pointer; }
+.field .file:has([aria-invalid="true"]) { border-color: var(--bad); }
+
 @media print {
   .notice, .back { display: none !important; }
   .paper { max-width: none; }

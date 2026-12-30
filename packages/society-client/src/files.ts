@@ -1,0 +1,101 @@
+import type { SocietyApi } from "@hsp/api-client";
+import { ApiError, result } from "@hsp/domain";
+
+import { S } from "./calls";
+
+type Path = { society_id: string };
+
+const TYPES: Record<string, string> = {
+  pdf: "application/pdf",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  png: "image/png",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+};
+
+/** What a file picker should offer. The server looks at the content and decides. */
+export const TAKEN_FILES = Object.keys(TYPES).map((ending) => `.${ending}`).join(",");
+
+/** Browsers differ in what they call a file, so its ending counts first. */
+const typeOf = (name: string, given: string) =>
+  TYPES[/\.([^.]+)$/.exec(name)?.[1]?.toLowerCase() ?? ""] ?? (given || "application/octet-stream");
+
+/** Sends a file and has it examined. It gives the id that a document or a complaint then names once.
+ * What is wrong with the file is reported for the field `file`. */
+export async function uploadFile(api: SocietyApi, path: Path, file: File): Promise<string> {
+  const { file_id, url, method, headers } = await result(
+    api.POST(`${S}/files`, {
+      params: { path },
+      body: { file_name: file.name, content_type: typeOf(file.name, file.type), size: file.size },
+    }),
+  );
+  // The address is signed. The access token stays here, because the storage is somebody else's.
+  const sent = await fetch(url, { method, headers, body: file, credentials: "omit" }).catch(() => {
+    throw new ApiError({ code: "offline" });
+  });
+  if (!sent.ok) throw new ApiError({ code: "file.not_uploaded" });
+  await result(api.POST(`${S}/files/{file_id}/check`, { params: { path: { ...path, file_id } } }));
+  return file_id;
+}
+
+export interface Paper {
+  id: string;
+  file_name: string;
+  content_type: string;
+  restricted: boolean;
+}
+
+/** An address that opens the file for some minutes. A restricted paper has none, and comes as bytes. */
+export async function readPaper(
+  api: SocietyApi,
+  path: Path,
+  paper: Paper,
+  number?: number,
+): Promise<{ url: string } | { content: ArrayBuffer }> {
+  const params = { path: { ...path, document_id: paper.id } };
+  if (!paper.restricted) {
+    const body = number ? { number } : {};
+    return { url: (await result(api.POST(`${S}/documents/{document_id}/link`, { params, body }))).url };
+  }
+  const content = await result(
+    api.GET(`${S}/documents/{document_id}/content`, {
+      params: { ...params, query: number ? { number } : {} },
+      parseAs: "arrayBuffer",
+    }),
+  );
+  return { content: content as ArrayBuffer };
+}
+
+const SHOWN = ["application/pdf", "image/jpeg", "image/png"];
+
+/** Opens a paper in a browser: in a new tab if browsers can show it, and otherwise as a download. */
+export async function showPaper(api: SocietyApi, path: Path, paper: Paper, number?: number): Promise<void> {
+  // Browsers allow a new tab only during the click, so it opens before the answer is here.
+  const tab = SHOWN.includes(paper.content_type) ? window.open("", "_blank") : null;
+  if (tab) tab.opener = null;
+  try {
+    const found = await readPaper(api, path, paper, number);
+    if ("url" in found) {
+      if (tab) tab.location.replace(found.url);
+      else save(found.url, paper.file_name);
+      return;
+    }
+    const url = URL.createObjectURL(new Blob([found.content], { type: paper.content_type }));
+    if (tab) tab.location.replace(url);
+    else save(url, paper.file_name);
+    // The tab has read it by then. Afterwards nothing on this page leads to it.
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  } catch (error) {
+    tab?.close();
+    throw error;
+  }
+}
+
+function save(url: string, name: string) {
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  link.rel = "noopener noreferrer";
+  link.click();
+}

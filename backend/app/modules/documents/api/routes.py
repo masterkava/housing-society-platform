@@ -22,12 +22,12 @@ from app.modules.documents.api.schemas import (
     DocumentList,
     DocumentReason,
     DocumentSummary,
-    DocumentView,
     FileInput,
     FileView,
     LinkView,
     NewDocument,
     NewVersion,
+    SocietyDocumentView,
     UploadView,
     VersionView,
     WhichVersion,
@@ -63,7 +63,7 @@ from app.modules.documents.application.files import (
     require_ready,
     start_upload,
 )
-from app.modules.documents.domain.documents import Category
+from app.modules.documents.domain.documents import DocumentCategory
 from app.shared.pagination import DEFAULT_PAGE_SIZE, Page
 
 router = society_router("documents")
@@ -101,9 +101,9 @@ def _list(page: Page[DocumentRow]) -> DocumentList:
     )
 
 
-def _view(found: DocumentDetail) -> DocumentView:
+def _view(found: DocumentDetail) -> SocietyDocumentView:
     document = found.row.document
-    return DocumentView(
+    return SocietyDocumentView(
         **_summary(found.row),
         version=document.version,
         withdrawn_reason=document.withdrawn_reason,
@@ -177,7 +177,7 @@ def post_check(
 @router.get("/documents", operation_id="listDocuments", summary="For the office, newest first")
 def get_documents(
     uow: Annotated[SocietyUnitOfWork, in_society(READ)],
-    category: Category | None = None,
+    category: DocumentCategory | None = None,
     unit_id: uuid.UUID | None = None,
     q: Search = None,
     include_withdrawn: bool = False,
@@ -197,7 +197,7 @@ def get_documents(
 )
 def post_document(
     uow: Annotated[SocietyUnitOfWork, in_society(MANAGE)], clock: ClockDep, body: NewDocument
-) -> DocumentView:
+) -> SocietyDocumentView:
     return _view(
         add_document(uow, clock, _details(body), unit_id=body.unit_id, file_id=body.file_id)
     )
@@ -206,7 +206,7 @@ def post_document(
 @router.get("/documents/{document_id}", operation_id="getDocument", summary="With all its versions")
 def get_document(
     uow: Annotated[SocietyUnitOfWork, in_society(READ)], document_id: uuid.UUID
-) -> DocumentView:
+) -> SocietyDocumentView:
     return _view(read_document(uow, document_id))
 
 
@@ -221,7 +221,7 @@ def put_document(
     clock: ClockDep,
     document_id: uuid.UUID,
     body: DocumentChange,
-) -> DocumentView:
+) -> SocietyDocumentView:
     return _view(change_document(uow, clock, document_id, body.version, _details(body)))
 
 
@@ -237,7 +237,7 @@ def post_version(
     clock: ClockDep,
     document_id: uuid.UUID,
     body: NewVersion,
-) -> DocumentView:
+) -> SocietyDocumentView:
     return _view(add_version(uow, clock, document_id, body.version, body.file_id, body.change))
 
 
@@ -252,7 +252,7 @@ def post_withdraw(
     clock: ClockDep,
     document_id: uuid.UUID,
     body: DocumentReason,
-) -> DocumentView:
+) -> SocietyDocumentView:
     return _view(withdraw_document(uow, clock, document_id, body.reason))
 
 
@@ -265,7 +265,7 @@ def post_withdraw(
 def get_own_documents(
     uow: Annotated[SocietyUnitOfWork, in_society(READ_OWN)],
     clock: ClockDep,
-    category: Category | None = None,
+    category: DocumentCategory | None = None,
     q: Search = None,
     limit: Limit = DEFAULT_PAGE_SIZE,
     cursor: Cursor = None,

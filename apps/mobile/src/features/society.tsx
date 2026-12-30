@@ -1,17 +1,29 @@
 import { formatDay } from "@hsp/domain";
 import { S, useRead, useSocietyId } from "@hsp/society-client";
+import { useRouter } from "expo-router";
 
-import { Card, Failure, Heading, Line, Loading, Quiet, Screen, Title, Words } from "../components/ui";
+import { Card, Failure, Heading, Line, LinkLine, Loading, Quiet, Screen, Title, Words } from "../components/ui";
 import { m } from "../i18n";
 import { SocietyName } from "./societies";
 
 export function Society() {
   const societyId = useSocietyId();
+  const router = useRouter();
   const query = useRead(["committee"], (api, path) => api.GET(`${S}/committee`, { params: { path } }));
   const committee = query.data;
   return (
     <Screen>
       <SocietyName societyId={societyId} />
+      <Card>
+        <LinkLine
+          first
+          label={m.documents.title}
+          title={m.documents.title}
+          below={m.documents.lead}
+          end={<Quiet>›</Quiet>}
+          onPress={() => router.navigate({ pathname: "/s/[societyId]/documents", params: { societyId } })}
+        />
+      </Card>
       <Title>{m.society.title}</Title>
       {query.isPending && <Loading />}
       <Failure error={query.error} retry={() => void query.refetch()} />

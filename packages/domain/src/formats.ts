@@ -33,6 +33,14 @@ export function formatAmount(amount: string): string {
 
 export const isNothing = (amount: string) => /^-?0+(\.0+)?$/.test(amount);
 
+/** "240 KB" or "3.2 MB". */
+export const formatSize = (bytes: number) =>
+  bytes < 1_000_000 ? `${Math.max(1, Math.round(bytes / 1000))} KB` : `${(bytes / 1_000_000).toFixed(1).replace(".0", "")} MB`;
+
+/** "PDF, 240 KB" */
+export const fileFacts = (file: { content_type: string; size: number }) =>
+  [labels.fileKind[file.content_type], formatSize(file.size)].filter(Boolean).join(", ");
+
 const FLOORS: Record<string, number> = { ground: 0, g: 0, stilt: 0, lower: -1, basement: -1 };
 
 /** Where a floor stands in the building. Floors are free text, so "Ground" and "12th" both count. */

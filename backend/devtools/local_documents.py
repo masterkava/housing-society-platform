@@ -17,14 +17,14 @@ from app.modules.documents.application.files import (
     record_verdict,
     start_upload,
 )
-from app.modules.documents.domain.documents import Audience, Category
+from app.modules.documents.domain.documents import DocumentAudience, DocumentCategory
 from app.modules.documents.infrastructure.tables import Document
 from app.modules.society.infrastructure.tables import Unit
 from devtools.local_files import LocalFiles
 
-A, C = Audience, Category
+A, C = DocumentAudience, DocumentCategory
 # Title, kind, readers, date, flat, and what is written in it.
-PAPERS: list[tuple[str, Category, Audience, date | None, str | None, list[str]]] = [
+PAPERS: list[tuple[str, DocumentCategory, DocumentAudience, date | None, str | None, list[str]]] = [
     ("Share certificate, A-101", C.FLAT_PAPER, A.FLAT_OWNERS, date(2019, 6, 1), "A-101",
      ["Certificate number 1", "Ten shares of fifty rupees each"]),
     ("Fire safety inspection", C.REPORT, A.COMMITTEE, date(2026, 8, 20), None,

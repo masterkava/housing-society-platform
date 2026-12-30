@@ -16,7 +16,12 @@ from app.core.records import apply, created, get_row, touch
 from app.modules.access.public import names_of
 from app.modules.audit.public import Change, record_audit, text_changes
 from app.modules.documents.application.files import MANAGE, use_file
-from app.modules.documents.domain.documents import ABOUT_A_FLAT, RESTRICTED, Audience, Category
+from app.modules.documents.domain.documents import (
+    ABOUT_A_FLAT,
+    RESTRICTED,
+    DocumentAudience,
+    DocumentCategory,
+)
 from app.modules.documents.infrastructure.tables import Document, DocumentVersion, StoredFile
 from app.modules.property.public import (
     current_occupancy,
@@ -48,8 +53,8 @@ class NoLink(Conflict):
 @dataclass(frozen=True)
 class DocumentDetails:
     title: str
-    category: Category
-    audience: Audience
+    category: DocumentCategory
+    audience: DocumentAudience
     dated_on: date | None
     note: str | None
 
@@ -125,9 +130,9 @@ def _name_readers(
 ) -> None:
     ownership = current_ownership(uow, clock, unit_id)
     document.tenure_id = ownership.tenure_id if ownership else None
-    if document.audience == Audience.FLAT_OWNERS and ownership is None:
+    if document.audience == DocumentAudience.FLAT_OWNERS and ownership is None:
         raise Invalid(fields=[FieldError("body.unit_id", "no_owner", "The flat has no owner")])
-    if document.audience == Audience.FLAT_HOME:
+    if document.audience == DocumentAudience.FLAT_HOME:
         document.occupancy_id = current_occupancy(uow, clock, unit_id)
         if document.occupancy_id is None:
             message = "Nobody lives in the flat"
@@ -135,8 +140,8 @@ def _name_readers(
 
 
 def _require_fitting(details: DocumentDetails, *, about_flat: bool) -> None:
-    if (details.category is Category.FLAT_PAPER) != about_flat:
-        code = "flat_needed" if details.category is Category.FLAT_PAPER else "no_flat_here"
+    if (details.category is DocumentCategory.FLAT_PAPER) != about_flat:
+        code = "flat_needed" if details.category is DocumentCategory.FLAT_PAPER else "no_flat_here"
         raise Invalid(fields=[FieldError("body.unit_id", code, "Only papers of a flat have one")])
     if (details.audience in ABOUT_A_FLAT) != about_flat:
         message = "Choose who may read it"
@@ -252,7 +257,7 @@ def withdraw_document(
 
 @dataclass(frozen=True)
 class DocumentFilter:
-    category: Category | None = None
+    category: DocumentCategory | None = None
     unit_id: uuid.UUID | None = None
     search: str | None = None
     include_withdrawn: bool = False
@@ -289,11 +294,11 @@ def list_my_documents(
 def _for_me(uow: SocietyUnitOfWork, clock: Clock) -> ColumnElement[bool]:
     tenures = my_tenures(uow, clock, READ_FLATS)
     homes = my_occupancies(uow, clock, READ_FLATS)
-    audiences = [Audience.EVERYONE]
+    audiences = [DocumentAudience.EVERYONE]
     if tenures:
-        audiences.append(Audience.OWNERS)
+        audiences.append(DocumentAudience.OWNERS)
     if uow.may(READ):
-        audiences += [Audience.OWNERS, Audience.COMMITTEE]
+        audiences += [DocumentAudience.OWNERS, DocumentAudience.COMMITTEE]
     return and_(
         Document.withdrawn_at.is_(None),
         or_(

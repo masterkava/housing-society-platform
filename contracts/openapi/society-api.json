@@ -12227,7 +12227,7 @@
             "schema": {
               "anyOf": [
                 {
-                  "$ref": "#/components/schemas/app__modules__documents__domain__documents__Category"
+                  "$ref": "#/components/schemas/DocumentCategory"
                 },
                 {
                   "type": "null"
@@ -12433,7 +12433,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/app__modules__documents__api__schemas__DocumentView"
+                  "$ref": "#/components/schemas/SocietyDocumentView"
                 }
               }
             }
@@ -12561,7 +12561,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/app__modules__documents__api__schemas__DocumentView"
+                  "$ref": "#/components/schemas/SocietyDocumentView"
                 }
               }
             }
@@ -12687,7 +12687,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/app__modules__documents__api__schemas__DocumentView"
+                  "$ref": "#/components/schemas/SocietyDocumentView"
                 }
               }
             }
@@ -12825,7 +12825,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/app__modules__documents__api__schemas__DocumentView"
+                  "$ref": "#/components/schemas/SocietyDocumentView"
                 }
               }
             }
@@ -12963,7 +12963,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/app__modules__documents__api__schemas__DocumentView"
+                  "$ref": "#/components/schemas/SocietyDocumentView"
                 }
               }
             }
@@ -13081,7 +13081,7 @@
             "schema": {
               "anyOf": [
                 {
-                  "$ref": "#/components/schemas/app__modules__documents__domain__documents__Category"
+                  "$ref": "#/components/schemas/DocumentCategory"
                 },
                 {
                   "type": "null"
@@ -29639,7 +29639,7 @@
       "AlertChoice-Input": {
         "properties": {
           "category": {
-            "$ref": "#/components/schemas/app__modules__notifications__domain__templates__Category"
+            "$ref": "#/components/schemas/Category"
           },
           "push": {
             "type": "boolean",
@@ -29657,7 +29657,7 @@
       "AlertChoice-Output": {
         "properties": {
           "category": {
-            "$ref": "#/components/schemas/app__modules__notifications__domain__templates__Category"
+            "$ref": "#/components/schemas/Category"
           },
           "push": {
             "type": "boolean",
@@ -30322,17 +30322,6 @@
         ],
         "title": "AssignmentView"
       },
-      "Audience": {
-        "type": "string",
-        "enum": [
-          "everyone",
-          "owners",
-          "committee",
-          "flat_owners",
-          "flat_home"
-        ],
-        "title": "Audience"
-      },
       "AuditChange": {
         "properties": {
           "old": {
@@ -30862,6 +30851,18 @@
           "permissions"
         ],
         "title": "CapabilitiesView"
+      },
+      "Category": {
+        "type": "string",
+        "enum": [
+          "emergency",
+          "gate",
+          "finance",
+          "service",
+          "community"
+        ],
+        "title": "Category",
+        "description": "API_AND_INTEGRATIONS.md section 7."
       },
       "CertificateEnd": {
         "type": "string",
@@ -32427,6 +32428,31 @@
         ],
         "title": "DepositView"
       },
+      "DocumentAudience": {
+        "type": "string",
+        "enum": [
+          "everyone",
+          "owners",
+          "committee",
+          "flat_owners",
+          "flat_home"
+        ],
+        "title": "DocumentAudience"
+      },
+      "DocumentCategory": {
+        "type": "string",
+        "enum": [
+          "bye_laws",
+          "minutes",
+          "circular",
+          "report",
+          "legal",
+          "form",
+          "flat_paper",
+          "other"
+        ],
+        "title": "DocumentCategory"
+      },
       "DocumentChange": {
         "properties": {
           "title": {
@@ -32436,10 +32462,10 @@
             "title": "Title"
           },
           "category": {
-            "$ref": "#/components/schemas/app__modules__documents__domain__documents__Category"
+            "$ref": "#/components/schemas/DocumentCategory"
           },
           "audience": {
-            "$ref": "#/components/schemas/Audience"
+            "$ref": "#/components/schemas/DocumentAudience"
           },
           "dated_on": {
             "anyOf": [
@@ -32568,10 +32594,10 @@
             "title": "Title"
           },
           "category": {
-            "$ref": "#/components/schemas/app__modules__documents__domain__documents__Category"
+            "$ref": "#/components/schemas/DocumentCategory"
           },
           "audience": {
-            "$ref": "#/components/schemas/Audience"
+            "$ref": "#/components/schemas/DocumentAudience"
           },
           "dated_on": {
             "anyOf": [
@@ -32679,6 +32705,29 @@
           "withdrawn_at"
         ],
         "title": "DocumentSummary"
+      },
+      "DocumentView": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/DocumentKind"
+          },
+          "last_four": {
+            "type": "string",
+            "title": "Last Four"
+          },
+          "verified_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Verified At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "last_four",
+          "verified_at"
+        ],
+        "title": "DocumentView"
       },
       "DueInput-Input": {
         "properties": {
@@ -36413,10 +36462,10 @@
             "title": "Title"
           },
           "category": {
-            "$ref": "#/components/schemas/app__modules__documents__domain__documents__Category"
+            "$ref": "#/components/schemas/DocumentCategory"
           },
           "audience": {
-            "$ref": "#/components/schemas/Audience"
+            "$ref": "#/components/schemas/DocumentAudience"
           },
           "dated_on": {
             "anyOf": [
@@ -36817,7 +36866,7 @@
             "title": "Id"
           },
           "category": {
-            "$ref": "#/components/schemas/app__modules__notifications__domain__templates__Category"
+            "$ref": "#/components/schemas/Category"
           },
           "title": {
             "type": "string",
@@ -38233,7 +38282,7 @@
           },
           "documents": {
             "items": {
-              "$ref": "#/components/schemas/app__modules__people__api__schemas__DocumentView"
+              "$ref": "#/components/schemas/DocumentView"
             },
             "type": "array",
             "title": "Documents",
@@ -41810,6 +41859,155 @@
         ],
         "title": "SlotView"
       },
+      "SocietyDocumentView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "category": {
+            "$ref": "#/components/schemas/DocumentCategory"
+          },
+          "audience": {
+            "$ref": "#/components/schemas/DocumentAudience"
+          },
+          "dated_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dated On"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "unit_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Id"
+          },
+          "unit_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Label"
+          },
+          "file_name": {
+            "type": "string",
+            "title": "File Name"
+          },
+          "content_type": {
+            "type": "string",
+            "title": "Content Type"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          },
+          "number": {
+            "type": "integer",
+            "title": "Number",
+            "description": "Of the newest version"
+          },
+          "added_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Added At",
+            "description": "When the newest version came"
+          },
+          "restricted": {
+            "type": "boolean",
+            "title": "Restricted",
+            "description": "It has no link. Ask for the content"
+          },
+          "withdrawn_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Withdrawn At"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "withdrawn_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Withdrawn Reason"
+          },
+          "versions": {
+            "items": {
+              "$ref": "#/components/schemas/VersionView"
+            },
+            "type": "array",
+            "title": "Versions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "category",
+          "audience",
+          "dated_on",
+          "note",
+          "unit_id",
+          "unit_label",
+          "file_name",
+          "content_type",
+          "size",
+          "number",
+          "added_at",
+          "restricted",
+          "withdrawn_at",
+          "version",
+          "withdrawn_reason",
+          "versions"
+        ],
+        "title": "SocietyDocumentView"
+      },
       "SocietyProfileView": {
         "properties": {
           "name": {
@@ -43738,181 +43936,6 @@
         ],
         "title": "YearView"
       },
-      "app__modules__documents__api__schemas__DocumentView": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Id"
-          },
-          "title": {
-            "type": "string",
-            "title": "Title"
-          },
-          "category": {
-            "$ref": "#/components/schemas/app__modules__documents__domain__documents__Category"
-          },
-          "audience": {
-            "$ref": "#/components/schemas/Audience"
-          },
-          "dated_on": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Dated On"
-          },
-          "note": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Note"
-          },
-          "unit_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Unit Id"
-          },
-          "unit_label": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Unit Label"
-          },
-          "file_name": {
-            "type": "string",
-            "title": "File Name"
-          },
-          "content_type": {
-            "type": "string",
-            "title": "Content Type"
-          },
-          "size": {
-            "type": "integer",
-            "title": "Size"
-          },
-          "number": {
-            "type": "integer",
-            "title": "Number",
-            "description": "Of the newest version"
-          },
-          "added_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Added At",
-            "description": "When the newest version came"
-          },
-          "restricted": {
-            "type": "boolean",
-            "title": "Restricted",
-            "description": "It has no link. Ask for the content"
-          },
-          "withdrawn_at": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Withdrawn At"
-          },
-          "version": {
-            "type": "integer",
-            "title": "Version"
-          },
-          "withdrawn_reason": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Withdrawn Reason"
-          },
-          "versions": {
-            "items": {
-              "$ref": "#/components/schemas/VersionView"
-            },
-            "type": "array",
-            "title": "Versions"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "title",
-          "category",
-          "audience",
-          "dated_on",
-          "note",
-          "unit_id",
-          "unit_label",
-          "file_name",
-          "content_type",
-          "size",
-          "number",
-          "added_at",
-          "restricted",
-          "withdrawn_at",
-          "version",
-          "withdrawn_reason",
-          "versions"
-        ],
-        "title": "DocumentView"
-      },
-      "app__modules__documents__domain__documents__Category": {
-        "type": "string",
-        "enum": [
-          "bye_laws",
-          "minutes",
-          "circular",
-          "report",
-          "legal",
-          "form",
-          "flat_paper",
-          "other"
-        ],
-        "title": "Category"
-      },
-      "app__modules__notifications__domain__templates__Category": {
-        "type": "string",
-        "enum": [
-          "emergency",
-          "gate",
-          "finance",
-          "service",
-          "community"
-        ],
-        "title": "Category",
-        "description": "API_AND_INTEGRATIONS.md section 7."
-      },
       "app__modules__payments__api__schemas__ShareInput": {
         "properties": {
           "account_id": {
@@ -43959,29 +43982,6 @@
         ],
         "title": "ShareInput",
         "description": "What part is for whom. Name a member's account, or a flat, whose owner then gets it."
-      },
-      "app__modules__people__api__schemas__DocumentView": {
-        "properties": {
-          "kind": {
-            "$ref": "#/components/schemas/DocumentKind"
-          },
-          "last_four": {
-            "type": "string",
-            "title": "Last Four"
-          },
-          "verified_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Verified At"
-          }
-        },
-        "type": "object",
-        "required": [
-          "kind",
-          "last_four",
-          "verified_at"
-        ],
-        "title": "DocumentView"
       },
       "app__modules__people__api__schemas__ShareInput": {
         "properties": {

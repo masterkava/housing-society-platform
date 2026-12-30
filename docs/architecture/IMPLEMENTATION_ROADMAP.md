@@ -158,6 +158,12 @@ Accepted when:
 - a complaint escalates on time;
 - a restricted document cannot be opened with an expired or copied link.
 
+*Built and tested with invented data on the server, in the office and in the residents' app*: file storage for every module, and documents with their readers, versions, withdrawal and papers of flats. The third point holds: a restricted document has no link at all, and the other links end after five minutes. Notices and complaints are recorded here when they are finished.
+
+*Outstanding for documents*: the adapter for the cloud's object storage and a real malware scanner (both with the hosting, PO-12), and opening a paper on a real phone.
+
+*Moved*: meetings, resolutions and voting (release 4), statements and bills kept as documents, and the clean-up of files that nobody used and of withdrawn papers (with the retention jobs).
+
 **Pilot go-live gate**
 - Two billing cycles in parallel with existing books, reconciled. The shadow cycle may count as the first.
 - Accountant sign-off on statements. Legal sign-off on notices and terms.

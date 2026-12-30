@@ -2,6 +2,7 @@ import { labels } from "@hsp/domain";
 
 import { billing } from "./en-billing";
 import { books } from "./en-books";
+import { documents } from "./en-documents";
 
 /** Every text of the app. What both apps say is in `labels` of `@hsp/domain`. Another
  * language is another object with the same shape. */
@@ -9,6 +10,7 @@ export const en = {
   ...labels,
   ...books,
   ...billing,
+  ...documents,
   product: "Society office",
   nav: {
     label: "Main",
@@ -22,6 +24,7 @@ export const en = {
     parking: "Parking",
     tenants: "New tenants",
     committee: "Committee",
+    documents: "Documents",
     access: "Access",
     settings: "Society details",
   },

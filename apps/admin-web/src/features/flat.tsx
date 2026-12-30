@@ -8,6 +8,7 @@ import { type FormEvent, useState } from "react";
 import { useApi, useMay, useSocietyId } from "../app/api";
 import { entry } from "../app/form";
 import { m } from "../i18n";
+import { FlatPapers } from "./documents";
 import { asTree, placeOf, useNodes } from "./queries";
 import { FlatRegister } from "./register";
 
@@ -17,6 +18,7 @@ export function FlatPage({ unitId }: { unitId: string }) {
   const api = useApi();
   const society_id = useSocietyId();
   const seesRegister = useMay("property.register.read");
+  const seesPapers = useMay("documents.flat.read");
   const query = useQuery({
     queryKey: [society_id, "structure", "unit", unitId],
     queryFn: () =>
@@ -45,6 +47,7 @@ export function FlatPage({ unitId }: { unitId: string }) {
         <div>
           <Details unit={unit} />
           <Measurements unit={unit} />
+          {seesPapers && <FlatPapers unit={unit} />}
         </div>
       </div>
     </>
