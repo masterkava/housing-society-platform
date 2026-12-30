@@ -7,6 +7,7 @@ import { useState } from "react";
 import { House } from "../components/house";
 import { Button, Failure, Field, Notice, Screen, Title, Words } from "../components/ui";
 import { m } from "../i18n";
+import { LanguageChoice } from "./preferences";
 
 export function SignIn(props: { api: SocietyApi; session: SocietySession; state: SessionState }) {
   const { api, session } = props;
@@ -30,6 +31,7 @@ export function SignIn(props: { api: SocietyApi; session: SocietySession; state:
   return (
     <Screen>
       <House floor="3">{null}</House>
+      <LanguageChoice />
       <Title>{m.signIn.title}</Title>
       {props.state === "expired" && !send.data && <Notice tone="warn">{m.signIn.expired}</Notice>}
       {send.data ? (

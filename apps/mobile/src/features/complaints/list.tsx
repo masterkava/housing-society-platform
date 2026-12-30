@@ -3,14 +3,13 @@ import { colours } from "@hsp/design-tokens";
 import { complaintState, formatInstant } from "@hsp/domain";
 import { S, usePages, useSocietyId } from "@hsp/society-client";
 import { useRouter } from "expo-router";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
-import { Badge, Button, Card, Failure, Heading, LinkLine, Loading, Screen, Strong, Title, Words } from "../../components/ui";
+import { Badge, Button, Card, Failure, Heading, LinkLine, Loading, Screen, Strong, Text, Title, Words } from "../../components/ui";
 import { m } from "../../i18n";
 import { Back } from "../back";
 import { type Home, useHomes } from "../homes";
 import { SocietyName } from "../societies";
-
 
 type Row = Schemas["ComplaintSummary"];
 

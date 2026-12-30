@@ -9,20 +9,16 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   type TextInputProps,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { m } from "../i18n";
+import { useView } from "../services/view";
+import { FONT, Text, TextInput } from "./text";
 
-export const FONT = {
-  plain: "SchibstedGrotesk_400Regular",
-  strong: "SchibstedGrotesk_600SemiBold",
-  heavy: "SchibstedGrotesk_700Bold",
-} as const;
+export { FONT, Text };
 
 export function Screen({ children, refresh }: { children: ReactNode; refresh?: ReactNode }) {
   return (
@@ -53,9 +49,10 @@ export const Card = ({ children }: { children: ReactNode }) => <View style={s.ca
 
 /** A line of a list: what it is, something quiet below, and perhaps something to do. */
 export function Line(props: { title: ReactNode; below?: ReactNode; end?: ReactNode; first?: boolean }) {
+  const { large } = useView();
   return (
-    <View style={[s.line, props.first && s.first]}>
-      <View style={s.grow}>
+    <View style={[s.line, large && s.wrap, props.first && s.first]}>
+      <View style={large ? s.most : s.grow}>
         {typeof props.title === "string" ? <Strong>{props.title}</Strong> : props.title}
         {props.below ? <Quiet>{props.below}</Quiet> : null}
       </View>
@@ -369,6 +366,9 @@ const s = StyleSheet.create({
   },
   first: { borderTopWidth: 0 },
   grow: { flex: 1 },
+  // With larger text, what stands at the end goes below if there is no room beside it.
+  wrap: { flexWrap: "wrap", rowGap: 4 },
+  most: { flexGrow: 1, flexShrink: 1, flexBasis: "60%" },
   button: {
     minHeight: touch,
     marginTop: 10,

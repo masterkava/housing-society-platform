@@ -25,7 +25,7 @@ import {
 } from "../components/ui";
 import { m } from "../i18n";
 import { Back } from "./back";
-import { OTHERS, type Other, useHomes } from "./homes";
+import { type Other, others, useHomes } from "./homes";
 
 type Application = Schemas["ApplicationView"];
 type Status = Application["status"];
@@ -154,7 +154,7 @@ export function LettingForm(props: { unitId: string; change?: Application; done:
           {place > 0 && (
             <Choice
               label={m.letting.relationship}
-              options={OTHERS}
+              options={others()}
               value={one.relationship}
               change={(relationship) => set(place, { relationship })}
             />

@@ -2,7 +2,13 @@ import { cleanup } from "@testing-library/react";
 import { useEffect } from "react";
 import { afterEach, vi } from "vitest";
 
+import { changeView } from "../src/services/view";
+
 afterEach(cleanup);
+afterEach(() => {
+  changeView({ language: "en", large: false });
+  localStorage.clear();
+});
 
 export const went: unknown[] = [];
 afterEach(() => void went.splice(0));

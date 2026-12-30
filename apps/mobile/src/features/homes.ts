@@ -10,6 +10,8 @@ export function useHomes() {
 }
 
 /** Everybody but the first person, who needs no relationship to themselves. */
-const { primary: _primary, ...others } = m.relationship;
-export const OTHERS = others;
-export type Other = keyof typeof OTHERS;
+export type Other = Exclude<keyof typeof m.relationship, "primary">;
+export function others(): Record<Other, string> {
+  const { primary: _primary, ...rest } = m.relationship;
+  return rest;
+}

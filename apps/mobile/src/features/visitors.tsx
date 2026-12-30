@@ -26,7 +26,7 @@ import {
   Words,
 } from "../components/ui";
 import { m } from "../i18n";
-import { SocietyName } from "./societies";
+import { Top } from "./societies";
 
 type Visit = Schemas["VisitView"];
 type Pass = Schemas["VisitorPassView"];
@@ -58,8 +58,8 @@ export function Visitors() {
   const others = mine?.open.filter((visit) => !asks(visit)) ?? [];
   return (
     <Screen>
-      <SocietyName societyId={useSocietyId()} />
-      <Title>{m.visitors.title}</Title>
+      <Top />
+      <Title>{m.tabs.visitors}</Title>
       {query.isPending && <Loading />}
       <Failure error={query.error} retry={() => void query.refetch()} />
       {mine?.homes.length === 0 && (

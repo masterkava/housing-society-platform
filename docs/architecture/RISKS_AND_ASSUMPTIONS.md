@@ -21,7 +21,7 @@ Each has a default, so work can be planned. "Blocks" says what cannot start with
 | PO-13 | What will the subscription be based on? | Per unit per month, by plan | SaaS readiness |
 | PO-14 | How long can staff see visitor details? | 90 days, then restricted until deletion (PO-23) | Release 2 |
 | PO-15 | Is it accepted that no Aadhaar numbers or copies are stored? | Yes | F2 |
-| PO-16 | Which languages come after English? | Hindi and Marathi | First screens use catalogues anyway |
+| PO-16 | Which languages come after English? | Hindi and Marathi | Decided: both are in the app since 4 of the MVP. The translations wait for a native speaker |
 | PO-17 | Who supplies gate phones? Shared or personal? | Society supplies one shared Android phone per gate | Release 2 |
 | PO-18 | Should the GitHub repository be private? | Yes. **It was public on 29 December 2026**, which makes this blueprint and any code visible to anyone | Before F0 |
 | PO-19 | Product name, domain and legal entity? | None | DLT, app stores, gateway |

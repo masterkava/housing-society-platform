@@ -31,6 +31,7 @@ import { m } from "../i18n";
 import { useTapKey } from "../services/tap-key";
 import { useHomes } from "./homes";
 import { Emergencies } from "./notices";
+import { Preferences } from "./preferences";
 import { SocietyName } from "./societies";
 import { passTime, VISIT_TONES, visitorName } from "./visitors";
 
@@ -586,6 +587,7 @@ export function GateMore() {
           onPress={() => router.navigate({ pathname: "/s/[societyId]/home", params: { societyId } })}
         />
       )}
+      <Preferences />
       <Button title={m.signIn.out} onPress={() => void session.signOut()} />
       {reporting && <Report close={() => setReporting(false)} />}
     </Screen>

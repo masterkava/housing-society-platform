@@ -17,6 +17,9 @@ from app.modules.platform.public import (
     read_registration,
 )
 from app.modules.society.infrastructure.tables import SocietyProfile
+from app.shared.wording import Catalogue, Language, translate
+
+_WORDS: Catalogue = {"Registration number": ("नोंदणी क्रमांक", "पंजीकरण संख्या")}
 
 READ_PROFILE = "society.profile.read"
 UPDATE_PROFILE = "society.profile.update"
@@ -46,14 +49,14 @@ def financial_year_start_month(uow: SocietyUnitOfWork) -> int:
     return details.financial_year_start_month if details else 4
 
 
-def letterhead(uow: SocietyUnitOfWork) -> Letterhead:
+def letterhead(uow: SocietyUnitOfWork, language: Language = Language.ENGLISH) -> Letterhead:
     """What stands at the top of a paper. Whoever may have the paper may read this."""
     found = _load(uow)
     details = found.details
     if details is None:
         return Letterhead(found.registration.name)
     numbers = (
-        ("Registration number", details.registration_number),
+        (translate(_WORDS, language, "Registration number"), details.registration_number),
         ("GSTIN", details.gstin),
     )
     lines = (

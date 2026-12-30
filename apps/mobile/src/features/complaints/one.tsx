@@ -219,20 +219,20 @@ function Hold({ row, close }: { row: Detail; close: () => void }) {
   );
 }
 
-const OF: Record<
+const plain = (): Record<
   Exclude<Step, "confirm" | "hold">,
   { title: string; help?: string; label?: string; optional?: boolean; photos?: boolean; danger?: boolean }
-> = {
+> => ({
   start: { title: m.complaints.start, label: m.complaints.message, optional: true },
   resolve: { title: m.complaints.resolve, help: m.complaints.doneHelp, label: m.complaints.done, photos: true },
   reopen: { title: m.complaints.reopenTitle, label: m.complaints.stillWrong, photos: true },
   withdraw: { title: m.complaints.withdraw, help: m.complaints.withdrawHelp, danger: true },
   share: { title: m.complaints.share, help: m.complaints.shareHelp },
-};
+});
 
 /** The steps that need at most some words and photos. */
-function Plain({ step, row, close }: { step: keyof typeof OF; row: Detail; close: () => void }) {
-  const { title, help, label, optional, photos, danger } = OF[step];
+function Plain({ step, row, close }: { step: keyof ReturnType<typeof plain>; row: Detail; close: () => void }) {
+  const { title, help, label, optional, photos, danger } = plain()[step];
   const [text, setText] = useState("");
   const picked = usePicked();
   const words = text.trim();

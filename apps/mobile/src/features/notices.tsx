@@ -4,9 +4,9 @@ import { formatDay, formatInstant } from "@hsp/domain";
 import { S, useChange, usePages, useRead, useSocietyId } from "@hsp/society-client";
 import { useRouter } from "expo-router";
 import { useEffect } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 
-import { Button, Card, Failure, FONT, Heading, Loading, Quiet, Screen, Strong, Title, Words } from "../components/ui";
+import { Button, Card, Failure, FONT, Heading, Loading, Quiet, Screen, Strong, Text, Title, Words } from "../components/ui";
 import { m } from "../i18n";
 import { Back } from "./back";
 import { SocietyName } from "./societies";
@@ -41,6 +41,7 @@ export function Notices() {
   ].filter((part) => part.rows.length > 0);
   return (
     <Screen>
+      <Back to="society" />
       <SocietyName societyId={societyId} />
       <Title>{m.notices.title}</Title>
       {list.isPending && <Loading />}
@@ -93,6 +94,30 @@ function Row({ notice }: { notice: Notice }) {
       </Text>
       <Quiet>{formatInstant(notice.sent_at)}</Quiet>
     </Pressable>
+  );
+}
+
+const FEW = 2;
+
+/** On the first screen, until somebody has read them. */
+export function NewNotices() {
+  const router = useRouter();
+  const societyId = useSocietyId();
+  const rows = useNotices().rows?.filter((one) => one.kind !== "emergency" && one.current && one.unread) ?? [];
+  if (rows.length === 0) return null;
+  return (
+    <View style={s.part}>
+      <Heading>{m.notices.title}</Heading>
+      {rows.slice(0, FEW).map((one) => (
+        <Row key={one.id} notice={one} />
+      ))}
+      {rows.length > FEW && (
+        <Button
+          title={m.notices.all}
+          onPress={() => router.navigate({ pathname: "/s/[societyId]/notices", params: { societyId } })}
+        />
+      )}
+    </View>
   );
 }
 

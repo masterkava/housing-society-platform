@@ -9930,6 +9930,11 @@ export interface components {
             /** Confirmed By Lawyer */
             confirmed_by_lawyer: boolean;
         };
+        /**
+         * Language
+         * @enum {string}
+         */
+        Language: "en" | "mr" | "hi";
         /** LeaseChange */
         LeaseChange: {
             /**
@@ -36662,7 +36667,9 @@ export interface operations {
     };
     getMyInvoicePdf: {
         parameters: {
-            query?: never;
+            query?: {
+                language?: components["schemas"]["Language"];
+            };
             header?: never;
             path: {
                 invoice_id: string;
@@ -38132,7 +38139,9 @@ export interface operations {
     };
     getMyReceiptPdf: {
         parameters: {
-            query?: never;
+            query?: {
+                language?: components["schemas"]["Language"];
+            };
             header?: never;
             path: {
                 receipt_id: string;

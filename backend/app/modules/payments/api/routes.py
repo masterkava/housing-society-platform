@@ -45,6 +45,7 @@ from app.modules.payments.application.recording import (
     Share,
 )
 from app.modules.payments.infrastructure.tables import IncomingPayment
+from app.shared.wording import Language
 
 router = society_router("payments")
 CONFLICT = problem_responses(409)
@@ -270,8 +271,10 @@ def get_my_receipt(uow: ReadsOwn, receipt_id: uuid.UUID) -> ReceiptDetailView:
     responses=PDF_RESPONSE,
 )
 def get_my_receipt_pdf(
-    steps: Annotated[EnterSociety, in_society_steps(reading.READ_OWN)], receipt_id: uuid.UUID
+    steps: Annotated[EnterSociety, in_society_steps(reading.READ_OWN)],
+    receipt_id: uuid.UUID,
+    language: Language = Language.ENGLISH,
 ) -> Response:
     with steps() as uow:
-        paper = papers.my_receipt_paper(uow, receipt_id)
+        paper = papers.my_receipt_paper(uow, receipt_id, language)
     return pdf_response(paper)

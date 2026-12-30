@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useEffect } from "react";
 
 import { Loading } from "../components/ui";
+import { useView } from "../services/view";
 import { SignIn } from "./sign-in";
 
 /** Nothing behind it exists until somebody is signed in. */
@@ -16,6 +17,8 @@ export function Shell(props: {
 }) {
   const { session, state } = props;
   const queries = useQueryClient();
+  // The sign-in is drawn again when somebody chooses another language there.
+  useView();
   const factorWanted = useFactorWanted(session);
   useEffect(() => {
     // Nothing that one person saw may be shown to the next.

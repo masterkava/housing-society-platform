@@ -29685,6 +29685,15 @@
               "format": "uuid",
               "title": "Society Id"
             }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Language",
+              "default": "en"
+            }
           }
         ],
         "responses": {
@@ -31776,6 +31785,15 @@
               "type": "string",
               "format": "uuid",
               "title": "Society Id"
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Language",
+              "default": "en"
             }
           }
         ],
@@ -59183,6 +59201,15 @@
           "confirmed_by_lawyer"
         ],
         "title": "JurisdictionView"
+      },
+      "Language": {
+        "type": "string",
+        "enum": [
+          "en",
+          "mr",
+          "hi"
+        ],
+        "title": "Language"
       },
       "LeaseChange": {
         "properties": {

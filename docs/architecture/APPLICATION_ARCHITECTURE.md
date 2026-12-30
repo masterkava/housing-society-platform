@@ -43,15 +43,15 @@ A user with several modes can switch. Gate mode on a shared device is locked to 
 app/
   (auth)/        phone, code, email sign-in
   (select)/      society and mode
-  (resident)/    tabs: Home, Dues, Visitors, Community*, More
+  (resident)/    tabs: Home, Gate, Bills, Society
   (committee)/   tabs: Overview, Approvals, Complaints, Notices, More
   (gate)/        Scan, Expected, Inside, Deliveries, More (incidents, my attendance)
   (staff)/       Today, Tasks, Leave
 ```
 
-\* From Release 3. Tabs for modules a society has not enabled are absent.
+The resident mode has these four tabs and gets no more (MVP before the pilot). What needs a place of its own goes behind one of them: notices, complaints, documents and one's own page are behind Society, new notices and bills also stand on Home, and regular helpers belong to Gate. Community (release 3) goes behind Society.
 
-This is the target. F2 has the resident mode with the tabs Home, Society and Me. Each address names its society, as in the web app: `/s/<society>/home`. The other tabs and modes arrive with their modules. The Bills and Visitors tabs are there, and gate mode at `/s/<society>/gate` with the tabs Now, Expected, Inside and More. Parcels are part of Now. Whoever has gate work but no home goes there at once.
+This is the target. Each address names its society, as in the web app: `/s/<society>/home`. The committee and staff modes arrive with their modules. Gate mode is there at `/s/<society>/gate` with the tabs Now, Expected, Inside and More. Parcels are part of Now. Whoever has gate work but no home goes there at once.
 
 Deep links from notifications name a society and an object. The app checks the current context, offers to switch if needed, and lets the server decide access.
 
@@ -167,9 +167,9 @@ The console exists since F1 with onboarding, activation, suspension and the staf
 
 | Concern | Approach |
 |---|---|
-| Languages | All text in message catalogues from the first screen. English first, Hindi and Marathi or another regional language next (PO-16). Server notices use templates per language |
+| Languages | All text in message catalogues from the first screen. The app speaks English, Marathi and Hindi, and the phone keeps the choice (ADR-049). Papers for members come in the language that the app asks for. The office is in English. Alerts and SMS get templates per language with their providers |
 | Numbers and dates | Indian digit grouping (₹1,00,000), day-month-year, Asia/Kolkata |
-| Accessibility | WCAG 2.2 AA on the web, screen reader labels and font scaling on mobile |
+| Accessibility | WCAG 2.2 AA on the web, screen reader labels and font scaling on mobile. Larger text in the app makes letters about a third bigger and quiet colours dark, on top of what the phone is set to |
 | Errors | The server returns a stable code, and the client maps it to wording. A reference id is shown for support |
 | Slow networks | Small payloads, retry with idempotency keys, clear pending states |
 | Feature control | Entitlements come from the server. They are commercial switches, not security |

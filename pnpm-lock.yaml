@@ -71,6 +71,9 @@ importers:
 
   apps/mobile:
     dependencies:
+      '@expo-google-fonts/noto-sans-devanagari':
+        specifier: ^0.4.2
+        version: 0.4.2
       '@expo-google-fonts/schibsted-grotesk':
         specifier: ^0.4.1
         version: 0.4.2
@@ -713,6 +716,9 @@ packages:
     peerDependenciesMeta:
       '@noble/hashes':
         optional: true
+
+  '@expo-google-fonts/noto-sans-devanagari@0.4.2':
+    resolution: {integrity: sha512-tYN501LDwk9bVc4HlHjAG2l2du08rvjexMdf3bO6u4idUk4mI1QxdnCaOfBq+U27RHM33CR5PmYfXcgEHXrovg==}
 
   '@expo-google-fonts/schibsted-grotesk@0.4.2':
     resolution: {integrity: sha512-OqscHDqXmG/noftZFsGvGXiYoJGIZ1HFKXO7dNNEuitIKVA/qzNhrfoBK7upnxsVlC/AubnYEWeTS5QNw2A+HA==}
@@ -3980,6 +3986,8 @@ snapshots:
       '@babel/helper-validator-identifier': 7.29.20
 
   '@exodus/bytes@1.16.0': {}
+
+  '@expo-google-fonts/noto-sans-devanagari@0.4.2': {}
 
   '@expo-google-fonts/schibsted-grotesk@0.4.2': {}
 

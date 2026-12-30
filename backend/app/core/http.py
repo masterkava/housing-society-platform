@@ -475,7 +475,8 @@ PDF_RESPONSE: dict[int | str, dict[str, Any]] = {
 
 def pdf_response(paper: Paper) -> Response:
     """Drawn here, after the transaction."""
-    name = file_name(paper.title, paper.number)
+    # A title in Devanagari has no place in this header. The app names the file itself.
+    name = file_name(paper.title if paper.title.isascii() else "", paper.number)
     return Response(
         draw(paper),
         media_type="application/pdf",

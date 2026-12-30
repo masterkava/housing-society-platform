@@ -1,25 +1,22 @@
-import { colours } from "@hsp/design-tokens";
 import { Tabs } from "expo-router/js-tabs";
 
+import { Fresh } from "../../../../components/fresh";
 import { TabIcon } from "../../../../components/tab-icon";
-import { FONT } from "../../../../components/ui";
+import { tabLook } from "../../../../components/tab-look";
 import { useUnreadBills } from "../../../../features/bill-news";
 import { useUnreadNotices } from "../../../../features/notices";
 import { m } from "../../../../i18n";
+import { useView } from "../../../../services/view";
 
 export default function ResidentTabs() {
-  const unread: Record<string, number> = { notices: useUnreadNotices(), dues: useUnreadBills() };
+  const unread: Record<string, number> = { society: useUnreadNotices(), dues: useUnreadBills() };
+  const view = useView();
   return (
     <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: colours.brick,
-        tabBarInactiveTintColor: colours.quiet,
-        tabBarLabelStyle: { fontFamily: FONT.strong, fontSize: 13 },
-        tabBarStyle: { minHeight: 62, paddingTop: 6 },
-      }}
+      screenLayout={({ children }) => <Fresh>{children}</Fresh>}
+      screenOptions={tabLook(view, 13)}
     >
-      {(["home", "visitors", "dues", "notices", "society", "me"] as const).map((name) => (
+      {(["home", "visitors", "dues", "society"] as const).map((name) => (
         <Tabs.Screen
           key={name}
           name={name}
@@ -27,7 +24,6 @@ export default function ResidentTabs() {
             title: m.tabs[name],
             tabBarIcon: ({ color }) => <TabIcon name={name} color={String(color)} />,
             ...(unread[name] ? { tabBarBadge: unread[name] } : {}),
-            tabBarBadgeStyle: { backgroundColor: colours.brick, color: "#fff", fontFamily: FONT.strong },
           }}
         />
       ))}

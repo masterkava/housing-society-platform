@@ -1,24 +1,34 @@
-import { labels } from "./labels";
+import { locale, onSpeak, said } from "./speech";
 
 const ZONE = "Asia/Kolkata";
-const instant = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: ZONE });
-const day = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: ZONE });
+const inIndia = () => {
+  const format = (parts: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat(locale, { ...parts, timeZone: ZONE, numberingSystem: "latn" });
+  return {
+    instant: format({ dateStyle: "medium", timeStyle: "short" }),
+    day: format({ dateStyle: "medium" }),
+    time: format({ timeStyle: "short" }),
+  };
+};
+let shown = inIndia();
+onSpeak(() => {
+  shown = inIndia();
+});
 const isoDay = new Intl.DateTimeFormat("en-CA", { timeZone: ZONE });
 
 /** A moment, or a plain date such as "2027-01-15". */
-export const formatInstant = (value: string) => instant.format(new Date(value));
+export const formatInstant = (value: string) => shown.instant.format(new Date(value));
 export const formatDay = (value: string) =>
-  day.format(new Date(value.length === 10 ? `${value}T12:00:00+05:30` : value));
+  shown.day.format(new Date(value.length === 10 ? `${value}T12:00:00+05:30` : value));
 
-const time = new Intl.DateTimeFormat("en-IN", { timeStyle: "short", timeZone: ZONE });
-export const formatTime = (value: string) => time.format(new Date(value));
+export const formatTime = (value: string) => shown.time.format(new Date(value));
 
 /** How a day is called near today. Further away it is a date. */
 export function nearDay(value: string, now = new Date()): string {
   const that = today(new Date(value));
-  if (that === today(now)) return labels.near.today;
-  if (that === today(new Date(now.getTime() + 86_400_000))) return labels.near.tomorrow;
-  if (that === today(new Date(now.getTime() - 86_400_000))) return labels.near.yesterday;
+  if (that === today(now)) return said.near.today;
+  if (that === today(new Date(now.getTime() + 86_400_000))) return said.near.tomorrow;
+  if (that === today(new Date(now.getTime() - 86_400_000))) return said.near.yesterday;
   return formatDay(that);
 }
 
@@ -55,7 +65,7 @@ export const formatSize = (bytes: number) =>
 
 /** "PDF, 240 KB" */
 export const fileFacts = (file: { content_type: string; size: number }) =>
-  [labels.fileKind[file.content_type], formatSize(file.size)].filter(Boolean).join(", ");
+  [said.fileKind[file.content_type], formatSize(file.size)].filter(Boolean).join(", ");
 
 const FLOORS: Record<string, number> = { ground: 0, g: 0, stilt: 0, lower: -1, basement: -1 };
 
@@ -79,7 +89,7 @@ const share = (value: string) => {
 
 /** How the amount of a charge came about, from what the server kept with the bill. */
 export function howCharged(inputs: Record<string, string | null>): string | null {
-  const say = labels.charged;
+  const say = said.charged;
   const { times, amount, size, measure, total, weight, of_all, quantity, counted, percent, of } = inputs;
   let text: string | null = null;
   if (size && inputs.rate) {
@@ -88,7 +98,7 @@ export function howCharged(inputs: Record<string, string | null>): string | null
   } else if (total && weight && of_all) {
     text = weight === "1" ? say.equal(of_all, rate(total)) : say.weighted(share(weight), share(of_all), rate(total));
   } else if (percent && of) text = say.percent(plain(percent), rate(of));
-  else if (quantity && counted) text = say.quantity(plain(quantity), labels.counted[counted] ?? "");
+  else if (quantity && counted) text = say.quantity(plain(quantity), said.counted[counted] ?? "");
   else if (amount && times && times !== "1") text = rate(amount);
   return text && times && times !== "1" && counted !== "reading" ? say.times(text, times) : text;
 }
@@ -102,11 +112,11 @@ export function monthAfter(day: string, ahead: number): string {
 /** "October 2026", or "October to December 2026". */
 export function spanName(starts_on: string, months = 1): string {
   const last = monthAfter(starts_on, months - 1);
-  const name = (day: string) => labels.months[Number(day.slice(5, 7)) - 1]!;
+  const name = (day: string) => said.months[Number(day.slice(5, 7)) - 1]!;
   const year = (day: string) => day.slice(0, 4);
-  if (months === 1) return labels.span.one(name(starts_on), year(starts_on));
-  if (year(starts_on) === year(last)) return labels.span.sameYear(name(starts_on), name(last), year(last));
-  return labels.span.twoYears(name(starts_on), year(starts_on), name(last), year(last));
+  if (months === 1) return said.span.one(name(starts_on), year(starts_on));
+  if (year(starts_on) === year(last)) return said.span.sameYear(name(starts_on), name(last), year(last));
+  return said.span.twoYears(name(starts_on), year(starts_on), name(last), year(last));
 }
 
 /** How many months lie between the first and the last day of a bill. */

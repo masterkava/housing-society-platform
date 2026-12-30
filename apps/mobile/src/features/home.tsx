@@ -3,7 +3,7 @@ import { fieldErrors, formatDay } from "@hsp/domain";
 import { S, useChange, useMay, useSocietyId } from "@hsp/society-client";
 import { useRouter } from "expo-router";
 import { type ReactNode, useEffect, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 import { House } from "../components/house";
 import {
@@ -22,15 +22,16 @@ import {
   Quiet,
   Screen,
   Sheet,
+  Text,
   Words,
 } from "../components/ui";
 import { m } from "../i18n";
 import { BillNews } from "./bill-news";
 import { ComplaintsCard } from "./complaints/list";
-import { type Home, OTHERS, type Other, useHomes } from "./homes";
+import { type Home, type Other, others, useHomes } from "./homes";
 import { OpenApplications } from "./letting";
-import { Emergencies } from "./notices";
-import { SocietyName } from "./societies";
+import { Emergencies, NewNotices } from "./notices";
+import { Top } from "./societies";
 import { AtTheGate } from "./visitors";
 
 type Household = Schemas["OccupancyView"];
@@ -59,9 +60,10 @@ export function Homes() {
   const sorted = [...(homes.data?.items ?? [])].sort((a, b) => Number(!a.household) - Number(!b.household));
   return (
     <Screen>
-      <SocietyName societyId={societyId} />
+      <Top />
       <Emergencies />
       <AtTheGate />
+      <NewNotices />
       <BillNews />
       {guard && homes.data && homes.data.items.length > 0 && (
         <Button title={m.gate.open} onPress={() => router.navigate(gate)} />
@@ -221,7 +223,7 @@ function AddPerson({ household, close }: { household: Household; close: () => vo
         keyboardType="phone-pad"
         error={errors.phone}
       />
-      <Choice label={m.home.relationship} options={OTHERS} value={relationship} change={setRelationship} />
+      <Choice label={m.home.relationship} options={others()} value={relationship} change={setRelationship} />
       <Button title={m.common.add} look="main" busy={add.isPending} onPress={() => add.mutate()} />
     </Sheet>
   );

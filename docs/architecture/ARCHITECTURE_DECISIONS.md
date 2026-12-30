@@ -364,7 +364,7 @@ All records have status **Proposed** until the product owner approves the bluepr
 - **Options for the file**: draw and store it when the bill is issued; draw it when it is asked for.
 - **Decision**: Typst, with one template for all papers in `app/core/paper`. A module fills in what the paper says, and every text reaches the template as a value, never as markup. The font is Noto Sans under the Open Font License, and it is part of the repository. Nothing is stored. The paper is drawn from the bill or receipt after the transaction has ended.
 - **Rationale**: a bill and a receipt never change, so what they say does not either. Drawing one took about 3 ms on the developer's machine. There is no second copy to protect, to delete or to keep in step, and no job that can fail after a bill run. Whoever may open the bill may open its PDF, by the same check.
-- **Trade-offs**: the top shows the society's name, address and GSTIN of today, not of the day of issue. A later change of the template changes the look of old papers. The font has Latin and Devanagari letters only, so a name in Gujarati or Kannada needs another font. The fixed words are in English until the app has other languages.
+- **Trade-offs**: the top shows the society's name, address and GSTIN of today, not of the day of issue. A later change of the template changes the look of old papers. The font has Latin and Devanagari letters only, so a name in Gujarati or Kannada needs another font. The fixed words come in the languages of the app (ADR-049).
 
 ## ADR-047 The books leave as plain tables, made while the person waits
 
@@ -373,6 +373,16 @@ All records have status **Proposed** until the product owner approves the bluepr
 - **Decision**: CSV in UTF-8, one table in each file, amounts as plain numbers and days as `2026-04-01`. `accounting` owns the export and its permission. Modules above it add their files at `composition.py`, as they add names and checks, and each checks its own permission to read. The figures come from the use cases that show them on screen. An export stays inside one financial year and is made in the request. It is never stored. Text that a spreadsheet would run as a formula gets an apostrophe in front.
 - **Rationale**: every program reads CSV, and the journal alone is enough to rebuild each statement. A file that is not stored cannot leak or need deletion.
 - **Trade-offs**: totals in a file are values, not formulas. Text that begins with a sign shows an extra apostrophe. States such as paid or bounced are those of the moment of the export, not of its last day. A society with tens of thousands of entries a year needs the background job after all. Tally import waits for a sample file from an accountant.
+
+## ADR-049 The app holds its three languages itself, and the server only those of its papers
+
+- **Context**: residents and guards read Marathi or Hindi more easily than English (PO-16). They have to find their language before the sign-in, and also without a network. Most texts are in the app. The server writes messages, papers and codes.
+- **Options for the app**: a translation library with files of keys; one typed object of texts per language; texts from the server.
+- **Options for a change of language**: every component subscribes to the texts; the texts are replaced, and each screen begins again.
+- **Decision**: one typed object per language in `apps/mobile/src/i18n`, with the same shape as the English one. The choice of language and of larger text belongs to the phone, not to the account. `m` is replaced, and the navigation gives each screen a new key, so that it is drawn again and the way back stays. Figures are 0 to 9 in every language. The server gets the language with each request for a paper and stores nothing. The app words the messages about bills and receipts itself, from the bill or receipt.
+- **Rationale**: a missing translation fails the type check, and a new text cannot be forgotten. No library is needed for three languages. A phone shared in a family or at the gate keeps the language of whoever holds it. Money is compared across a bill, a bank and an office that all write 0 to 9.
+- **Trade-offs**: a new screen needs its texts in three languages at once. A text may be read only while something is drawn, which a test checks. What was typed into a form is lost when the language changes in the middle of it. Refusals that only the office can meet stay in English in all three catalogues. The amount in words on a receipt stays in English until a native speaker has checked the number words.
+- **Reconsider when**: a push service arrives, because the alert on a locked phone then has to be in the language of that phone, so each registered phone tells the server its language. A fourth language, or translators who do not work with code, may also justify files and a library.
 
 ## Open decisions
 

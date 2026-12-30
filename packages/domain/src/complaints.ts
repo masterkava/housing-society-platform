@@ -1,5 +1,6 @@
 import { formatDay } from "./formats";
-import { labels } from "./labels";
+import type { labels } from "./labels";
+import { said } from "./speech";
 
 type Tone = "blue" | "good" | "warn" | "bad" | "plain";
 type Status = keyof typeof labels.complaintStatus;
@@ -19,8 +20,8 @@ export function complaintState(row: {
   status: Status;
   outcome: keyof typeof labels.complaintOutcome | null;
 }): { tone: Tone; text: string } {
-  if (row.outcome) return { tone: row.outcome === "done" ? "good" : "plain", text: labels.complaintOutcome[row.outcome] };
-  return { tone: TONE[row.status], text: labels.complaintStatus[row.status] };
+  if (row.outcome) return { tone: row.outcome === "done" ? "good" : "plain", text: said.complaintOutcome[row.outcome] };
+  return { tone: TONE[row.status], text: said.complaintStatus[row.status] };
 }
 
 /** Who comes, and who answers for it. */
@@ -36,9 +37,9 @@ export function complaintStep(entry: {
   until: string | null;
   rating: number | null;
 }): string {
-  if (entry.internal) return labels.complaintNote;
-  const text = labels.complaintEntry[entry.kind];
+  if (entry.internal) return said.complaintNote;
+  const text = said.complaintEntry[entry.kind];
   if (entry.kind === "assigned") return `${text} ${whoWorks(entry)}`;
   if (entry.until) return `${text} ${formatDay(entry.until)}`;
-  return entry.rating ? `${text}, ${labels.rating(entry.rating)}` : text;
+  return entry.rating ? `${text}, ${said.rating(entry.rating)}` : text;
 }

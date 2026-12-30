@@ -6,6 +6,8 @@ import { Switch } from "react-native";
 import { Button, Card, Failure, Heading, Line, Loading, Quiet, Screen, Title, Words } from "../components/ui";
 import { m } from "../i18n";
 import { AlertChoices } from "./alerts";
+import { Back } from "./back";
+import { Preferences } from "./preferences";
 import { SocietyName } from "./societies";
 
 type Contact = Schemas["ContactView"];
@@ -23,8 +25,10 @@ export function Me() {
   const mine = query.data;
   return (
     <Screen>
+      <Back to="society" />
       <SocietyName societyId={societyId} />
       <Title>{mine?.party?.display_name ?? m.me.title}</Title>
+      <Preferences />
       {query.isPending && <Loading />}
       <Failure error={query.error} retry={() => void query.refetch()} />
       {mine && !mine.party && (

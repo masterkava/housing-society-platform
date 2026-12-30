@@ -380,7 +380,9 @@ test("an unread emergency stands above the home", async () => {
   await user.click(await screen.findByRole("link", { name: /Gas leak/ }));
   expect(went).toMatchObject([{ params: { noticeId: "n2" } }]);
   expect(screen.queryByText("Fire")).toBeNull();
-  expect(screen.queryByText(painting.title)).toBeNull();
+  // What is new and can wait comes below it.
+  const links = screen.getAllByRole("link").map((link) => link.getAttribute("aria-label") ?? "");
+  expect(links.indexOf(m.notices.open(painting.title, true))).toBeGreaterThan(links.findIndex((one) => /Gas leak/.test(one)));
 });
 
 test("somebody decides what rings on their phone", async () => {

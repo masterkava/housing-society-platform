@@ -1,9 +1,11 @@
+import { colours, touch } from "@hsp/design-tokens";
 import { result } from "@hsp/domain";
-import { useApi, useMySocieties, useSession } from "@hsp/society-client";
+import { useApi, useMySocieties, useSession, useSocietyId } from "@hsp/society-client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
-import { Pressable, StyleSheet } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 
+import { TabIcon } from "../components/tab-icon";
 import { Button, Card, Failure, Loading, Quiet, Screen, Strong, Title, Words } from "../components/ui";
 import { m } from "../i18n";
 
@@ -67,6 +69,27 @@ export function Societies({ open }: { open: (societyId: string) => void }) {
   );
 }
 
+/** On top of each tab: which society it is, and the way to what is about oneself. */
+export function Top() {
+  const router = useRouter();
+  const societyId = useSocietyId();
+  return (
+    <View style={s.top}>
+      <View style={s.grow}>
+        <SocietyName societyId={societyId} />
+      </View>
+      <Pressable
+        role="link"
+        aria-label={m.me.open}
+        onPress={() => router.navigate({ pathname: "/s/[societyId]/me", params: { societyId } })}
+        style={({ pressed }) => [s.me, pressed && s.pressed]}
+      >
+        <TabIcon name="me" color={colours.ink} />
+      </Pressable>
+    </View>
+  );
+}
+
 /** The name of the society on top of every page, and the way to another one. */
 export function SocietyName({ societyId }: { societyId: string }) {
   const router = useRouter();
@@ -89,5 +112,15 @@ export function SocietyName({ societyId }: { societyId: string }) {
 
 const s = StyleSheet.create({
   pressed: { opacity: 0.6 },
+  top: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
+  grow: { flex: 1 },
+  me: {
+    width: touch,
+    height: touch,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: touch / 2,
+    backgroundColor: colours.panel,
+  },
   name: { minHeight: 32, justifyContent: "center", alignSelf: "flex-start" },
 });

@@ -78,10 +78,16 @@ export interface Given {
   number: string;
 }
 
-/** The bill or receipt as PDF. `own` is for the member, who may see only their own. */
-export async function readPdf(api: SocietyApi, path: Path, { kind, id }: Given, own: boolean): Promise<ArrayBuffer> {
-  const bill = { params: { path: { ...path, invoice_id: id } }, parseAs: "arrayBuffer" } as const;
-  const receipt = { params: { path: { ...path, receipt_id: id } }, parseAs: "arrayBuffer" } as const;
+/** The bill or receipt as PDF. `own` is for the member, who may see only their own, and in which language. */
+export async function readPdf(
+  api: SocietyApi,
+  path: Path,
+  { kind, id }: Given,
+  own: false | { language: "en" | "mr" | "hi" },
+): Promise<ArrayBuffer> {
+  const query = own || {};
+  const bill = { params: { path: { ...path, invoice_id: id }, query }, parseAs: "arrayBuffer" } as const;
+  const receipt = { params: { path: { ...path, receipt_id: id }, query }, parseAs: "arrayBuffer" } as const;
   const answer =
     kind === "bill"
       ? api.GET(own ? `${S}/my-invoices/{invoice_id}/pdf` : `${S}/invoices/{invoice_id}/pdf`, bill)

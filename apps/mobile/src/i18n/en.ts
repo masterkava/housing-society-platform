@@ -1,8 +1,15 @@
 import { labels } from "@hsp/domain";
 
-/** Every text of the app that is not in the shared `labels`. */
+// Only the office shows these. Without them here, no screen of the app can use one that is in English only.
+const {
+  accountType: _1, basis: _2, closeKind: _3, documentCategory: _4, documentReaders: _5, entryType: _6,
+  holdingKind: _7, memberClass: _8, nodeKind: _9, organisation: _10, periodStatus: _11, policeCheck: _12,
+  slotKind: _13, treatment: _14, unitKind: _15, voucherStatus: _16, ...shared
+} = labels; // prettier-ignore
+
+/** Every text of the app. `mr.ts` and `hi.ts` hold the same ones, or the type check fails. */
 export const en = {
-  ...labels,
+  ...shared,
   common: {
     loading: "Loading",
     retry: "Try again",
@@ -37,7 +44,13 @@ export const en = {
     decline: "Decline",
     switch: "Another society",
   },
-  tabs: { home: "Home", visitors: "Visitors", dues: "Bills", notices: "Notices", society: "Society", me: "Me" },
+  tabs: { home: "Home", visitors: "Gate", dues: "Bills", society: "Society" },
+  view: {
+    title: "Language and text size",
+    language: "Language",
+    large: "Larger text",
+    largeHelp: "Bigger letters and stronger colours, on this phone only.",
+  },
   home: {
     none: "No flat is recorded for you",
     noneHelp: "The society's office adds you to the register as an owner or a resident.",
@@ -251,6 +264,8 @@ export const en = {
   },
   billNews: {
     title: "New bills and receipts",
+    paidOn: (amount: string, day: string) => `${amount} on ${day}`,
+    toPay: (amount: string, day: string) => `${amount} to be paid by ${day}`,
     all: (count: number) => `See all ${count}`,
   },
   bill: {
@@ -259,6 +274,8 @@ export const en = {
     date: "Date",
     dueOn: (day: string) => `Due on ${day}`,
     total: "This bill",
+    // The program adds these lines itself. All others carry the name that the society gave them.
+    added: { interest: "Interest on overdue amounts", tax: "GST", rounding: "Rounding" } as Record<string, string>,
     before: "Unpaid from before",
     beforeAdvance: "Paid in advance",
     payable: "To be paid",
@@ -297,12 +314,15 @@ export const en = {
   },
   notices: {
     title: "Notices",
+    lead: "What the society tells you",
     none: "No notices yet",
     noneHelp: "What the society tells you appears here.",
     now: "Now",
     earlier: "Earlier",
     more: "Show more",
+    all: "See all notices",
     unread: "New",
+    count: (count: number) => `${count} new`,
     open: (title: string, unread: boolean) => (unread ? `New: ${title}` : title),
     sent: (when: string) => `Sent ${when}`,
     until: (day: string) => `Matters until ${day}`,
@@ -402,6 +422,8 @@ export const en = {
   },
   me: {
     title: "About you",
+    open: "You and your settings",
+    lead: "Language, larger text, your numbers and what rings",
     contacts: "Your numbers and addresses",
     contactsHelp: "Private unless you share them.",
     share: (hint: string) => `Share ${hint} with the committee`,
@@ -410,3 +432,5 @@ export const en = {
     noRecord: "The society has no entry for you in its register yet.",
   },
 };
+
+export type Texts = typeof en;

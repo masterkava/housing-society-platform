@@ -1,5 +1,5 @@
 import type { Schemas } from "@hsp/api-client";
-import { formatDay, formatMoney, howCharged, isNothing, monthAfter, monthsOf, spanName, today } from "@hsp/domain";
+import { formatDay, formatMoney, howCharged, isNothing, monthAfter, today } from "@hsp/domain";
 import { type Given, pdfName, readPdf, S, useApi, usePages, useRead, useSocietyId } from "@hsp/society-client";
 import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
@@ -25,12 +25,12 @@ import {
 } from "../components/ui";
 import { m } from "../i18n";
 import { savePdf } from "../services/open-paper";
+import { useView } from "../services/view";
 import { Back } from "./back";
-import { useReadAllNews, useReadNews } from "./bill-news";
-import { SocietyName } from "./societies";
+import { billName, useMyBill, useMyReceipt, useReadAllNews, useReadNews } from "./bill-news";
+import { Top } from "./societies";
 
 type Account = Schemas["MyAccountView"];
-type Bill = Schemas["InvoiceView"];
 
 const BILL_TONES = { unpaid: "warn", part_paid: "blue", paid: "good", cancelled: "plain" } as const;
 const PAYMENT_TONES = {
@@ -56,15 +56,13 @@ function useOpen() {
   };
 }
 
-const billName = (bill: Bill) => m.dues.billOf(spanName(bill.starts_on, monthsOf(bill.starts_on, bill.ends_on)));
-
 export function Dues() {
   const query = useRead(["my-dues"], (api, path) => api.GET(`${S}/my-dues`, { params: { path } }));
   const accounts = query.data?.items;
   useReadAllNews();
   return (
     <Screen>
-      <SocietyName societyId={useSocietyId()} />
+      <Top />
       <Title>{m.dues.title}</Title>
       {query.isPending && <Loading />}
       <Failure error={query.error} retry={() => void query.refetch()} />
@@ -207,8 +205,9 @@ const plain = (value: string) => (value.includes(".") ? value.replace(/\.?0+$/, 
 function Download(paper: Given) {
   const api = useApi();
   const society_id = useSocietyId();
+  const { language } = useView();
   const get = useMutation({
-    mutationFn: async () => savePdf(pdfName(m[paper.kind].title, paper.number), await readPdf(api, { society_id }, paper, true)),
+    mutationFn: async () => savePdf(pdfName(m[paper.kind].title, paper.number), await readPdf(api, { society_id }, paper, { language })),
   });
   return (
     <>
@@ -220,9 +219,7 @@ function Download(paper: Given) {
 
 export function OneBill({ invoiceId }: { invoiceId: string }) {
   useReadNews(invoiceId);
-  const query = useRead(["my-invoice", invoiceId], (api, path) =>
-    api.GET(`${S}/my-invoices/{invoice_id}`, { params: { path: { ...path, invoice_id: invoiceId } } }),
-  );
+  const query = useMyBill(invoiceId);
   return (
     <Page query={query}>
       {(bill) => {
@@ -245,7 +242,7 @@ export function OneBill({ invoiceId }: { invoiceId: string }) {
                 <Line
                   key={place}
                   first={place === 0}
-                  title={<Entry>{line.name}</Entry>}
+                  title={<Entry>{m.bill.added[line.kind] ?? line.name}</Entry>}
                   below={line.kind === "charge" ? howCharged(line.inputs) : undefined}
                   end={<Entry>{formatMoney(line.amount)}</Entry>}
                 />
@@ -324,9 +321,7 @@ export function OneNote({ noteId }: { noteId: string }) {
 
 export function OneReceipt({ receiptId }: { receiptId: string }) {
   useReadNews(receiptId);
-  const query = useRead(["my-receipt", receiptId], (api, path) =>
-    api.GET(`${S}/my-receipts/{receipt_id}`, { params: { path: { ...path, receipt_id: receiptId } } }),
-  );
+  const query = useMyReceipt(receiptId);
   return (
     <Page query={query}>
       {(receipt) => (

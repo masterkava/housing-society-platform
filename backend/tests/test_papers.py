@@ -1,6 +1,7 @@
 """Bills and receipts as PDF, and the messages about them."""
 
 import json
+import re
 import uuid
 from dataclasses import asdict
 from datetime import date
@@ -15,10 +16,24 @@ from hypothesis import strategies as st
 
 from app.core import paper as core_paper
 from app.core.paper import Highlight, Letterhead, Note, Paper, Sum, Table, draw, file_name
-from app.modules.billing.application.papers import read_bill_paper
+from app.modules.billing.application import papers as bill_papers
+from app.modules.billing.application.documents import INTEREST_NAME, ROUNDING_NAME, TAX_NAME
+from app.modules.billing.application.papers import bill_paper, read_bill_paper
+from app.modules.billing.application.statements import read_invoice
+from app.modules.billing.domain import explaining
 from app.modules.billing.domain.explaining import how_charged
+from app.modules.payments.application import papers as receipt_papers
 from app.modules.payments.application.papers import read_receipt_paper
-from app.shared.wording import day_name, figure, in_words, rupees, span_name
+from app.modules.payments.application.recording import METHODS, UNTIL_CLEARED
+from app.shared.wording import (
+    Catalogue,
+    Language,
+    day_name,
+    figure,
+    in_words,
+    rupees,
+    span_name,
+)
 from tests.billing import Billing, set_up
 from tests.conftest import FakeAccess, context_for
 from tests.test_payments import bounce, pay
@@ -87,6 +102,36 @@ def test_dates() -> None:
 )  # fmt: skip
 def test_a_charge_is_explained(inputs: dict[str, str | None], text: str) -> None:
     assert how_charged(inputs) == text
+
+
+# The other languages
+
+
+@pytest.mark.parametrize("module", [bill_papers, receipt_papers, explaining])
+def test_every_text_has_its_values_in_every_language(module: Any) -> None:
+    words: Catalogue = module.WORDS
+    for text, others in words.items():
+        for other in others:
+            assert other
+            assert set(re.findall(r"{\w+}", other)) == set(re.findall(r"{\w+}", text)), text
+    # What the code says to `say` is in the catalogue, so no paper fails for want of a word.
+    said = set(re.findall(r'say\(\s*"([^"]+)"', Path(module.__file__).read_text()))
+    assert said <= words.keys()
+
+
+def test_values_that_become_words_are_in_the_catalogue() -> None:
+    names = {*bill_papers.NAMES.values(), INTEREST_NAME, TAX_NAME, ROUNDING_NAME}
+    assert names <= bill_papers.WORDS.keys()
+    assert {*METHODS.values(), UNTIL_CLEARED} <= receipt_papers.WORDS.keys()
+
+
+def test_dates_and_charges_in_marathi_and_hindi() -> None:
+    marathi, hindi = Language.MARATHI, Language.HINDI
+    assert day_name(date(2026, 9, 5), marathi) == "5 सप्टेंबर 2026"
+    assert span_name(date(2026, 10, 1), date(2026, 12, 31), hindi) == "अक्टूबर से दिसंबर 2026"
+    assert span_name(date(2026, 12, 1), date(2027, 1, 31), marathi) == ("डिसेंबर 2026 ते जानेवारी 2027")
+    share = {"times": "3", "total": "3400", "weight": "1", "of_all": "8"}
+    assert how_charged(share, marathi) == "₹3,400 च्या 8 समान भागांपैकी एक, 3 वेळा"
 
 
 # Drawing
@@ -187,6 +232,33 @@ def test_a_bill_says_what_the_screen_says(billing: Billing) -> None:
     assert {row[1:3] for row in rows(paper, 1)} == {("11 Apr 2026 to 30 Apr 2026", "20")}
     assert len(rows(paper, 1)) == len(bill["interest"])
     assert paper.notes[0].text.startswith("Pay to account")
+
+
+def test_a_bill_and_a_receipt_in_the_language_of_the_member(billing: Billing) -> None:
+    billing.issue("2026-04-01")
+    billing.issue("2026-05-01")
+    payment = pay(billing, "cheque", "2026-05-08", ("A-101", "3500"))
+    farah = billing.with_login(*FARAH)
+    of_bill = f"/my-invoices/{billing.invoice('A-101', '2026-05-01')['id']}/pdf"
+    of_receipt = f"/my-receipts/{payment['receipts'][0]['id']}/pdf"
+    for path in (of_bill, of_receipt):
+        files = {one: pdf(billing, f"{path}?language={one}", farah) for one in Language}
+        assert {one.status_code for one in files.values()} == {200}
+        assert len({one.content for one in files.values()}) == 3
+        assert pdf(billing, path, farah).content == files[Language.ENGLISH].content
+        # A header holds no Devanagari.
+        assert files[Language.MARATHI].headers["content-disposition"].isascii()
+        refused(pdf(billing, f"{path}?language=fr", farah), 422, "request.invalid")
+    found = paper_of(
+        billing,
+        lambda uow, of: bill_paper(uow, read_invoice(uow, of), Language.MARATHI),
+        billing.invoice("A-101", "2026-05-01")["id"],
+    )
+    assert (found.title, found.language) == ("बिल", "mr")
+    assert ("कालावधी", "मे 2026") in found.facts
+    assert "थकीत रकमेवरील व्याज" in {row[0] for row in rows(found)}
+    # What the society typed stays as it is.
+    assert found.notes[0].text.startswith("Pay to account")
 
 
 def test_a_bill_with_gst_shows_both_halves(town: Town) -> None:

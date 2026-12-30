@@ -1,12 +1,27 @@
 import type { Schemas } from "@hsp/api-client";
+import { formatDay, formatMoney, monthsOf, spanName } from "@hsp/domain";
 import { S, useChange, useRead, useSocietyId } from "@hsp/society-client";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect } from "react";
 
 import { Button, Card, Heading, LinkLine } from "../components/ui";
 import { m } from "../i18n";
+import { useView } from "../services/view";
 
 type Message = Schemas["NotificationView"];
+
+type Bill = Pick<Schemas["InvoiceView"], "starts_on" | "ends_on">;
+
+export const billName = (bill: Bill) => m.dues.billOf(spanName(bill.starts_on, monthsOf(bill.starts_on, bill.ends_on)));
+
+export const useMyBill = (invoice_id: string) =>
+  useRead(["my-invoice", invoice_id], (api, path) =>
+    api.GET(`${S}/my-invoices/{invoice_id}`, { params: { path: { ...path, invoice_id } } }),
+  );
+export const useMyReceipt = (receipt_id: string) =>
+  useRead(["my-receipt", receipt_id], (api, path) =>
+    api.GET(`${S}/my-receipts/{receipt_id}`, { params: { path: { ...path, receipt_id } } }),
+  );
 
 const FEW = 3;
 const EVERY = 5 * 60_000;
@@ -41,14 +56,7 @@ export function BillNews() {
     <Card>
       <Heading>{m.billNews.title}</Heading>
       {rows.slice(0, FEW).map((one, place) => (
-        <LinkLine
-          key={one.id}
-          first={place === 0}
-          label={`${one.title}. ${one.body}`}
-          title={one.title}
-          below={one.body}
-          onPress={() => open(one)}
-        />
+        <News key={one.id} message={one} first={place === 0} open={() => open(one)} />
       ))}
       {news.unread > FEW && (
         <Button
@@ -58,6 +66,47 @@ export function BillNews() {
       )}
     </Card>
   );
+}
+
+interface NewsProps {
+  message: Message;
+  first: boolean;
+  open: () => void;
+}
+
+const OneNews = ({ message, first, open }: NewsProps) => (
+  <LinkLine
+    first={first}
+    label={`${message.title}. ${message.body}`}
+    title={message.title}
+    below={message.body}
+    onPress={open}
+  />
+);
+
+/** The server writes its messages in English. In another language the app says the same from the bill or
+ * receipt itself, which it reads anyway when somebody opens it. */
+function News(props: NewsProps) {
+  const { language } = useView();
+  const { source_type } = props.message;
+  if (language !== "en" && source_type === "billing.invoice") return <BillInWords {...props} />;
+  if (language !== "en" && source_type === "payments.receipt") return <ReceiptInWords {...props} />;
+  return <OneNews {...props} />;
+}
+
+function BillInWords(props: NewsProps) {
+  const bill = useMyBill(props.message.source_id).data;
+  if (!bill) return <OneNews {...props} />;
+  const body = bill.state === "paid" ? m.billState.paid : m.billNews.toPay(formatMoney(bill.payable), formatDay(bill.due_on));
+  return <OneNews {...props} message={{ ...props.message, title: billName(bill), body: `${bill.flat}. ${body}` }} />;
+}
+
+function ReceiptInWords(props: NewsProps) {
+  const receipt = useMyReceipt(props.message.source_id).data;
+  if (!receipt) return <OneNews {...props} />;
+  const body = m.billNews.paidOn(formatMoney(receipt.amount), formatDay(receipt.receipt_date));
+  const title = `${m.receipt.title} ${receipt.number}`;
+  return <OneNews {...props} message={{ ...props.message, title, body: [receipt.flat, body].filter(Boolean).join(". ") }} />;
 }
 
 /** The bill or receipt itself is on the screen, so the message about it is read. */

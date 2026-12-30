@@ -94,6 +94,7 @@ from app.modules.billing.application.common import (
 )
 from app.modules.billing.domain.charges import AppliesTo, Per, read_rule
 from app.modules.billing.infrastructure.tables import Adjustment, ChargePolicy
+from app.shared.wording import Language
 
 router = society_router("billing")
 CONFLICT = problem_responses(409)
@@ -792,10 +793,12 @@ def get_my_invoice(uow: ReadsOwn, invoice_id: uuid.UUID) -> InvoiceDetailView:
     responses=PDF_RESPONSE,
 )
 def get_my_invoice_pdf(
-    steps: Annotated[EnterSociety, in_society_steps(READ_OWN)], invoice_id: uuid.UUID
+    steps: Annotated[EnterSociety, in_society_steps(READ_OWN)],
+    invoice_id: uuid.UUID,
+    language: Language = Language.ENGLISH,
 ) -> Response:
     with steps() as uow:
-        paper = own.my_bill_paper(uow, invoice_id)
+        paper = own.my_bill_paper(uow, invoice_id, language)
     return pdf_response(paper)
 
 

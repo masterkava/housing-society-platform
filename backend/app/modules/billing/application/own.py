@@ -33,6 +33,7 @@ from app.modules.billing.infrastructure.tables import (
 )
 from app.modules.people.public import account_by_party, my_party_ids
 from app.modules.property.public import Tenure, tenures_by_id, tenures_of
+from app.shared.wording import Language
 
 
 def my_account_ids(uow: SocietyUnitOfWork) -> set[uuid.UUID]:
@@ -128,8 +129,8 @@ def my_invoice(uow: SocietyUnitOfWork, invoice_id: uuid.UUID) -> InvoiceDetail:
     return invoice_detail(uow, invoice)
 
 
-def my_bill_paper(uow: SocietyUnitOfWork, invoice_id: uuid.UUID) -> Paper:
-    return bill_paper(uow, my_invoice(uow, invoice_id))
+def my_bill_paper(uow: SocietyUnitOfWork, invoice_id: uuid.UUID, language: Language) -> Paper:
+    return bill_paper(uow, my_invoice(uow, invoice_id), language)
 
 
 def my_note(uow: SocietyUnitOfWork, note_id: uuid.UUID) -> NoteDetail:

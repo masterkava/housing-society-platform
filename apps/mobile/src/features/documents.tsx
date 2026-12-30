@@ -12,8 +12,6 @@ import { SocietyName } from "./societies";
 
 type Row = Schemas["DocumentSummary"];
 
-const GROUPS = Object.keys(m.documents.groups) as Row["category"][];
-
 /** Everything that this person may read. The server has chosen it already. */
 export function Documents() {
   const api = useApi();
@@ -43,7 +41,7 @@ export function Documents() {
           <Words>{q ? m.documents.nothing : m.documents.none}</Words>
         </Card>
       )}
-      {GROUPS.map((group) => {
+      {(Object.keys(m.documents.groups) as Row["category"][]).map((group) => {
         const inside = rows?.filter((row) => row.category === group) ?? [];
         return (
           inside.length > 0 && (
