@@ -126,6 +126,8 @@ Onboarding (PO-05) imports, as of a cut-over date:
 
 The import is a draft that must balance. Sub-ledger totals must equal the control accounts. The accountant prepares it, the treasurer approves it, and it is posted as one opening entry in the first period. Each unpaid due also becomes an **opening open item** with its original due date and its principal, interest, tax and fund components, all pointing at that entry. Payments can then settle opening dues like any other. Where the old books cannot split an amount, it is imported as principal and flagged. Loading several years of old transactions is not recommended. Old books are attached as documents.
 
+The society's list of flats and people may already say what each flat owes. It then waits beside the draft, outside the books, until the accountant takes it over with a fund and, where the list has no date, a due date (ADR-048). The old trial balance is still typed, so the comparison below stays a real check.
+
 What the program asks for:
 
 - What all flats owe is typed once for each fund, as in the old trial balance, and listed once more flat by flat. It cannot be handed in while the two differ.

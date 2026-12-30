@@ -51842,6 +51842,48 @@
         ],
         "title": "BounceInput"
       },
+      "BroughtDueView": {
+        "properties": {
+          "flat": {
+            "type": "string",
+            "title": "Flat"
+          },
+          "principal": {
+            "type": "string",
+            "title": "Principal"
+          },
+          "interest": {
+            "type": "string",
+            "title": "Interest"
+          },
+          "advance": {
+            "type": "string",
+            "title": "Advance"
+          },
+          "since": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Since"
+          }
+        },
+        "type": "object",
+        "required": [
+          "flat",
+          "principal",
+          "interest",
+          "advance",
+          "since"
+        ],
+        "title": "BroughtDueView",
+        "description": "From the society's list. The accountant takes it over or not."
+      },
       "BudgetDraft": {
         "properties": {
           "id": {
@@ -57970,6 +58012,23 @@
             "title": "Dry Run",
             "description": "Check everything and save nothing"
           },
+          "area_kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "carpet",
+                  "built_up",
+                  "super_built_up"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area Kind",
+            "description": "Needed as soon as a row has an area"
+          },
           "rows": {
             "items": {
               "$ref": "#/components/schemas/ImportRow"
@@ -58161,6 +58220,82 @@
               }
             ],
             "title": "Certificate Shares"
+          },
+          "area": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area",
+            "description": "Square feet. Like the amounts, said once for the flat or alike"
+          },
+          "arrears": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arrears",
+            "description": "Unpaid charges in the old books"
+          },
+          "arrears_interest": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arrears Interest"
+          },
+          "arrears_since": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arrears Since",
+            "description": "When the oldest was due"
+          },
+          "advance": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Advance",
+            "description": "Paid in advance in the old books"
           }
         },
         "additionalProperties": false,
@@ -58211,6 +58346,31 @@
             "type": "integer",
             "title": "Empty Flats"
           },
+          "areas": {
+            "type": "integer",
+            "title": "Areas"
+          },
+          "flats_owing": {
+            "type": "integer",
+            "title": "Flats Owing"
+          },
+          "owed": {
+            "type": "string",
+            "title": "Owed",
+            "description": "Without interest. To compare with the list's own total"
+          },
+          "interest_owed": {
+            "type": "string",
+            "title": "Interest Owed"
+          },
+          "flats_in_advance": {
+            "type": "integer",
+            "title": "Flats In Advance"
+          },
+          "paid_in_advance": {
+            "type": "string",
+            "title": "Paid In Advance"
+          },
           "new_buildings": {
             "items": {
               "type": "string"
@@ -58230,6 +58390,12 @@
           "let_flats",
           "owner_occupied_flats",
           "empty_flats",
+          "areas",
+          "flats_owing",
+          "owed",
+          "interest_owed",
+          "flats_in_advance",
+          "paid_in_advance",
           "new_buildings"
         ],
         "title": "ImportView"
@@ -62579,11 +62745,20 @@
               }
             ],
             "description": "Nothing until somebody saves a draft"
+          },
+          "brought": {
+            "items": {
+              "$ref": "#/components/schemas/BroughtDueView"
+            },
+            "type": "array",
+            "title": "Brought",
+            "description": "What flats owe according to the list of flats and people. Not in the books"
           }
         },
         "type": "object",
         "required": [
-          "opening"
+          "opening",
+          "brought"
         ],
         "title": "OpeningState"
       },

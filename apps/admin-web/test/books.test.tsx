@@ -2,6 +2,7 @@ import type { Schemas } from "@hsp/api-client";
 import { screen, waitFor, within } from "@testing-library/react";
 import { expect, test } from "vitest";
 
+import { parseCsv } from "../src/features/csv";
 import { DUES_TEMPLATE, readDues } from "../src/features/books/dues-file";
 import { m } from "../src/i18n";
 import { at, GREEN, type Handler, noFaults, open, problem } from "./harness";
@@ -255,21 +256,64 @@ test("a statement shows the server's figures and keeps its choice in the address
 });
 
 test("a file of old dues is read as Indians write it", () => {
-  expect(readDues(DUES_TEMPLATE).rows[0]).toEqual({
+  expect(readDues(parseCsv(DUES_TEMPLATE)).rows[0]).toEqual({
     flat: "A-101", due_on: "2026-03-10", reference: "MAR/0101", fund: "General", principal: "5200.00", interest: "0", tax: "0",
   }); // prettier-ignore
-  expect(readDues("Flat;Charges\nA-1;5")).toEqual({ rows: [], missing: ["Due on", "Fund"] });
+  expect(readDues(parseCsv("Flat;Charges\nA-1;5"))).toEqual({ rows: [], missing: ["Due on", "Fund"] });
+});
+
+test("the opening balances name the first day of the books, not of the year", async () => {
+  const late = { ...year, periods: [{ ...period(9, "open"), starts_on: "2026-12-01" }] };
+  open(`/s/${GREEN}/books/opening`, {
+    ...BOOKS,
+    [`GET ${at("/financial-years")}`]: () => [200, { items: [late], requests: [] }],
+    [`GET ${at("/opening-balance")}`]: () => [200, { opening: null, brought: [] }],
+  }, ACCOUNTANT); // prettier-ignore
+  expect(await screen.findByText(m.opening.lead("1 Dec 2026"))).toBeTruthy();
+});
+
+test("old dues that came with the society's list are taken over into the draft", async () => {
+  const brought = [
+    { flat: "A-101", principal: "12500.00", interest: "850.00", advance: "0.00", since: "2025-10-10" },
+    { flat: "A-102", principal: "400.00", interest: "0.00", advance: "0.00", since: null },
+    { flat: "A-201", principal: "0.00", interest: "0.00", advance: "3000.00", since: null },
+  ];
+  const { calls, user } = open(`/s/${GREEN}/books/opening`, {
+    ...BOOKS,
+    [`GET ${at("/opening-balance")}`]: () => [200, { opening: null, brought }],
+    [`PUT ${at("/opening-balance")}`]: () => [200, { opening: null, brought }],
+  }, ACCOUNTANT); // prettier-ignore
+  expect(await screen.findByText(m.opening.brought(3))).toBeTruthy();
+  await noFaults();
+  await user.click(screen.getByRole("button", { name: m.opening.takeOver }));
+  const dialog = within(screen.getByRole("dialog"));
+  const day = dialog.getByLabelText(m.opening.takeOverDay);
+  expect((day as HTMLInputElement).value).toBe("2026-04-01");
+  await user.clear(day);
+  await user.type(day, "2026-03-31");
+  await user.click(dialog.getByRole("button", { name: m.opening.takeOver }));
+  // Nothing is offered twice.
+  await waitFor(() => expect(screen.queryByText(m.opening.brought(3))).toBeNull());
+  await user.click(screen.getByRole("button", { name: m.opening.save }));
+  await waitFor(() => expect(calls.some((call) => call.request.method === "PUT")).toBe(true));
+  const sent = calls.find((call) => call.request.method === "PUT")!.body as { dues: unknown; advances: unknown };
+  const due = { reference: null, fund: "General", tax: "0" };
+  expect(sent.dues).toEqual([
+    { ...due, flat: "A-101", due_on: "2025-10-10", principal: "12500.00", interest: "850.00" },
+    { ...due, flat: "A-102", due_on: "2026-03-31", principal: "400.00", interest: "0.00" },
+  ]);
+  expect(sent.advances).toEqual([{ flat: "A-201", fund: "General", reference: null, amount: "3000.00" }]);
 });
 
 test("opening balances are saved as a draft and say what does not agree", async () => {
   let saved: object | null = null;
   const { calls, user } = open(`/s/${GREEN}/books/opening`, {
     ...BOOKS,
-    [`GET ${at("/opening-balance")}`]: () => [200, { opening: saved }],
+    [`GET ${at("/opening-balance")}`]: () => [200, { opening: saved, brought: [] }],
     [`PUT ${at("/opening-balance")}`]: () => {
       saved = {
         version: 1, status: "draft", on: "2026-04-01", interest_known: true, lines: [],
-        dues: readDues(DUES_TEMPLATE).rows, advances: [], debit: "0.00", credit: "0.00", difference: "0.00",
+        dues: readDues(parseCsv(DUES_TEMPLATE)).rows, advances: [], debit: "0.00", credit: "0.00", difference: "0.00",
         agreements: [{ kind: "dues", fund_id: "fund-g", fund_name: "General", in_books: "0.00", by_flat: "13450.00", difference: "13450.00" }],
         problems: [
           { field: "body.dues.1.flat", code: "unknown_flat" },
@@ -277,7 +321,7 @@ test("opening balances are saved as a draft and say what does not agree", async 
         ],
         prepared_by: "Esha", prepared_by_me: true, submitted_at: null, decided_by: null, decision_reason: null, entry_id: null,
       };
-      return [200, { opening: saved }];
+      return [200, { opening: saved, brought: [] }];
     },
   }, ACCOUNTANT); // prettier-ignore
   const input = await screen.findByLabelText(m.opening.file);

@@ -1,4 +1,4 @@
-import { parseCsv } from "../csv";
+import { parseCsv } from "./csv";
 
 export type Broken = "old_excel" | "pdf" | "unreadable" | "too_long";
 export class BrokenFile extends Error {
@@ -11,34 +11,48 @@ const MOST_ROWS = 10_000;
 const MOST_COLUMNS = 60;
 const LONGEST = 1000;
 
-/** The cells of a bank's file as text. The server decides what they mean. Banks call many things
- * "Excel": a workbook, a page of the web, or text with tabs. */
-export async function readStatement(file: Blob): Promise<string[][]> {
+export interface CellTable {
+  /** Of the sheet in the workbook. Empty for other files. */
+  name: string;
+  rows: string[][];
+}
+
+/** Every visible sheet of a file as text. Many things are called "Excel": a workbook, a page of the
+ * web, or text with tabs. Lines inside a cell stay apart. */
+export async function readTables(file: Blob, onlyFirst = false): Promise<CellTable[]> {
   const bytes = new Uint8Array(await file.arrayBuffer());
-  const rows = (await cellsOf(bytes)).map((row) =>
-    row.slice(0, MOST_COLUMNS).map((cell) => cell.replace(/\s+/g, " ").trim().slice(0, LONGEST)),
-  );
-  while (rows.length > 0 && rows.at(-1)!.every((cell) => !cell)) rows.pop();
-  if (rows.length === 0) throw new BrokenFile("unreadable");
-  if (rows.length > MOST_ROWS) throw new BrokenFile("too_long");
-  return rows;
+  const tables = (await tablesOf(bytes, onlyFirst)).map(({ name, rows }) => {
+    const cut = rows.map((row) => row.slice(0, MOST_COLUMNS).map((cell) => cell.trim().slice(0, LONGEST)));
+    while (cut.length > 0 && cut.at(-1)!.every((cell) => !cell)) cut.pop();
+    return { name, rows: cut };
+  });
+  const found = tables.filter(({ rows }) => rows.length > 0);
+  if (found.length === 0) throw new BrokenFile("unreadable");
+  if (found.some(({ rows }) => rows.length > MOST_ROWS)) throw new BrokenFile("too_long");
+  return found;
+}
+
+/** The first table, each cell in one line. The server decides what a bank means by it. */
+export async function readStatement(file: Blob): Promise<string[][]> {
+  const [first] = await readTables(file, true);
+  return first!.rows.map((row) => row.map((cell) => cell.replace(/\s+/g, " ")));
 }
 
 const starts = (bytes: Uint8Array, ...signs: number[]) => signs.every((sign, place) => bytes[place] === sign);
 
-async function cellsOf(bytes: Uint8Array): Promise<string[][]> {
+async function tablesOf(bytes: Uint8Array, onlyFirst: boolean): Promise<CellTable[]> {
   if (starts(bytes, 0xd0, 0xcf, 0x11, 0xe0)) throw new BrokenFile("old_excel");
   if (starts(bytes, 0x25, 0x50, 0x44, 0x46)) throw new BrokenFile("pdf");
   if (starts(bytes, 0x50, 0x4b)) {
     try {
-      return await readWorkbook(bytes);
-    } catch {
-      throw new BrokenFile("unreadable");
+      return await readWorkbook(bytes, onlyFirst);
+    } catch (error) {
+      throw error instanceof BrokenFile ? error : new BrokenFile("unreadable");
     }
   }
   const text = decode(bytes);
   if (text.includes("\0")) throw new BrokenFile("unreadable");
-  return /<table[\s>]/i.test(text) ? readPage(text) : parseCsv(text);
+  return [{ name: "", rows: /<table[\s>]/i.test(text) ? readPage(text) : parseCsv(text) }];
 }
 
 function decode(bytes: Uint8Array): string {
@@ -66,7 +80,7 @@ function readPage(text: string): string[][] {
 
 // An .xlsx file is a ZIP archive of XML files.
 
-async function readWorkbook(bytes: Uint8Array): Promise<string[][]> {
+async function readWorkbook(bytes: Uint8Array, onlyFirst: boolean): Promise<CellTable[]> {
   const files = listArchive(bytes);
   const xml = async (name: string) => {
     const file = files.get(name);
@@ -83,42 +97,51 @@ async function readWorkbook(bytes: Uint8Array): Promise<string[][]> {
 
   const book = await xml("xl/workbook.xml");
   const links = await xml("xl/_rels/workbook.xml.rels");
-  const wanted = every(book, "sheet").find((one) => !one.getAttribute("state"));
-  const link = every(links, "Relationship").find((one) => one.getAttribute("Id") === wanted?.getAttribute("r:id"));
-  const target = link?.getAttribute("Target") ?? "worksheets/sheet1.xml";
-  const sheet = await xml(target.startsWith("/") ? target.slice(1) : `xl/${target}`);
-  if (!sheet) throw new BrokenFile("unreadable");
-
   const shared = every(await xml("xl/sharedStrings.xml"), "si").map(textOf);
   const days = dayStyles(await xml("xl/styles.xml"), every);
   const since1904 = ["1", "true"].includes(every(book, "workbookPr")[0]?.getAttribute("date1904") ?? "");
 
-  const rows: string[][] = [];
-  for (const row of every(sheet, "row")) {
-    // Empty rows are left out of the file, and the server names rows by their number.
-    const number = Number(row.getAttribute("r")) || rows.length + 1;
-    if (number > MOST_ROWS) throw new BrokenFile("too_long");
-    while (rows.length < number) rows.push([]);
-    const cells = rows[number - 1]!;
-    for (const cell of every(row, "c")) {
-      const place = columnOf(cell.getAttribute("r")) ?? cells.length;
-      if (place >= MOST_COLUMNS) continue;
-      while (cells.length <= place) cells.push("");
-      const raw = every(cell, "v")[0]?.textContent ?? "";
-      const kind = cell.getAttribute("t");
-      cells[place] =
-        kind === "s"
-          ? (shared[Number(raw)] ?? "")
-          : kind === "inlineStr"
-            ? textOf(cell)
-            : (kind && kind !== "n") || !raw
-              ? raw
-              : days.has(Number(cell.getAttribute("s") ?? 0))
-                ? asDay(Number(raw), since1904)
-                : asNumber(raw);
+  const rowsOf = (sheet: Document): string[][] => {
+    const rows: string[][] = [];
+    for (const row of every(sheet, "row")) {
+      // Colours alone can reach to the last row that Excel has.
+      if (every(row, "v").length === 0 && every(row, "is").length === 0) continue;
+      // Empty rows are left out of the file, and the server names rows by their number.
+      const number = Number(row.getAttribute("r")) || rows.length + 1;
+      if (number > MOST_ROWS) throw new BrokenFile("too_long");
+      while (rows.length < number) rows.push([]);
+      const cells = rows[number - 1]!;
+      for (const cell of every(row, "c")) {
+        const place = columnOf(cell.getAttribute("r")) ?? cells.length;
+        if (place >= MOST_COLUMNS) continue;
+        while (cells.length <= place) cells.push("");
+        const raw = every(cell, "v")[0]?.textContent ?? "";
+        const kind = cell.getAttribute("t");
+        cells[place] =
+          kind === "s"
+            ? (shared[Number(raw)] ?? "")
+            : kind === "inlineStr"
+              ? textOf(cell)
+              : (kind && kind !== "n") || !raw
+                ? raw
+                : days.has(Number(cell.getAttribute("s") ?? 0))
+                  ? asDay(Number(raw), since1904)
+                  : asNumber(raw);
+      }
     }
+    return rows;
+  };
+
+  const tables: CellTable[] = [];
+  for (const wanted of every(book, "sheet").filter((one) => !/hidden/i.test(one.getAttribute("state") ?? ""))) {
+    const link = every(links, "Relationship").find((one) => one.getAttribute("Id") === wanted.getAttribute("r:id"));
+    const target = link?.getAttribute("Target") ?? "worksheets/sheet1.xml";
+    const sheet = await xml(target.startsWith("/") ? target.slice(1) : `xl/${target}`);
+    // A sheet that holds only a chart has no rows.
+    if (sheet) tables.push({ name: wanted.getAttribute("name") ?? "", rows: rowsOf(sheet) });
+    if (onlyFirst && tables[0]?.rows.length) break;
   }
-  return rows;
+  return tables;
 }
 
 /** "AB12" is in column 27, counted from 0. */

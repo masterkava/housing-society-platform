@@ -304,6 +304,10 @@ def sample_rows(society_id: uuid.UUID, clock: FakeClock) -> dict[str, Any]:
             **edited, "id": uuid.uuid7(), "status": "draft", "interest_known": True, "lines": [],
             "dues": [], "advances": [],
         },
+        "billing.brought_due": {
+            **edited, "id": uuid.uuid7(), "unit_id": unit_id, "principal": 5, "interest": 0,
+            "advance": 0,
+        },
         "billing.receivable_account": {
             "id": account_id, "society_id": society_id, "kind": "member", "party_id": party_id,
             "unit_id": unit_id, "opened_on": date(2027, 1, 1), "created_at": now,

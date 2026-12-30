@@ -22,15 +22,17 @@ from app.modules.society.application.units import (
     current_unit,
     end_unit,
     find_units,
+    insert_first_areas,
     insert_units,
     known_units,
     units_by_key,
 )
-from app.modules.society.domain.structure import NodeKind, UnitKind
+from app.modules.society.domain.structure import MeasurementKind, NodeKind, UnitKind
 
 __all__ = [
     "MANAGE_STRUCTURE",
     "KnownUnit",
+    "MeasurementKind",
     "NewNode",
     "NewUnit",
     "NodeKind",
@@ -43,6 +45,7 @@ __all__ = [
     "end_unit",
     "financial_year_start_month",
     "find_units",
+    "insert_first_areas",
     "insert_node",
     "insert_units",
     "known_units",

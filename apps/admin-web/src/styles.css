@@ -387,3 +387,21 @@ dialog .movements.choosing { max-height: 320px; overflow: auto; }
   .complaint-rows a { flex-direction: column; gap: 8px; }
   .complaint-rows .badges { max-width: none; justify-content: flex-start; }
 }
+
+/* The society's list */
+.picked-line { display: grid; gap: 6px; max-width: 420px; margin-bottom: 16px; font-weight: 600; }
+.columns-table th, .columns-table td { padding: 8px 12px; }
+.columns-table tbody th { width: 30%; }
+.columns-table td:last-child { width: 34%; min-width: 220px; }
+.columns-table td { overflow-wrap: anywhere; }
+.under-tick { margin: -4px 0 12px 30px; }
+.plain-list { margin: 12px 0; padding-left: 20px; }
+.plain-list li { padding: 3px 0; }
+.problems-table :is(th, td) { padding: 12px; vertical-align: top; }
+.problems-table td:last-child { width: 30%; }
+.counts.of-dues { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+.close th strong { white-space: nowrap; }
+@media (max-width: 760px) {
+  .columns-table td:last-child, .columns-table tbody th, .problems-table td:last-child { width: auto; }
+  .problems-table td input { display: block; width: 100%; }
+}

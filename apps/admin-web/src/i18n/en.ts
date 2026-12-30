@@ -8,6 +8,7 @@ import { notices } from "./en-notices";
 import { documents } from "./en-documents";
 import { expenses } from "./en-expenses";
 import { gate } from "./en-gate";
+import { societyList } from "./en-import";
 
 /** Every text of the app. What both apps say is in `labels` of `@hsp/domain`. Another
  * language is another object with the same shape. */
@@ -21,6 +22,7 @@ export const en = {
   ...documents,
   ...gate,
   ...complaints,
+  ...societyList,
   product: "Society office",
   nav: {
     label: "Main",
@@ -112,8 +114,8 @@ export const en = {
       detailsHelp: "Registered name, registration number and address",
       buildings: "Add the buildings and their flats",
       buildingsHelp: "Whole floors at a time, or bring in a spreadsheet",
-      register: "Bring in owners, tenants and members",
-      registerHelp: "From a spreadsheet, or flat by flat",
+      register: "Bring in owners, tenants and old dues",
+      registerHelp: "From your spreadsheet. It adds buildings and flats too, so you can also start here",
       committee: "Record the committee",
       committeeHelp: "Its members get their access from it",
       confirm: "Compare the registers with the books",
@@ -157,47 +159,6 @@ export const en = {
     empty: "Empty or not recorded",
   },
   unitPicker: { flat: "Flat", type: "Type a flat number", found: "Flats found", none: "No such flat" },
-  import: {
-    open: "Bring in lists",
-    title: "Bring in the society's lists",
-    intro: "Owners, tenants, family members and share certificates, from one spreadsheet. Nothing is saved until you say so.",
-    prepare: "Prepare the spreadsheet",
-    prepareHelp:
-      "One line for each person in each flat. Buildings and flats that do not exist yet are added. Leave a cell empty if you do not know. Save it as CSV.",
-    template: "Download an example",
-    choose: "Choose the file",
-    noFile: "Choose a CSV file",
-    unknown: (names: string) => `These columns are not used: ${names}.`,
-    missing: (names: string) => `These columns are missing: ${names}.`,
-    empty: "There are no lines in this file.",
-    tooMany: (most: number) => `This file has more than ${most} lines. Bring in one building at a time.`,
-    read: (count: number) => (count === 1 ? "1 line read." : `${count} lines read.`),
-    check: "Check the list",
-    fine: "Everything fits. This is what will be added:",
-    save: "Save it all",
-    saved: "The lists are in the register",
-    look: "Look at the buildings",
-    compare: "Compare and confirm",
-    counts: {
-      flats: "Flats",
-      people: "People",
-      owners: "Owners",
-      owner_occupied_flats: "Owner lives there",
-      let_flats: "Let",
-      empty_flats: "Empty",
-      members: "Members",
-      certificates: "Share certificates",
-    },
-    newBuildings: "New buildings",
-    wrong: (count: number) =>
-      count === 1
-        ? "One entry needs a correction. Nothing was saved. Correct it and check again, because more may turn up then."
-        : `${count} entries need a correction. Nothing was saved. Correct them and check again, because more may turn up then.`,
-    line: "Line",
-    who: "Flat and person",
-    column: "Column",
-    problem: "What is wrong",
-  },
   registers: {
     title: "Registers",
     parts: "Does it agree with the society's books?",

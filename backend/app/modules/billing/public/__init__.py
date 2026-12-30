@@ -8,6 +8,7 @@ from app.modules.billing.application.accounts import (
     open_items_agree,
     show_accounts,
 )
+from app.modules.billing.application.brought import keep_old_dues
 from app.modules.billing.application.credits import (
     CreditPlan,
     CreditSource,
@@ -38,6 +39,7 @@ __all__ = [
     "bills_complete",
     "charge_for_bounce",
     "finish_undoing",
+    "keep_old_dues",
     "lock_accounts",
     "logins_of_accounts",
     "my_account_ids",

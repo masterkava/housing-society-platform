@@ -517,12 +517,16 @@ def test_the_society_confirms_each_part(office: Office) -> None:
 
 
 def bring_in(
-    office: Office, *rows: dict[str, Any], dry_run: bool = False, key: str = "key-00000001"
+    office: Office,
+    *rows: dict[str, Any],
+    dry_run: bool = False,
+    key: str = "key-00000001",
+    **more: Any,
 ) -> Any:
     who = office.admin
     return who.client.post(
         f"/api/v1/societies/{office.society}/register-imports",
-        json={"dry_run": dry_run, "rows": list(rows)},
+        json={"dry_run": dry_run, "rows": list(rows), **more},
         headers={"Authorization": f"Bearer {who.token}", "Idempotency-Key": key},
     )
 
@@ -567,6 +571,12 @@ def test_a_list_is_tried_and_then_saved_once(office: Office) -> None:
         "let_flats": 1,
         "owner_occupied_flats": 1,
         "empty_flats": 1,
+        "areas": 0,
+        "flats_owing": 0,
+        "owed": "0.00",
+        "interest_owed": "0.00",
+        "flats_in_advance": 0,
+        "paid_in_advance": "0.00",
         "new_buildings": ["A"],
     }
     assert bring_in(office, *rows, key="key-00000002").json() == saved
@@ -583,6 +593,57 @@ def test_a_list_is_tried_and_then_saved_once(office: Office) -> None:
     again = bring_in(office, *rows, key="key-00000003")
     refused(again, 422, "request.invalid")
     assert {error["code"] for error in again.json()["errors"]} == {"flat_has_records"}
+
+
+def test_a_list_brings_areas_and_counts_what_is_owed(office: Office) -> None:
+    known = office.flat("A-3")
+    measured = {"kind": "carpet", "value": "500", "source": "Agreement", "valid_from": "2026-01-01"}
+    ok(office.post(f"/units/{known}/measurements", measured))
+    rows = [
+        owner("A-1", "Ila", area="612.5", arrears="1000", arrears_interest="50.25"),
+        # The same figures again, because the list has a line for each person.
+        owner("A-1", "Jay", area="612.50", arrears="1000.00"),
+        owner("A-2", "Kim", area="700", advance="20"),
+        owner("A-3", "Mia", area="500"),
+    ]
+    no_kind = bring_in(office, *rows)
+    assert [(e["field"], e["code"]) for e in no_kind.json()["errors"]] == [
+        ("body.area_kind", "area_kind_needed")
+    ]
+    found = ok(bring_in(office, *rows, area_kind="carpet")).json()
+    assert {name: found[name] for name in ("areas", "flats_owing", "flats_in_advance")} == {
+        "areas": 3,
+        "flats_owing": 1,
+        "flats_in_advance": 1,
+    }
+    assert [found[name] for name in ("owed", "interest_owed", "paid_in_advance")] == [
+        "1000.00",
+        "50.25",
+        "20.00",
+    ]
+    unit = office.get("/register")["items"][0]["unit_id"]
+    (area,) = office.get(f"/units/{unit}")["measurements"]
+    assert (area["kind"], area["value"], area["valid_from"]) == ("carpet", "612.5", None)
+    assert len(office.get(f"/units/{known}")["measurements"]) == 1
+
+
+def test_figures_of_one_flat_that_contradict_each_other(office: Office) -> None:
+    known = office.flat("A-3")
+    measured = {"kind": "carpet", "value": "500", "source": "Agreement", "valid_from": "2026-01-01"}
+    ok(office.post(f"/units/{known}/measurements", measured))
+    differing = [
+        owner("A-1", "Ila", area="600", arrears="1000"),
+        owner("A-1", "Jay", area="610", arrears="1001"),
+    ]
+    response = bring_in(office, *differing, area_kind="carpet")
+    assert [(e["field"], e["code"]) for e in response.json()["errors"]] == [
+        ("body.rows.1.area", "flat_figures_differ"),
+        ("body.rows.1.arrears", "flat_figures_differ"),
+    ]
+    other = bring_in(office, owner("A-3", "Mia", area="501"), area_kind="carpet")
+    assert [(e["field"], e["code"]) for e in other.json()["errors"]] == [
+        ("body.rows.0.area", "area_known")
+    ]
 
 
 def test_every_problem_in_a_list_names_its_row(office: Office) -> None:

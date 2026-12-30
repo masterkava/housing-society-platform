@@ -7109,6 +7109,22 @@ export interface components {
              */
             charge: boolean;
         };
+        /**
+         * BroughtDueView
+         * @description From the society's list. The accountant takes it over or not.
+         */
+        BroughtDueView: {
+            /** Flat */
+            flat: string;
+            /** Principal */
+            principal: string;
+            /** Interest */
+            interest: string;
+            /** Advance */
+            advance: string;
+            /** Since */
+            since: string | null;
+        };
         /** BudgetDraft */
         BudgetDraft: {
             /**
@@ -9463,6 +9479,11 @@ export interface components {
              * @description Check everything and save nothing
              */
             dry_run: boolean;
+            /**
+             * Area Kind
+             * @description Needed as soon as a row has an area
+             */
+            area_kind?: ("carpet" | "built_up" | "super_built_up") | null;
             /** Rows */
             rows: components["schemas"]["ImportRow"][];
         };
@@ -9514,6 +9535,28 @@ export interface components {
             certificate_number?: string | null;
             /** Certificate Shares */
             certificate_shares?: number | null;
+            /**
+             * Area
+             * @description Square feet. Like the amounts, said once for the flat or alike
+             */
+            area?: number | string | null;
+            /**
+             * Arrears
+             * @description Unpaid charges in the old books
+             */
+            arrears?: number | string | null;
+            /** Arrears Interest */
+            arrears_interest?: number | string | null;
+            /**
+             * Arrears Since
+             * @description When the oldest was due
+             */
+            arrears_since?: string | null;
+            /**
+             * Advance
+             * @description Paid in advance in the old books
+             */
+            advance?: number | string | null;
         };
         /** ImportView */
         ImportView: {
@@ -9535,6 +9578,21 @@ export interface components {
             owner_occupied_flats: number;
             /** Empty Flats */
             empty_flats: number;
+            /** Areas */
+            areas: number;
+            /** Flats Owing */
+            flats_owing: number;
+            /**
+             * Owed
+             * @description Without interest. To compare with the list's own total
+             */
+            owed: string;
+            /** Interest Owed */
+            interest_owed: string;
+            /** Flats In Advance */
+            flats_in_advance: number;
+            /** Paid In Advance */
+            paid_in_advance: string;
             /** New Buildings */
             new_buildings: string[];
         };
@@ -11228,6 +11286,11 @@ export interface components {
         OpeningState: {
             /** @description Nothing until somebody saves a draft */
             opening: components["schemas"]["OpeningView"] | null;
+            /**
+             * Brought
+             * @description What flats owe according to the list of flats and people. Not in the books
+             */
+            brought: components["schemas"]["BroughtDueView"][];
         };
         /** OpeningView */
         OpeningView: {

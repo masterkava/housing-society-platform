@@ -105,8 +105,21 @@ class OpeningView(ApiModel):
     entry_id: uuid.UUID | None
 
 
+class BroughtDueView(ApiModel):
+    """From the society's list. The accountant takes it over or not."""
+
+    flat: str
+    principal: Decimal
+    interest: Decimal
+    advance: Decimal
+    since: date | None
+
+
 class OpeningState(ApiModel):
     opening: OpeningView | None = Field(description="Nothing until somebody saves a draft")
+    brought: list[BroughtDueView] = Field(
+        description="What flats owe according to the list of flats and people. Not in the books"
+    )
 
 
 class ReceivableAccountView(ApiModel):

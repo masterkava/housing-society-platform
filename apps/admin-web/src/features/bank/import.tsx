@@ -8,7 +8,7 @@ import { S, useChange, useSocietyId } from "../../app/api";
 import { entry, Pick, Text } from "../../app/form";
 import { m } from "../../i18n";
 import { Figure, typedAmount } from "../books/shared";
-import { type Broken, BrokenFile, readStatement } from "./file";
+import { type Broken, BrokenFile, readStatement } from "../cells";
 import { useBankAccount } from "./shared";
 
 type Check = Schemas["StatementCheck"];

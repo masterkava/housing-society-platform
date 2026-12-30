@@ -191,7 +191,7 @@ function Measurements({ unit }: { unit: Detail }) {
             </strong>
             <span className="quiet">
               {row.source}.{" "}
-              {row.valid_until ? m.flat.until(formatDay(row.valid_until)) : m.flat.since(formatDay(row.valid_from!))}
+              {row.valid_until ? m.flat.until(formatDay(row.valid_until)) : row.valid_from && m.flat.since(formatDay(row.valid_from))}
             </span>
           </li>
         ))}

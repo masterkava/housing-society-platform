@@ -1,94 +1,10 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { expect, test } from "vitest";
 
-import { parseCsv, readSheet, TEMPLATE } from "../src/features/csv";
 import { m } from "../src/i18n";
 import { at, GREEN, noFaults, open, problem } from "./harness";
 
 const READ = ["society.structure.read", "people.party.read", "property.register.read"];
-const HEAD = "Flat,Owner tenant or family,Name";
-
-test("the example reads back as the rows the server takes", () => {
-  const sheet = readSheet(TEMPLATE);
-  expect([sheet.unknown, sheet.missing, sheet.rows.length]).toEqual([[], [], 5]);
-  expect(sheet.rows[0]).toEqual({
-    flat: "A-101",
-    building: "Tower A",
-    floor: "1",
-    kind: "flat",
-    part: "owner",
-    name: "Asha Example",
-    phone: "9000000001",
-    email: "asha@example.com",
-    since: "2019-03-12",
-    share: "1/2",
-    lives_here: true,
-    member_class: "member",
-    register_number: "1",
-    holder_order: 1,
-    certificate_number: "C-1",
-    certificate_shares: 10,
-  });
-});
-
-test("a file from a spreadsheet may have quotes, semicolons, empty lines and columns of its own", () => {
-  expect(parseCsv('a,"b ""c"", d"\r\n"two\nlines",e')).toEqual([
-    ["a", 'b "c", d'],
-    ["two\nlines", "e"],
-  ]);
-  const sheet = readSheet("\uFEFFflat ;NAME;Remarks\n;;\nA-1;Asha;x\n");
-  expect(sheet).toEqual({
-    rows: [{ flat: "A-1", name: "Asha" }],
-    // The empty line counts, because the spreadsheet counts it.
-    lines: [3],
-    unknown: ["Remarks"],
-    missing: ["Owner tenant or family"],
-  });
-});
-
-test("the lists are checked first, and an error names the line in the spreadsheet", async () => {
-  let correct = false;
-  const counts = {
-    flats: 1, people: 1, owners: 1, members: 0, certificates: 0, let_flats: 0, owner_occupied_flats: 0,
-    empty_flats: 1, new_buildings: ["Tower C"],
-  };
-  const { calls, user } = open(
-    `/s/${GREEN}/import`,
-    {
-      [`POST ${at("/register-imports")}`]: async (request) => {
-        const { dry_run } = (await request.json()) as { dry_run: boolean };
-        return correct
-          ? [200, { ...counts, saved: !dry_run }]
-          : problem(422, "request.invalid", [
-              { field: "body.rows.1.share", code: "shares_total", message: "x" },
-              { field: "body.rows.0.phone", code: "phone_invalid", message: "x" },
-            ]);
-      },
-    },
-    [...READ, "property.register.import"],
-  );
-  const choose = async (text: string) =>
-    user.upload(await screen.findByLabelText(m.import.choose), new File([text], "list.csv", { type: "text/csv" }));
-  await choose(`${HEAD}\n\nA-1,Owner,Asha\nA-1,Owner,Bimal`);
-  await user.click(await screen.findByRole("button", { name: m.import.check }));
-  const rows = within(await screen.findByRole("table")).getAllByRole("row");
-  expect(rows.map((row) => [...(row as HTMLTableRowElement).cells].map((cell) => cell.textContent)).slice(1)).toEqual([
-    ["3", "A-1, Asha", "Mobile number", m.fields.phone_invalid],
-    ["4", "A-1, Bimal", "Share", m.fields.shares_total],
-  ]);
-  await noFaults();
-  // Nothing can be saved before a corrected file was checked.
-  expect(screen.queryByRole("button", { name: m.import.save })).toBeNull();
-  correct = true;
-  await choose(`${HEAD}\nA-1,Owner,Asha`);
-  await user.click(await screen.findByRole("button", { name: m.import.check }));
-  await user.click(await screen.findByRole("button", { name: m.import.save }));
-  expect(await screen.findByText(m.import.saved)).toBeTruthy();
-  const sent = calls.filter((call) => call.route.startsWith("POST /societies"));
-  expect(sent.map((call) => (call.body as { dry_run: boolean }).dry_run)).toEqual([true, true, false]);
-  expect(new Set(sent.map((call) => call.request.headers.get("Idempotency-Key"))).size).toBe(3);
-});
-
 const application = {
   id: "app", unit_id: "u1", unit_label: "A-104", tenant: "Lata Mohan", status: "under_verification",
   starts_on: "2026-12-30", ends_on: "2027-11-30", updated_at: "2026-12-29T10:00:00Z", version: 3, kind: "let",

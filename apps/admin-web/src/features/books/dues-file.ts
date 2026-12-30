@@ -1,6 +1,5 @@
 import type { Schemas } from "@hsp/api-client";
 
-import { parseCsv } from "../csv";
 import { typedAmount } from "./shared";
 
 export type Due = Schemas["DueInput-Output"];
@@ -25,8 +24,7 @@ function asDay(cell: string): string {
 }
 
 /** The server judges every value. Here only the shape of the file counts. */
-export function readDues(text: string): { rows: Due[]; missing: string[] } {
-  const [head = [], ...body] = parseCsv(text);
+export function readDues([head = [], ...body]: string[][]): { rows: Due[]; missing: string[] } {
   const place = (key: keyof Due) => head.findIndex((cell) => plain(cell) === plain(COLUMNS[key]));
   const missing = NEEDED.filter((key) => place(key) < 0).map((key) => COLUMNS[key]);
   if (missing.length) return { rows: [], missing };

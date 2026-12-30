@@ -25,9 +25,10 @@ A bank statement is brought in, with some lines matched and others open.
 - A dialog with a form is a `FormDialog` (`src/app/form.tsx`). It shows what the server refused beside
   the field, and reads everything on screen again after a change.
 - Contact details arrive masked. Showing one is a request of its own, which the server records.
-- The import reads the CSV in the browser (`src/features/csv.ts`) and sends rows. The server checks
-  them all, and saves only after a check without errors. Its errors name a row, which the page turns
-  into the line of the spreadsheet.
+- The society's list is in `src/features/society-list`. `columns.ts` guesses what a title means, and `read.ts` turns the
+  table into one row for each person. The page shows every guess. The server checks all rows after each change, and its
+  errors name a row, which the page turns into the line of the spreadsheet and a field to correct it in.
+- `public/society-list-example.xlsx` is written by `scripts/society_list_example.py`.
 - The pages about accounts are in `src/features/books`. They never add or subtract: every total,
   difference and balance comes from the server, also while a voucher is being typed. Amounts are text
   from end to end.
@@ -38,7 +39,7 @@ A bank statement is brought in, with some lines matched and others open.
   it is saved, and a bill flat by flat before it is issued. What both apps say about them is in `@hsp/domain`.
 - The pages about vendors, their bills and the budget are in `src/features/expenses`. While a bill is typed,
   the server works out tax, advances and warnings. Approve appears only for somebody who may do it.
-- The pages about the bank are in `src/features/bank`. `file.ts` turns a CSV, an Excel workbook or a web page into rows
+- The pages about the bank are in `src/features/bank`. `src/features/cells.ts` turns a CSV, an Excel workbook or a web page into rows
   of text, without a library, and the server makes sense of them. The file itself stays on the computer.
 - A file goes from the browser straight to the storage, with `uploadFile` from `@hsp/society-client`. Any page
   that takes a file uses it. The storage is another site, so name it when you build:

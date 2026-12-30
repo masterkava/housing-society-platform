@@ -66,6 +66,26 @@ class OpeningBalance(EditedRow, Base):
     entry_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
 
 
+class BroughtDue(EditedRow, Base):
+    """What a flat owes according to the society's list. No part of the books."""
+
+    __tablename__ = "brought_due"
+    __table_args__ = (
+        UniqueConstraint("society_id", "id"),
+        _to("society.unit", "unit_id"),
+        UniqueConstraint("society_id", "unit_id", name="uq_brought_due_unit"),
+        CheckConstraint("principal >= 0 AND interest >= 0 AND advance >= 0", name="amounts"),
+        _IN_SCHEMA,
+    )
+
+    unit_id: Mapped[uuid.UUID] = mapped_column(Uuid)
+    principal: Mapped[Decimal] = mapped_column(Numeric(18, 2))
+    interest: Mapped[Decimal] = mapped_column(Numeric(18, 2))
+    advance: Mapped[Decimal] = mapped_column(Numeric(18, 2))
+    # When the oldest part was due, if the list says it.
+    since: Mapped[date | None] = mapped_column(Date)
+
+
 class ReceivableAccount(SocietyRow, Base):
     """What one member owes for one flat. A new owner gets a new one."""
 

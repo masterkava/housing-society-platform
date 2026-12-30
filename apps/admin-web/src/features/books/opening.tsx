@@ -7,6 +7,7 @@ import { useState } from "react";
 import { S, useChange, useMay, useSocietyId } from "../../app/api";
 import { entry, FormDialog, Pick, ReasonDialog, required, Text } from "../../app/form";
 import { m, words } from "../../i18n";
+import { type Broken, BrokenFile, readStatement } from "../cells";
 import { type Due, DUES_TEMPLATE, readDues } from "./dues-file";
 import { emptyRow, filled, LineEditor, lineOf, type Row, rowOf } from "./line-editor";
 import {
@@ -26,6 +27,7 @@ import {
 type Opening = Schemas["OpeningView"];
 type Advance = Schemas["AdvanceInput-Output"];
 type State = Schemas["OpeningState"];
+type Brought = Schemas["BroughtDueView"];
 
 export function OpeningPage() {
   const societyId = useSocietyId();
@@ -40,7 +42,9 @@ export function OpeningPage() {
   if (failed?.error) return <Failure error={failed.error} />;
   if (!years.data || !opening.data || !accounts.data || !funds.data || !deposits.data) return <Loading />;
   const found = opening.data.opening;
-  const first = years.data.items.at(-1)!.starts_on;
+  // Books may begin in the middle of a year. Its periods then begin later than the year.
+  const year = years.data.items.at(-1)!;
+  const first = year.periods.map((period) => period.starts_on).sort()[0] ?? year.starts_on;
   const parts = {
     accounts: accounts.data.items,
     funds: funds.data.items,
@@ -65,7 +69,7 @@ export function OpeningPage() {
       )}
       {!found && !mayPrepare && <p>{m.opening.none}</p>}
       {mayPrepare && (!found || found.status === "draft") ? (
-        <Editor key={found?.version ?? 0} opening={found} {...parts} />
+        <Editor key={found?.version ?? 0} opening={found} brought={opening.data.brought} first={first} {...parts} />
       ) : (
         found && <Finished opening={found} {...parts} />
       )}
@@ -79,7 +83,8 @@ interface Parts {
   deposits: Deposit[];
 }
 
-function Editor({ opening, accounts, funds, deposits }: Parts & { opening: Opening | null }) {
+function Editor(props: Parts & { opening: Opening | null; brought: Brought[]; first: string }) {
+  const { opening, accounts, funds, deposits } = props;
   const general = funds.find((fund) => fund.general)?.id ?? "";
   const [rows, setRows] = useState<Row[]>(() =>
     opening?.lines.length
@@ -90,7 +95,7 @@ function Editor({ opening, accounts, funds, deposits }: Parts & { opening: Openi
   const [advances, setAdvances] = useState<Advance[]>(opening?.advances ?? []);
   const [interestKnown, setInterestKnown] = useState(opening?.interest_known ?? true);
   const [changed, setChanged] = useState(false);
-  const [adding, setAdding] = useState<"due" | "advance" | null>(null);
+  const [adding, setAdding] = useState<"due" | "advance" | "brought" | null>(null);
   const [unread, setUnread] = useState<string | null>(null);
   const save = useChange<State>(() => (api, path) =>
     api.PUT(`${S}/opening-balance`, {
@@ -121,8 +126,11 @@ function Editor({ opening, accounts, funds, deposits }: Parts & { opening: Openi
   const problems: Record<string, string> = save.isError ? fieldErrors(save.error) : {};
   if (!changed)
     for (const { field, code } of opening?.problems ?? []) problems[field.replace(/^body\./, "")] ??= code;
+  const listed = new Set([...dues, ...advances].map(({ flat }) => flat.toLowerCase()));
+  const waiting = props.brought.filter(({ flat }) => !listed.has(flat.toLowerCase()));
   return (
     <>
+      {waiting.length > 0 && <BroughtDues brought={waiting} take={() => setAdding("brought")} />}
       {[save, handIn].map((one, place) => one.isError && <Failure key={place} error={one.error} />)}
       <h2>{m.opening.lines}</h2>
       <p className="quiet">{m.opening.linesHelp}</p>
@@ -156,17 +164,18 @@ function Editor({ opening, accounts, funds, deposits }: Parts & { opening: Openi
             <span>{m.opening.file}</span>
             <input
               type="file"
-              accept=".csv,text/csv"
+              accept=".xlsx,.xls,.csv,.txt,text/csv"
               aria-label={m.opening.file}
               onChange={(event) => {
                 const chosen = event.target.files?.[0];
                 event.target.value = "";
-                void chosen?.text().then((text) => {
-                  const { rows: read, missing } = readDues(text);
+                if (!chosen) return;
+                void readStatement(chosen).then((cells) => {
+                  const { rows: read, missing } = readDues(cells);
                   const wrong = missing.length ? m.opening.unreadable(missing.join(", ")) : read.length ? null : m.opening.noRows;
                   setUnread(wrong);
                   if (!wrong) edit(setDues)(read);
-                });
+                }, (error: unknown) => setUnread(m.import.broken[error instanceof BrokenFile ? error.why : ("unreadable" satisfies Broken)]));
               }}
             />
           </label>
@@ -207,7 +216,26 @@ function Editor({ opening, accounts, funds, deposits }: Parts & { opening: Openi
           </Button>
         )}
       </div>
-      {adding && (
+      {adding === "brought" && (
+        <TakeOverDialog
+          funds={funds}
+          first={props.first}
+          close={() => setAdding(null)}
+          take={(fund, day) => {
+            const owing = waiting.filter((one) => !isNothing(one.principal) || !isNothing(one.interest));
+            const ahead = waiting.filter((one) => !isNothing(one.advance));
+            if (owing.some((one) => !isNothing(one.interest))) setInterestKnown(true);
+            edit(setAdvances)([...advances, ...ahead.map(({ flat, advance }) => ({ flat, fund, reference: null, amount: advance }))]);
+            edit(setDues)([
+              ...dues,
+              ...owing.map(({ flat, since, principal, interest }) => ({
+                flat, due_on: since ?? day, reference: null, fund, principal, interest, tax: "0",
+              })),
+            ]); // prettier-ignore
+          }}
+        />
+      )}
+      {adding && adding !== "brought" && (
         <AddDialog
           what={adding}
           funds={funds}
@@ -218,6 +246,76 @@ function Editor({ opening, accounts, funds, deposits }: Parts & { opening: Openi
         />
       )}
     </>
+  );
+}
+
+/** What came with the society's list of flats. Nothing of it is in the books before the accountant
+ * takes it over and the treasurer has approved. */
+function BroughtDues({ brought, take }: { brought: Brought[]; take: () => void }) {
+  return (
+    <section className="panel next">
+      <h2>{m.opening.brought(brought.length)}</h2>
+      <p>{m.opening.broughtHelp}</p>
+      <details>
+        <summary>{m.opening.broughtShow}</summary>
+        <div className="preview-table" tabIndex={0} role="region" aria-label={m.opening.broughtShow}>
+          <table className="figures-table close">
+            <thead>
+              <tr>
+                <th scope="col">{m.opening.flat}</th>
+                <th scope="col">{m.opening.since}</th>
+                {(["principal", "interest"] as const).map((name) => (
+                  <th scope="col" className="figure" key={name}>
+                    {m.opening[name]}
+                  </th>
+                ))}
+                <th scope="col" className="figure">
+                  {m.opening.kind.advances}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {brought.map((one) => (
+                <tr key={one.flat}>
+                  <th scope="row">{one.flat}</th>
+                  <td>{one.since && formatDay(one.since)}</td>
+                  <Typed of={one.principal} />
+                  <Typed of={one.interest} />
+                  <Typed of={one.advance} />
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </details>
+      <Button look="main" onClick={take}>
+        {m.opening.takeOver}
+      </Button>
+    </section>
+  );
+}
+
+function TakeOverDialog(props: { funds: Fund[]; first: string; close: () => void; take: (fund: string, day: string) => void }) {
+  const active = props.funds.filter((fund) => fund.active);
+  return (
+    <FormDialog<null>
+      title={m.opening.takeOver}
+      submit={m.opening.takeOver}
+      close={props.close}
+      send={(values) => async () => {
+        props.take(required(values, "fund"), required(values, "due_on"));
+        return { data: null, response: new Response(null, { status: 200 }) };
+      }}
+    >
+      <Pick
+        name="fund"
+        label={m.ledger.fund}
+        help={m.opening.takeOverFund}
+        options={Object.fromEntries(active.map((fund) => [fund.name, fund.name]))}
+        defaultValue={active.find((fund) => fund.general)?.name}
+      />
+      <Text name="due_on" label={m.opening.takeOverDay} help={m.opening.takeOverDayHelp} type="date" required defaultValue={props.first} />
+    </FormDialog>
   );
 }
 

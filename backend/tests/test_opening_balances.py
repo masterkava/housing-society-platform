@@ -12,7 +12,7 @@ from app.modules.billing.infrastructure.tables import OpenItem, OpenItemComponen
 from devtools.example_year import add_register
 from tests.books import Bookkeeping, keep_books
 from tests.conftest import FakeAccess, context_for
-from tests.town import WHY, Town, ok, refused
+from tests.town import WHY, Resident, Town, ok, refused
 
 DUE = {
     "flat": "a-101",
@@ -60,7 +60,7 @@ def problems(books: Bookkeeping, **more: Any) -> set[tuple[str, str]]:
 
 
 def test_old_dues_become_open_items_with_their_own_dates(books: Bookkeeping) -> None:
-    assert books.read("/opening-balance") == {"opening": None}
+    assert books.read("/opening-balance") == {"opening": None, "brought": []}
     draft = save(books)
     assert (draft["problems"], draft["on"], draft["difference"]) == ([], "2026-04-01", "0.00")
     ok(step(books, "submit"))
@@ -94,6 +94,53 @@ def test_old_dues_become_open_items_with_their_own_dates(books: Bookkeeping) -> 
         books.society, "PUT", "/opening-balance", body(books, version=1)
     )
     refused(again, 409, "billing.opening_not_open")
+
+
+def bring_list(
+    admin: Resident, books: Bookkeeping, *rows: dict[str, Any], key: str = "list-0001"
+) -> Any:
+    return admin.client.post(
+        f"/api/v1/societies/{books.society}/register-imports",
+        json={
+            "dry_run": False,
+            "area_kind": "carpet",
+            "rows": [{"part": "owner", "name": "Ila Shah", **row} for row in rows],
+        },
+        headers={"Authorization": f"Bearer {admin.token}", "Idempotency-Key": key},
+    )
+
+
+def test_old_dues_from_the_list_wait_for_the_accountant(town: Town, books: Bookkeeping) -> None:
+    admin = town.person("9000000017", books.society, "society_admin")
+    owing = {"arrears": "12500.50", "arrears_interest": "300", "arrears_since": "2025-10-10"}
+    ok(bring_list(
+        admin, books, {"flat": "Z-10", **owing}, {"flat": "Z-2", "advance": "75"}, {"flat": "Z-3"}
+    ))  # fmt: skip
+    state = books.read("/opening-balance")
+    # Only a note. Nothing is in the draft, and nothing in the books.
+    assert state["opening"] is None
+    assert state["brought"] == [
+        {
+            "flat": "Z-2", "principal": "0.00", "interest": "0.00", "advance": "75.00",
+            "since": None,
+        },
+        {
+            "flat": "Z-10", "principal": "12500.50", "interest": "300.00", "advance": "0.00",
+            "since": "2025-10-10",
+        },
+    ]  # fmt: skip
+    assert books.balance("1110") == 0
+    save(books)
+    ok(step(books, "submit"))
+    # Handed in, so nobody would add to it.
+    late = bring_list(admin, books, {"flat": "Z-4", "arrears": "5"}, key="list-0002")
+    assert [(one["field"], one["code"]) for one in late.json()["errors"]] == [
+        ("body.rows.0.arrears", "opening_closed")
+    ]
+    ok(step(books, "post", "treasurer"))
+    assert books.read("/opening-balance")["brought"] == []
+    # A list without amounts is still welcome.
+    ok(bring_list(admin, books, {"flat": "Z-4", "arrears": "0"}, key="list-0003"))
 
 
 def test_the_flats_must_add_up_to_the_books(books: Bookkeeping) -> None:

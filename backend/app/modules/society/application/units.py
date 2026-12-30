@@ -266,6 +266,49 @@ def insert_measurement(
     _audit(uow, clock, unit_id, "measured", {new.kind: Change(None, f"{new.value.normalize():f}")})
 
 
+def insert_first_areas(
+    uow: SocietyUnitOfWork,
+    clock: Clock,
+    kind: MeasurementKind,
+    source: str,
+    areas: Mapping[uuid.UUID, Decimal],
+) -> set[uuid.UUID]:
+    """For the register import. They hold from the beginning, so that every bill finds them.
+
+    Changes nothing where another area of this kind is known, and returns those flats."""
+    known: dict[uuid.UUID, Decimal] = {}
+    for row in uow.session.scalars(
+        select(UnitMeasurement)
+        .where(
+            UnitMeasurement.society_id == uow.society_id,
+            UnitMeasurement.unit_id.in_(areas),
+            UnitMeasurement.kind == kind,
+            UnitMeasurement.superseded_at.is_(None),
+        )
+        .order_by(UnitMeasurement.period)
+    ):
+        known[row.unit_id] = row.value
+    new = {unit_id: value for unit_id, value in areas.items() if unit_id not in known}
+    uow.session.add_all(
+        UnitMeasurement(
+            id=new_id(),
+            society_id=uow.society_id,
+            unit_id=unit_id,
+            kind=kind,
+            value=value,
+            source=source,
+            period=Range(None, None),
+            created_at=clock.now(),
+            created_by=uow.context.actor.user_id,
+        )
+        for unit_id, value in new.items()
+    )
+    uow.session.flush()
+    for unit_id, value in new.items():
+        _audit(uow, clock, unit_id, "measured", {kind: Change(None, f"{value.normalize():f}")})
+    return {unit_id for unit_id, value in known.items() if value != areas[unit_id]}
+
+
 def end_unit(uow: SocietyUnitOfWork, clock: Clock, unit: Unit, day: date, reason: str) -> None:
     """The register module calls this after it has closed what belongs to the unit."""
     if unit.started_on is not None and day < unit.started_on:

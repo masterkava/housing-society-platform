@@ -386,3 +386,12 @@ Product-owner decisions are listed in [RISKS_AND_ASSUMPTIONS.md](RISKS_AND_ASSUM
 | Gate device model and management | Release 2 |
 | Secret ballot method | Release 4 |
 | Whether RDS permits every role in ADR-028 as designed. F0 tests set-up with an administrator that is not a superuser, as on RDS. Confirm on RDS itself | Staging |
+
+## ADR-048 A society's own list is understood in the browser, and its old dues wait for the accountant
+
+- **Context**: a society has one spreadsheet with flats, owners, tenants, areas and what is outstanding. It has its own titles, rows above and between, two names in a cell and a minus for an advance. The person who brings it in is the Society Admin, who has no rights in the books (RBAC_SECURITY section 4).
+- **Options for reading**: a fixed template; the server finds the columns, as with bank files; the browser finds them and a person confirms.
+- **Options for old dues**: a second file for the accountant; the admin writes the opening balances; the list leaves a note that the accountant takes over.
+- **Decision**: the browser reads the file, guesses the columns, shows its guesses and asks about what is open. The server still receives one row for each person (ADR-035) and judges every value, so a wrong guess can bring in wrong words but never a broken register. What a flat owed is kept in `billing.brought_due`, outside the books. The accountant sees it beside the opening balances and copies it into the draft. The treasurer approves as before. `property` hands the dues over through a function that `billing` supplies, because it may not import a higher layer.
+- **Rationale**: no balances prove such a list, unlike a bank file, so a person has to look at it, and the guesses belong where they are shown. One file is chosen once, and the separation of duties stays.
+- **Trade-offs**: the reading rules are tested in TypeScript and are not available to other clients. The person who has the file knows the dues in it, but gets no right to read them later. After the opening balances are handed in, a list with old dues is refused.

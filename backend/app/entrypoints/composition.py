@@ -38,6 +38,7 @@ from app.modules.billing.public import (
     BillIssuer,
     ReceivableNames,
     bills_complete,
+    keep_old_dues,
     open_items_agree,
 )
 from app.modules.committee.public import OfficeRoles
@@ -47,6 +48,7 @@ from app.modules.identity.public import ContactVault
 from app.modules.notifications.public import MESSAGE_DUE, AlertProvider, AlertSender
 from app.modules.payments.public import PAYMENT_FILES, bank_accounts_confirmed, bank_matches_agree
 from app.modules.platform.public import ADMINISTRATOR_INVITED
+from app.modules.property.api.dependencies import PropertyHttp
 from app.modules.property.public import RegisterRoles
 from app.modules.system.public import system_check_job
 from app.modules.visitors.public import ANSWER_DUE, AnswerClock
@@ -68,6 +70,10 @@ def build_accounting() -> AccountingHttp:
 
 def build_billing() -> BillingHttp:
     return BillingHttp(after_opening=(bring_vendors,))
+
+
+def build_property() -> PropertyHttp:
+    return PropertyHttp(keep_old_dues=keep_old_dues)
 
 
 def build_vault(settings: ContactSettings) -> ContactVault:

@@ -333,5 +333,14 @@ export const books = {
     postHelp: "This posts the opening entry. It can never be changed afterwards.",
     entry: "Look at the entry",
     none: "Nobody has begun with them yet.",
+    brought: (count: number) =>
+      count === 1 ? "The society's list says what 1 flat owes or has paid ahead" : `The society's list says what ${count} flats owe or have paid ahead`,
+    broughtHelp: "It came with the list of flats and people. Compare it with the old books before you take it over.",
+    broughtShow: "Look at them",
+    since: "Since",
+    takeOver: "Take them over",
+    takeOverFund: "The list has one amount for each flat. If it belongs to several funds, change the rows afterwards.",
+    takeOverDay: "Due on, where the list has no date",
+    takeOverDayHelp: "It only says how old the dues are. New interest starts with the books here.",
   },
 };

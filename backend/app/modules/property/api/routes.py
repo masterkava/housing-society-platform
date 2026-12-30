@@ -27,6 +27,7 @@ from app.modules.identity.public import (
 )
 from app.modules.people.public import known_parties
 from app.modules.property.api import views
+from app.modules.property.api.dependencies import PropertyDep
 from app.modules.property.api.schemas import (
     AllotInput,
     CertificateEndInput,
@@ -714,6 +715,7 @@ def post_import(
     vault: VaultDep,
     clock: ClockDep,
     command: Annotated[IdempotentCommand, Depends()],
+    above: PropertyDep,
     body: ImportInput,
 ) -> ImportView:
     def run() -> ImportView:
@@ -721,7 +723,14 @@ def post_import(
         rows = [_row(number, row, vault, wrong) for number, row in enumerate(body.rows)]
         if wrong:
             raise Invalid(fields=wrong)
-        result = import_register(uow, clock, rows, dry_run=body.dry_run)
+        result = import_register(
+            uow,
+            clock,
+            rows,
+            area_kind=body.area_kind,
+            keep_old_dues=above.keep_old_dues,
+            dry_run=body.dry_run,
+        )
         return ImportView.model_validate({"saved": not body.dry_run, **vars(result)})
 
     return command.run(uow, IMPORT_REGISTER, body, ImportView, run)

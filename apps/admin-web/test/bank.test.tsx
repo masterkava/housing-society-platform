@@ -4,7 +4,7 @@ import { deflateRawSync } from "node:zlib";
 import { expect, test } from "vitest";
 
 import { usualDay } from "../src/features/bank/compare";
-import { readStatement } from "../src/features/bank/file";
+import { readStatement } from "../src/features/cells";
 import { m } from "../src/i18n";
 import { at, GREEN, type Handler, noFaults, open, problem } from "./harness";
 

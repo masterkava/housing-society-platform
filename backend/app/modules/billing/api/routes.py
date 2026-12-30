@@ -16,6 +16,7 @@ from app.modules.billing.api.schemas import (
     AdvanceInput,
     AdvanceView,
     AgreementView,
+    BroughtDueView,
     ComponentView,
     DueInput,
     OpeningInput,
@@ -30,6 +31,7 @@ from app.modules.billing.api.schemas import (
     ReceivableAccountView,
 )
 from app.modules.billing.application.accounts import AccountShown, list_accounts, read_account
+from app.modules.billing.application.brought import list_brought
 from app.modules.billing.application.common import (
     APPROVE_OPENING,
     PREPARE_OPENING,
@@ -71,13 +73,15 @@ def get_opening(uow: ReadsBooks, clock: ClockDep) -> OpeningState:
 
 def _state(uow: SocietyUnitOfWork, clock: Clock) -> OpeningState:
     found = find_opening(uow, clock)
+    brought = [BroughtDueView.model_validate(one) for one in list_brought(uow)]
     if found is None:
-        return OpeningState(opening=None)
+        return OpeningState(opening=None, brought=brought)
     row, new, examined = found.row, found.details, found.examined
     prepared_by = row.submitted_by or row.updated_by
     names = names_of(uow, {prepared_by, row.decided_by})
     funds = Books(uow).funds
     return OpeningState(
+        brought=brought,
         opening=OpeningView(
             version=row.version,
             status=row.status,
@@ -108,7 +112,7 @@ def _state(uow: SocietyUnitOfWork, clock: Clock) -> OpeningState:
             decided_by=names.get(row.decided_by) if row.decided_by else None,
             decision_reason=row.decision_reason,
             entry_id=row.entry_id,
-        )
+        ),
     )
 
 

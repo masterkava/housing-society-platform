@@ -108,6 +108,7 @@ Class: P platform, A platform data about one society, U user, S society, B bridg
 | `billing.note`, `note_line` | Credit note or debit note: number, cause, reason, corrected item, receivable account, journal entry |
 | `billing.adjustment` | A credit note, debit note, write-off or transfer that was asked for: details, reason, status, who prepared, decided and seconded, the entry it became |
 | `billing.opening_balance` | One per society: the old trial balance, dues and advances as typed (JSON), status, who prepared and who decided, the entry it became |
+| `billing.brought_due` | One per flat: what it owed or had paid ahead according to the society's list, since when. A note for the accountant and no part of the books (ADR-048) |
 | `billing.open_item` | Receivable account, source type and id, due date, original due date, whether interest was kept apart, number and total of its components, journal entry. Immutable |
 | `billing.open_item_component` | Open item, charge head, kind (principal, interest, tax), fund, amount. Immutable |
 | `billing.item_liability` | Open item, liable party, basis, period |

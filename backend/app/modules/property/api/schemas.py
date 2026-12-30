@@ -1,10 +1,11 @@
 import uuid
 from datetime import date, datetime
+from decimal import Decimal
 from typing import Annotated, Literal
 
 from pydantic import Field, StringConstraints
 
-from app.core.fields import Day, Label, Name, Reason, ShortText, Version
+from app.core.fields import Day, Label, Money, Name, Reason, ShortText, Version
 from app.core.http import ApiModel
 from app.modules.platform.public import MemberClass
 from app.modules.property.domain.register import (
@@ -18,7 +19,7 @@ from app.modules.property.domain.register import (
     UnitPower,
     VehicleKind,
 )
-from app.modules.society.public import UnitKind
+from app.modules.society.public import MeasurementKind, UnitKind
 
 Phone = Annotated[str | None, Field(max_length=30, repr=False)]
 Email = Annotated[str | None, Field(max_length=254, repr=False)]
@@ -373,10 +374,25 @@ class ImportRow(ApiModel):
     holder_order: Annotated[int, Field(ge=1, le=20)] | None = None
     certificate_number: Label | None = None
     certificate_shares: Annotated[int, Field(ge=1, le=1_000_000)] | None = None
+    area: Annotated[Decimal, Field(gt=0, max_digits=10, decimal_places=2)] | None = Field(
+        default=None, description="Square feet. Like the amounts, said once for the flat or alike"
+    )
+    arrears: Money | None = Field(default=None, description="Unpaid charges in the old books")
+    arrears_interest: Money | None = None
+    arrears_since: Day | None = Field(default=None, description="When the oldest was due")
+    advance: Money | None = Field(default=None, description="Paid in advance in the old books")
 
 
 class ImportInput(ApiModel):
     dry_run: bool = Field(description="Check everything and save nothing")
+    area_kind: (
+        Literal[
+            MeasurementKind.CARPET,
+            MeasurementKind.BUILT_UP,
+            MeasurementKind.SUPER_BUILT_UP,
+        ]
+        | None
+    ) = Field(default=None, description="Needed as soon as a row has an area")
     rows: Annotated[list[ImportRow], Field(min_length=1, max_length=2000)]
 
 
@@ -390,6 +406,12 @@ class ImportView(ApiModel):
     let_flats: int
     owner_occupied_flats: int
     empty_flats: int
+    areas: int
+    flats_owing: int
+    owed: Decimal = Field(description="Without interest. To compare with the list's own total")
+    interest_owed: Decimal
+    flats_in_advance: int
+    paid_in_advance: Decimal
     new_buildings: list[str]
 
 

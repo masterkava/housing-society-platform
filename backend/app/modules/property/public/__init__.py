@@ -29,6 +29,7 @@ from app.modules.property.application.occupancy import (
     end_occupancy,
     insert_occupancy,
 )
+from app.modules.property.application.register_import import OldDues
 from app.modules.property.application.roles import RegisterRoles
 from app.modules.property.domain.register import OccupancyKind, PoliceCheck, Relationship
 
@@ -40,6 +41,7 @@ __all__ = [
     "NewOccupancy",
     "NewOccupant",
     "OccupancyKind",
+    "OldDues",
     "PoliceCheck",
     "RegisterRoles",
     "Relationship",

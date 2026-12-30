@@ -11,7 +11,13 @@ from app.core.crypto import FieldCipher, KeyedHash
 from app.core.database import Database
 from app.core.http import ApiServices, add_health, describe_problems, install_http
 from app.core.logging import configure_logging
-from app.entrypoints.composition import build_access, build_accounting, build_billing, build_vault
+from app.entrypoints.composition import (
+    build_access,
+    build_accounting,
+    build_billing,
+    build_property,
+    build_vault,
+)
 from app.modules.access.api.dependencies import AccessHttp
 from app.modules.access.api.me_routes import router as my_societies_router
 from app.modules.access.api.society_routes import router as access_router
@@ -84,6 +90,7 @@ def create_app(
     app.state.access = access
     app.state.accounting = build_accounting()
     app.state.billing = build_billing()
+    app.state.property = build_property()
     app.state.files = files
 
     app.include_router(auth_router)

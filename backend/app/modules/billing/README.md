@@ -23,6 +23,7 @@ the money arrives belongs to `payments`.
 | `statements`, `own` | Reading, for the office and for a member |
 | `gst`, `exports` | GST charged, for the returns. The files that billing adds to the export of the books |
 | `papers` | What a bill says as PDF. `core/paper` draws it (ADR-046) |
+| `brought` | Old dues from the society's list, a note for the accountant and not in the books |
 | `opening`, `accounts` | What came from the old books. The checks before a month closes |
 
 The rules without a database are in `domain`: prices, sharing, interest, tax and the order of

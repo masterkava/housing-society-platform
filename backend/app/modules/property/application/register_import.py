@@ -1,4 +1,4 @@
-"""Brings a society's lists in at once: flats, owners, members, residents.
+"""Brings a society's lists in at once: flats with areas, owners, members, residents, old dues.
 
 One row is one person in one flat. Either everything is right and all of it is saved, or nothing
 is, and every problem names its row.
@@ -6,10 +6,12 @@ is, and every problem names its row.
 
 import uuid
 from collections import defaultdict
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date
+from decimal import Decimal
 from fractions import Fraction
+from typing import Protocol
 
 from sqlalchemy import select
 
@@ -46,11 +48,13 @@ from app.modules.property.infrastructure.tables import (
 )
 from app.modules.society.public import (
     KnownUnit,
+    MeasurementKind,
     NewNode,
     NewUnit,
     NodeKind,
     UnitKind,
     current_jurisdiction,
+    insert_first_areas,
     insert_node,
     insert_units,
     present_nodes,
@@ -60,7 +64,25 @@ from app.shared.labels import sort_key
 
 IMPORT_REGISTER = "property.register.import"
 
-MAX_ROWS = 2000
+AREA_SOURCE = "The society's list"
+ZERO = Decimal("0.00")
+
+
+@dataclass(frozen=True)
+class OldDues:
+    """What a flat owed, or had paid in advance, in the books that the society kept before."""
+
+    unit_id: uuid.UUID
+    principal: Decimal
+    interest: Decimal
+    advance: Decimal
+    since: date | None
+
+
+class KeepOldDues(Protocol):
+    """Lets a module above this one keep them for the accountant. Refuses with `Invalid`."""
+
+    def __call__(self, uow: SocietyUnitOfWork, clock: Clock, dues: Sequence[OldDues]) -> None: ...
 
 
 @dataclass(frozen=True)
@@ -82,6 +104,15 @@ class Row:
     holder_order: int | None = None
     certificate_number: str | None = None
     certificate_shares: int | None = None
+    area: Decimal | None = None
+    arrears: Decimal | None = None
+    arrears_interest: Decimal | None = None
+    arrears_since: date | None = None
+    advance: Decimal | None = None
+
+
+# What a list may repeat in every row of a flat, or say only once.
+OF_THE_FLAT = ("area", "arrears", "arrears_interest", "arrears_since", "advance")
 
 
 @dataclass
@@ -94,6 +125,12 @@ class Imported:
     let_flats: int = 0
     owner_occupied_flats: int = 0
     empty_flats: int = 0
+    areas: int = 0
+    flats_owing: int = 0
+    owed: Decimal = ZERO
+    interest_owed: Decimal = ZERO
+    flats_in_advance: int = 0
+    paid_in_advance: Decimal = ZERO
     new_buildings: list[str] = field(default_factory=list)
 
 
@@ -110,13 +147,21 @@ class _Problems:
 
 
 def import_register(
-    uow: SocietyUnitOfWork, clock: Clock, rows: Sequence[Row], *, dry_run: bool
+    uow: SocietyUnitOfWork,
+    clock: Clock,
+    rows: Sequence[Row],
+    *,
+    area_kind: MeasurementKind | None,
+    keep_old_dues: KeepOldDues,
+    dry_run: bool,
 ) -> Imported:
     """A dry run does everything and takes it back, so it finds exactly what the real run finds."""
     uow.authorise(IMPORT_REGISTER)
+    if area_kind is None and any(row.area for row in rows):
+        raise Invalid(fields=[FieldError("body.area_kind", "area_kind_needed", "Which area?")])
     uow.lock("register_import")
     with uow.session.begin_nested() as attempt:
-        result = _import(uow, clock, rows)
+        result = _import(uow, clock, rows, area_kind, keep_old_dues)
         if dry_run:
             attempt.rollback()
             return result
@@ -125,12 +170,24 @@ def import_register(
         clock,
         "register.imported",
         uow.society_id,
-        {"flats": str(result.flats), "owners": str(result.owners), "people": str(result.people)},
+        {
+            "flats": str(result.flats),
+            "owners": str(result.owners),
+            "people": str(result.people),
+            "areas": str(result.areas),
+            "old_dues": str(result.flats_owing + result.flats_in_advance),
+        },
     )
     return result
 
 
-def _import(uow: SocietyUnitOfWork, clock: Clock, rows: Sequence[Row]) -> Imported:
+def _import(
+    uow: SocietyUnitOfWork,
+    clock: Clock,
+    rows: Sequence[Row],
+    area_kind: MeasurementKind | None,
+    keep_old_dues: KeepOldDues,
+) -> Imported:
     problems, result = _Problems(), Imported()
     flats: dict[str, list[Row]] = defaultdict(list)
     for row in rows:
@@ -161,8 +218,76 @@ def _import(uow: SocietyUnitOfWork, clock: Clock, rows: Sequence[Row]) -> Import
                 error.code,
                 error.fields[0].message if error.fields else error.title,
             )
+    if area_kind:
+        _measure(uow, clock, flats, units, area_kind, problems, result)
+    _bring_dues(uow, clock, flats, units, keep_old_dues, problems, result)
     problems.raise_any()
     return result
+
+
+def _of_flat[T](group: list[Row], name: str, kind: type[T]) -> T | None:
+    found = next((value for row in group if (value := getattr(row, name)) is not None), None)
+    return found if isinstance(found, kind) else None
+
+
+def _measure(
+    uow: SocietyUnitOfWork,
+    clock: Clock,
+    flats: Mapping[str, list[Row]],
+    units: Mapping[str, KnownUnit],
+    kind: MeasurementKind,
+    problems: _Problems,
+    result: Imported,
+) -> None:
+    areas = {
+        units[key].id: area
+        for key, group in flats.items()
+        if (area := _of_flat(group, "area", Decimal))
+    }
+    differing = insert_first_areas(uow, clock, kind, AREA_SOURCE, areas)
+    for key, group in flats.items():
+        if units[key].id in differing:
+            row = next(row for row in group if row.area is not None)
+            problems.add(row, "area", "area_known", "The flat has another area already")
+    result.areas = len(areas)
+
+
+def _bring_dues(
+    uow: SocietyUnitOfWork,
+    clock: Clock,
+    flats: Mapping[str, list[Row]],
+    units: Mapping[str, KnownUnit],
+    keep: KeepOldDues,
+    problems: _Problems,
+    result: Imported,
+) -> None:
+    dues: list[OldDues] = []
+    first: Row | None = None
+    for key, group in flats.items():
+        due = OldDues(
+            units[key].id,
+            _of_flat(group, "arrears", Decimal) or ZERO,
+            _of_flat(group, "arrears_interest", Decimal) or ZERO,
+            _of_flat(group, "advance", Decimal) or ZERO,
+            _of_flat(group, "arrears_since", date),
+        )
+        if owed := due.principal + due.interest:
+            result.flats_owing += 1
+            result.owed += due.principal
+            result.interest_owed += due.interest
+        if due.advance:
+            result.flats_in_advance += 1
+            result.paid_in_advance += due.advance
+        if owed or due.advance:
+            dues.append(due)
+            first = first or group[0]
+    if first is None:
+        return
+    try:
+        keep(uow, clock, dues)
+    except Invalid as error:
+        for one in error.fields:
+            problems.add(first, "arrears", one.code, one.message)
 
 
 def _check_flat(uow: SocietyUnitOfWork, group: list[Row], problems: _Problems) -> None:
@@ -171,6 +296,11 @@ def _check_flat(uow: SocietyUnitOfWork, group: list[Row], problems: _Problems) -
     for row in group[1:]:
         if sort_key(row.building or "") != sort_key(first.building or ""):
             problems.add(row, "building", "building_differs", "Rows of one flat name two buildings")
+    for name in OF_THE_FLAT:
+        said = [row for row in group if getattr(row, name) is not None]
+        for row in said[1:]:
+            if getattr(row, name) != getattr(said[0], name):
+                problems.add(row, name, "flat_figures_differ", "Rows of one flat differ here")
     owners = [row for row in group if row.part == "owner"]
     if not owners:
         problems.add(first, "part", "owner_missing", "This flat has no owner")

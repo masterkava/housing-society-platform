@@ -22,6 +22,8 @@ Who owns each flat, who lives there, who is a member of the society, and who par
   flat sees the tenant and the agreement, and not the family, vehicles or children.
 - Children are counted and never named.
 - Once a society is running, nobody records a right of their own.
+- An import brings flats, areas, people and old dues. It passes the dues to a function that
+  `billing` supplies (`PropertyHttp`), and keeps nothing of them.
 - An import saves every row or none. It fills empty flats and never overwrites. A dry run does all
   of the work and takes it back, so it finds what the real run would find.
 
