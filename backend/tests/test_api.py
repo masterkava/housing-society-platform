@@ -24,6 +24,7 @@ from app.core.http import ApiServices, StrictRoute, declared_permission, in_soci
 from app.core.records import get_row
 from app.core.tables import Job, OutboxDispatch
 from app.entrypoints.api import create_app
+from app.entrypoints.composition import build_vault
 from app.modules.access.api.dependencies import AccessHttp
 from app.modules.access.domain.catalogue import PERMISSIONS
 from app.modules.access.infrastructure.tables import RoleAssignment, SocietyMembership
@@ -74,6 +75,27 @@ from app.modules.billing.infrastructure.tables import (
     ReceivableAccount,
 )
 from app.modules.committee.infrastructure.tables import OfficeHolding
+from app.modules.expenses.application.bills import (
+    BillDetails,
+    LineInput,
+    ask_to_cancel_bill,
+    save_bill,
+    submit_bill,
+)
+from app.modules.expenses.application.budgets import BudgetLine, save_budget, submit_budget
+from app.modules.expenses.application.payments import (
+    PaymentDetails,
+    ask_to_cancel_payment,
+    prepare_payment,
+)
+from app.modules.expenses.application.policy import Rules, propose_policy
+from app.modules.expenses.application.vendors import VendorDetails, add_vendor, propose_bank
+from app.modules.expenses.infrastructure.tables import (
+    Budget,
+    ExpensePolicy,
+    PaymentVoucher,
+    VendorInvoice,
+)
 from app.modules.identity.api.dependencies import IdentityHttp
 from app.modules.identity.infrastructure.tables import UserAccount, UserSession
 from app.modules.notifications.infrastructure.tables import Delivery
@@ -90,11 +112,13 @@ from app.modules.platform.infrastructure.tables import SocietyRegistration
 from app.modules.property.infrastructure.tables import Occupancy
 from app.modules.society.infrastructure.tables import Unit
 from devtools.local_files import LocalFiles
+from devtools.local_settings import local_settings
 from tests.conftest import FakeAccess, FakeClock, add_member, context_for, session_id_of
 from tests.files import PDF, send_file
 
 USER = uuid.uuid7()
 STRANGER = uuid.uuid7()
+VAULT = build_vault(local_settings("ci", "", ""))
 
 
 @pytest.fixture
@@ -741,6 +765,103 @@ def a_notification(client: TestClient, society: uuid.UUID, database: Database) -
         )
 
 
+def a_vendor(uow: SocietyUnitOfWork, clock: FakeClock) -> uuid.UUID:
+    details = VendorDetails("business", False, None, None, None, 15)
+    name = f"Vendor {uuid.uuid4().hex}"
+    return add_vendor(uow, clock, VAULT, name, details).vendor.id
+
+
+def a_vendor_bank(uow: SocietyUnitOfWork, clock: FakeClock) -> uuid.UUID:
+    vendor = a_vendor(uow, clock)
+    return propose_bank(uow, clock, VAULT, vendor, "Bright", "123456789", "EXMP0000001").id
+
+
+def a_proposed_policy(uow: SocietyUnitOfWork, clock: FakeClock) -> uuid.UUID:
+    before = update(ExpensePolicy).where(ExpensePolicy.status == "proposed")
+    uow.session.execute(before.values(status="refused"))
+    propose_policy(uow, clock, Rules(), "meeting")
+    return uow.session.scalars(
+        select(ExpensePolicy.id).where(ExpensePolicy.status == "proposed")
+    ).one()
+
+
+def a_budget(*, submit: bool) -> Any:
+    def make(uow: SocietyUnitOfWork, clock: FakeClock) -> uuid.UUID:
+        before = update(Budget).where(Budget.status.in_(("draft", "submitted")))
+        uow.session.execute(before.values(status="withdrawn"))
+        (year,) = years_of(uow)
+        fund = Books(uow).general.id
+        line = BudgetLine(an_account("5060")(uow, clock), fund, Decimal(10))
+        found = save_budget(uow, clock, year.id, [line], "meeting", 0).id
+        if submit:
+            submit_budget(uow, clock, found)
+        return found
+
+    return make
+
+
+# What the document of a vendor went through. A step by the caller is one of the API.
+def a_vendor_document(kind: str, *steps: str) -> Factory:
+    """Prepared by somebody else. Of `second`, somebody else approved it already."""
+    table: Any = {"bills": VendorInvoice, "payments": PaymentVoucher}[kind]
+
+    def make(client: TestClient, society: uuid.UUID, database: Database) -> uuid.UUID:
+        file = uuid.UUID(send_file(client, base(society), PDF)) if "file" in steps else None
+
+        def prepare(uow: SocietyUnitOfWork, clock: FakeClock) -> uuid.UUID:
+            found: VendorInvoice | PaymentVoucher
+            vendor, fund, ten = a_vendor(uow, clock), Books(uow).general.id, Decimal(10)
+            day = uow.session.scalar(LATEST_OPEN_DAY)
+            assert day
+            if kind == "bills":
+                line = LineInput(an_account("5060")(uow, clock), fund, ten)
+                found = save_bill(uow, clock, BillDetails(vendor, "1", day, "Lamp", [line], ten))
+                found.file_id = file
+                if "submit" in steps or "second" in steps:
+                    submit_bill(uow, clock, found.id)
+            else:
+                cash = an_account("1010")(uow, clock)
+                details = PaymentDetails(
+                    "advance", "cash", cash, "Lamp", vendor, fund_id=fund, amount=ten
+                )
+                found = prepare_payment(uow, clock, details)
+            if "second" in steps:
+                found.second_reasons = ["above_limit"]
+            return found.id
+
+        def ask(uow: SocietyUnitOfWork, clock: FakeClock) -> uuid.UUID:
+            day = uow.session.scalar(LATEST_OPEN_DAY)
+            assert day
+            act = ask_to_cancel_bill if kind == "bills" else ask_to_cancel_payment
+            return act(uow, clock, found, day, "typed twice").id
+
+        found: uuid.UUID = in_books(prepare)(client, society, database)
+        with database.society_transaction(context_for(society), FakeAccess()) as uow:
+            day = str(uow.session.scalar(LATEST_OPEN_DAY))
+        for step in steps:
+            if step == "ask":
+                in_books(ask)(client, society, database)
+            elif step in ("approve", "record-paid"):
+                body = {"paid_on": day} if step == "record-paid" else None
+                url = f"{base(society)}/vendor-{kind}/{found}/{step}"
+                response = client.post(url, json=body)
+                assert response.is_success, response.text
+        if "second" in steps:
+            with database.society_transaction(context_for(society), FakeAccess()) as uow:
+                get_row(uow, table, found).approved_by = uuid.uuid7()
+        return found
+
+    return make
+
+
+def a_vendor_bill(*steps: str) -> Factory:
+    return a_vendor_document("bills", *steps)
+
+
+def a_vendor_payment(*steps: str) -> Factory:
+    return a_vendor_document("payments", *steps)
+
+
 def a_notice(*steps: str, send: bool = False) -> Factory:
     """For everyone, which includes the stranger."""
 
@@ -826,6 +947,38 @@ OBJECT_FACTORIES: dict[str, Factory] = {
     "updateGate": a_gate,
     "closeIncident": an_incident,
     "readMyNotification": a_notification,
+    "approveExpensePolicy": in_books(a_proposed_policy),
+    "refuseExpensePolicy": in_books(a_proposed_policy),
+    "getVendor": in_books(a_vendor),
+    "updateVendor": in_books(a_vendor),
+    "getVendorBank": in_books(a_vendor),
+    "proposeVendorBank": in_books(a_vendor),
+    "approveVendorBank": in_books(a_vendor_bank),
+    "refuseVendorBank": in_books(a_vendor_bank),
+    "getVendorBill": a_vendor_bill(),
+    "createVendorBillLink": a_vendor_bill("file"),
+    "updateVendorBill": a_vendor_bill(),
+    "submitVendorBill": a_vendor_bill(),
+    "withdrawVendorBill": a_vendor_bill("submit"),
+    "approveVendorBill": a_vendor_bill("submit"),
+    "rejectVendorBill": a_vendor_bill("submit"),
+    "secondVendorBill": a_vendor_bill("second", "approve"),
+    "requestVendorBillCancel": a_vendor_bill("submit", "approve"),
+    "cancelVendorBill": a_vendor_bill("submit", "approve", "ask"),
+    "refuseVendorBillCancel": a_vendor_bill("submit", "approve", "ask"),
+    "getVendorPayment": a_vendor_payment(),
+    "withdrawVendorPayment": a_vendor_payment(),
+    "approveVendorPayment": a_vendor_payment(),
+    "rejectVendorPayment": a_vendor_payment(),
+    "secondVendorPayment": a_vendor_payment("second", "approve"),
+    "recordVendorPaid": a_vendor_payment("approve"),
+    "requestVendorPaymentCancel": a_vendor_payment("approve", "record-paid"),
+    "cancelVendorPayment": a_vendor_payment("approve", "record-paid", "ask"),
+    "refuseVendorPaymentCancel": a_vendor_payment("approve", "record-paid", "ask"),
+    "submitBudget": in_books(a_budget(submit=False)),
+    "withdrawBudget": in_books(a_budget(submit=True)),
+    "approveBudget": in_books(a_budget(submit=True)),
+    "rejectBudget": in_books(a_budget(submit=True)),
     "updateChargeHead": in_books(a_charge),
     "addChargePrice": in_books(a_charge),
     "previewCharge": in_books(a_charge),
@@ -1014,6 +1167,14 @@ ADJUSTMENT = {
     "on": "2026-05-01",
     **REASON,
 }
+BILL = {
+    "vendor_id": SOMEBODY,
+    "their_number": "1",
+    "invoice_date": "2026-04-01",
+    "narration": "Lamp",
+    "lines": [],
+    "total": "10.00",
+}
 NOTICE: dict[str, Any] = {
     "kind": "general",
     "title": "Painting begins",
@@ -1022,7 +1183,33 @@ NOTICE: dict[str, Any] = {
     "show_until": "2027-02-01",
 }
 DOCUMENT = {"title": "Bye-laws", "category": "bye_laws", "audience": "everyone"}
+TAKEN_BACK = {"on": "2026-04-01", **REASON}
 BODIES: dict[str, dict[str, Any]] = {
+    "proposeExpensePolicy": {"decision": "meeting"},
+    "refuseExpensePolicy": REASON,
+    "createVendor": {"name": "Bright"},
+    "updateVendor": {"version": 1},
+    "proposeVendorBank": {"holder": "Bright", "account": "123456789", "ifsc": "EXMP0000001"},
+    "approveVendorBank": {"how": "called them"},
+    "refuseVendorBank": REASON,
+    "previewVendorBill": BILL,
+    "createVendorBill": BILL,
+    "updateVendorBill": {**BILL, "version": 1},
+    "rejectVendorBill": REASON,
+    "requestVendorBillCancel": TAKEN_BACK,
+    "refuseVendorBillCancel": REASON,
+    "prepareVendorPayment": {
+        "kind": "advance",
+        "method": "cash",
+        "money_account_id": SOMEBODY,
+        "purpose": "Lamp",
+    },
+    "rejectVendorPayment": REASON,
+    "recordVendorPaid": {"paid_on": "2026-04-01"},
+    "requestVendorPaymentCancel": TAKEN_BACK,
+    "refuseVendorPaymentCancel": REASON,
+    "saveBudget": {"year_id": SOMEBODY, "version": 0, "lines": []},
+    "rejectBudget": REASON,
     "createNotice": NOTICE,
     "updateNotice": {**NOTICE, "version": 1},
     "countNoticeAudience": NOTICE["audience"],
@@ -1354,6 +1541,14 @@ def test_every_operation_hides_objects_of_other_societies(
         if name in ("clearCheque", "bounceCheque"):
             with app_db.society_transaction(context_for(society_b), FakeAccess()) as uow:
                 body = {**(body or {}), "on": str(uow.session.scalar(LATEST_OPEN_DAY))}
+        if name in ("requestVendorBillCancel", "requestVendorPaymentCancel", "recordVendorPaid"):
+            with app_db.society_transaction(context_for(society_b), FakeAccess()) as uow:
+                field = "paid_on" if name == "recordVendorPaid" else "on"
+                body = {**(body or {}), field: str(uow.session.scalar(LATEST_OPEN_DAY))}
+        if name == "updateVendorBill":
+            with app_db.society_transaction(context_for(society_b), FakeAccess()) as uow:
+                bill = get_row(uow, VendorInvoice, ids[id_name])
+                body = {**(body or {}), "vendor_id": str(bill.vendor_id)}
         if name == "updateDeposit":
             fund = in_books(a_general_fund)(stranger, society_b, app_db)
             body = {**(body or {}), "fund_id": str(fund)}

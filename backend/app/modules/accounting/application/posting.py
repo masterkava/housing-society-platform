@@ -200,6 +200,9 @@ class DocumentKind(enum.StrEnum):
     DEBIT_NOTE = "debit_note"
     CREDIT_NOTE = "credit_note"
     RECEIPT = "receipt"
+    VENDOR_BILL = "vendor_bill"
+    VENDOR_CREDIT_NOTE = "vendor_credit_note"
+    PAYMENT_VOUCHER = "payment_voucher"
 
 
 # With the year and five digits this is 16 characters, the most that a tax document may have.
@@ -209,6 +212,9 @@ _PREFIXES = {
     DocumentKind.DEBIT_NOTE: "DN",
     DocumentKind.CREDIT_NOTE: "CN",
     DocumentKind.RECEIPT: "RC",
+    DocumentKind.VENDOR_BILL: "VB",
+    DocumentKind.VENDOR_CREDIT_NOTE: "VC",
+    DocumentKind.PAYMENT_VOUCHER: "PV",
 }
 
 

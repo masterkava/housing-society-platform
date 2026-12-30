@@ -63,6 +63,20 @@ MATRIX = {
     "billing.opening.prepare": "accountant",
     "billing.run.approve": "treasurer",
     "billing.run.prepare": "accountant",
+    "expenses.bank.approve": "treasurer",
+    "expenses.budget.approve": "treasurer",
+    "expenses.budget.prepare": "accountant",
+    "expenses.invoice.approve": "treasurer",
+    "expenses.invoice.prepare": "accountant facility_manager",
+    "expenses.invoice.read": "chairman secretary treasurer accountant facility_manager",
+    "expenses.invoice.second": "chairman",
+    "expenses.payment.approve": "treasurer",
+    "expenses.payment.prepare": "accountant",
+    "expenses.payment.read": "chairman secretary treasurer accountant",
+    "expenses.payment.second": "chairman",
+    "expenses.policy.approve": "chairman",
+    "expenses.policy.propose": "accountant",
+    "expenses.vendor.manage": "accountant",
     "payments.cancellation.approve": "treasurer",
     "payments.deposit.confirm": "treasurer accountant",
     "payments.receipt.read": "chairman secretary treasurer accountant",
@@ -126,7 +140,7 @@ def test_each_role_has_exactly_the_agreed_permissions() -> None:
 
 
 def test_a_society_administrator_has_no_permission_over_money() -> None:
-    money = {"accounting", "billing", "payments", "collections", "vendors"}
+    money = {"accounting", "billing", "payments", "expenses"}
     for permission in ROLE_PERMISSIONS[RoleKey.SOCIETY_ADMIN]:
         assert permission.split(".")[0] not in money
 
@@ -141,6 +155,13 @@ def test_nobody_both_prepares_and_approves_in_the_books() -> None:
         ("billing.adjustment.prepare", "billing.adjustment.second"),
         ("billing.adjustment.approve", "billing.adjustment.second"),
         ("payments.receipt.record", "payments.cancellation.approve"),
+        ("expenses.vendor.manage", "expenses.bank.approve"),
+        ("expenses.budget.prepare", "expenses.budget.approve"),
+        ("expenses.invoice.prepare", "expenses.invoice.approve"),
+        ("expenses.invoice.approve", "expenses.invoice.second"),
+        ("expenses.payment.prepare", "expenses.payment.approve"),
+        ("expenses.payment.approve", "expenses.payment.second"),
+        ("expenses.policy.propose", "expenses.policy.approve"),
     ):
         for role, granted in ROLE_PERMISSIONS.items():
             assert not {prepare, approve} <= granted, role

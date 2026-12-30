@@ -54,7 +54,7 @@ def sample_rows(society_id: uuid.UUID, clock: FakeClock) -> dict[str, Any]:
     account_id, item_id = uuid.uuid7(), uuid.uuid7()
     component_id, advance_id, credit_id, policy_id = (uuid.uuid7() for _ in range(4))
     head_id, run_id, invoice_id, note_id = (uuid.uuid7() for _ in range(4))
-    message_id, notice_id = uuid.uuid7(), uuid.uuid7()
+    message_id, vendor_id, vendor_item_id, notice_id = (uuid.uuid7() for _ in range(4))
     gate_id, pass_id = uuid.uuid7(), uuid.uuid7()
     payment_id, first = uuid.uuid7(), date(2027, 1, 1)
     # Of a bill or a note.
@@ -393,6 +393,49 @@ def sample_rows(society_id: uuid.UUID, clock: FakeClock) -> dict[str, Any]:
             "account_id": account_id, "year_id": year_id, "serial": 1, "number": "1",
             "receipt_date": first, "amount": 5, "advance": 0, "member": "m",
             "entry_id": entry_id, "created_at": now,
+        },
+        "expenses.expense_policy": {
+            **edited, "id": uuid.uuid7(), "restricted_second": True, "over_budget": "warn",
+            "decision": "d", "status": "proposed",
+        },
+        "expenses.vendor": {
+            **edited, "id": vendor_id, "party_id": party_id, "kind": "business",
+            "individual": False, "payment_days": 15, "active": True,
+        },
+        "expenses.vendor_bank": {
+            **edited, "id": uuid.uuid7(), "vendor_id": vendor_id, "holder": "h",
+            "account_encrypted": "x", "ifsc": "AAAA0000000", "status": "proposed",
+        },
+        "expenses.vendor_invoice": {
+            **edited, "id": uuid.uuid7(), "kind": "invoice", "vendor_id": vendor_id,
+            "their_number": "1", "number_key": "1", "invoice_date": first, "fiscal_year": 2026,
+            "due_on": first, "narration": "n", "lines": [], "total": 5, "reverse_charge": False,
+            "between_states": False, "tds_earlier": 0, "retention": 0, "status": "draft",
+            "second_reasons": [], "alone": False,
+        },
+        "expenses.payment_voucher": {
+            **edited, "id": uuid.uuid7(), "kind": "bills", "vendor_id": vendor_id,
+            "method": "cash", "money_account_id": bank_id, "items": [], "amount": 5, "tds": 0,
+            "net": 5, "purpose": "p", "status": "submitted", "second_reasons": [], "alone": False,
+        },
+        "expenses.vendor_item": {
+            "id": vendor_item_id, "society_id": society_id, "vendor_id": vendor_id,
+            "side": "payable", "fund_id": fund_id, "amount": 5, "taxed": False, "due_on": first,
+            "entered_on": first, "document_kind": "opening", "document_id": entry_id,
+            "entry_id": entry_id, "created_at": now,
+        },
+        "expenses.vendor_settlement": {
+            "id": uuid.uuid7(), "society_id": society_id, "item_id": vendor_item_id, "amount": 1,
+            "entered_on": first, "document_kind": "payment", "document_id": uuid.uuid7(),
+            "entry_id": entry_id, "created_at": now,
+        },
+        "expenses.withholding": {
+            **edited, "id": uuid.uuid7(), "vendor_id": vendor_id, "document_kind": "invoice",
+            "document_id": uuid.uuid7(), "rule": "contract", "section": "s", "base": 5, "rate": 2,
+            "amount": 1, "funds": {}, "withheld_on": first,
+        },
+        "expenses.budget": {
+            **edited, "id": uuid.uuid7(), "year_id": year_id, "lines": [], "status": "draft",
         },
         "announcements.notice": {
             **edited, "id": notice_id, "kind": "general", "title": "t", "body": "b",

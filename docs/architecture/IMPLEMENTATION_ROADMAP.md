@@ -152,6 +152,12 @@ Accepted when:
 - vendor ageing equals the payables control account;
 - TDS is recorded on a vendor advance and not deducted again on the invoice.
 
+*Built and tested with invented data on the server and in the office*: vendors with bank details that a second person confirms, bills with a scan and credit notes, approval by one or two offices, amounts held back, advances, payments for bills, advances and tax, budgets, ageing beside the books, and the registers of TDS and of GST on purchases. The three points above hold.
+
+*Outstanding, because they need people outside the project*: a chartered accountant confirms the TDS rates, limits, the rate without a PAN, the due days and the treatment of claimed GST. The society decides its limits for approval. Until then two people decide about everything.
+
+*Moved*: comparing payments with the bank statement (1C), a sign-in for vendors and work orders (release 4, with assets), TDS and GST returns as files for the government's portal and certificates for vendors (after the accountant's review), and alerts to those who have to approve (with the messages for complaints).
+
 **1E Notices, complaints, documents (M).** Can run in parallel after F2. It gives residents something useful early.
 Accepted when:
 - a notice reaches exactly its audience, with delivery status;

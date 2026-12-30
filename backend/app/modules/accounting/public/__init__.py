@@ -17,6 +17,7 @@ from app.modules.accounting.application.posting import (
     Posting,
     find_period,
     first_open_day,
+    lines_of,
     number_document,
     post,
 )
@@ -38,6 +39,7 @@ from app.modules.accounting.domain.ledger import (
     SubLedgerKind,
     Treatment,
     add_months,
+    swapped,
     totals,
 )
 
@@ -68,11 +70,13 @@ __all__ = [
     "find_period",
     "first_open_day",
     "line_problems",
+    "lines_of",
     "number_document",
     "periods_of",
     "post",
     "read_line",
     "store_line",
+    "swapped",
     "totals",
     "years_of",
 ]

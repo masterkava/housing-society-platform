@@ -11,6 +11,7 @@ from app.core.database import SocietyUnitOfWork
 from app.core.http import ClockDep, in_society, problem_responses, society_router
 from app.modules.access.public import names_of
 from app.modules.accounting.public import Books, Line, SubLedgerKind
+from app.modules.billing.api.dependencies import BillingDep
 from app.modules.billing.api.schemas import (
     AdvanceInput,
     AdvanceView,
@@ -186,8 +187,8 @@ def post_reject(uow: Approves, clock: ClockDep, body: ReasonInput) -> OpeningSta
     summary="Approve it. It becomes the first entry, and every due an open item, for good",
     responses=CONFLICT,
 )
-def post_post(uow: Approves, clock: ClockDep) -> OpeningState:
-    post_opening(uow, clock)
+def post_post(uow: Approves, clock: ClockDep, billing: BillingDep) -> OpeningState:
+    post_opening(uow, clock, billing.after_opening)
     return _state(uow, clock)
 
 

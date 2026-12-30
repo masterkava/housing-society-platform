@@ -80,7 +80,7 @@ layers = [
     "app.entrypoints",
     "app.modules.system",
     "app.modules.announcements",
-    "app.modules.payments",
+    "app.modules.expenses : app.modules.payments",
     "app.modules.billing",
     "app.modules.accounting : app.modules.residency : app.modules.visitors",
     "app.modules.documents",
@@ -233,6 +233,17 @@ protected_modules = [
 allowed_importers = ["app.modules.payments", "app.entrypoints"]
 
 [[tool.importlinter.contracts]]
+name = "Only the public part of expenses is used by others"
+type = "protected"
+protected_modules = [
+    "app.modules.expenses.domain",
+    "app.modules.expenses.application",
+    "app.modules.expenses.infrastructure",
+    "app.modules.expenses.api",
+]
+allowed_importers = ["app.modules.expenses", "app.entrypoints"]
+
+[[tool.importlinter.contracts]]
 name = "Only the public part of announcements is used by others"
 type = "protected"
 protected_modules = [
@@ -273,6 +284,7 @@ source_modules = [
     "app.modules.accounting.domain",
     "app.modules.announcements.domain",
     "app.modules.billing.domain",
+    "app.modules.expenses.domain",
     "app.modules.identity.domain",
     "app.modules.notifications.domain",
     "app.modules.people.domain",

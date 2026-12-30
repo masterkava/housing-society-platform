@@ -32,6 +32,8 @@ months are billed. The next bills, a correction, a cheque and an unexplained tra
 - A statement prints without the rest of the page. The browser can save it as a PDF.
 - The pages about bills and receipts are in `src/features/billing`. A price is shown flat by flat before
   it is saved, and a bill flat by flat before it is issued. What both apps say about them is in `@hsp/domain`.
+- The pages about vendors, their bills and the budget are in `src/features/expenses`. While a bill is typed,
+  the server works out tax, advances and warnings. Approve appears only for somebody who may do it.
 - A file goes from the browser straight to the storage, with `uploadFile` from `@hsp/society-client`. Any page
   that takes a file uses it. The storage is another site, so name it when you build:
   `FILE_STORAGE_ORIGIN=https://files.example.com pnpm build`. Without it the browser refuses uploads. The

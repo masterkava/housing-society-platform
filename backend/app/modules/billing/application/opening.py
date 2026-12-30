@@ -10,7 +10,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import date
 from decimal import Decimal
-from typing import Any
+from typing import Any, Protocol
 
 from sqlalchemy import select
 
@@ -58,6 +58,27 @@ CONTROLS = {
     SystemKey.MEMBER_RECEIVABLES: "dues",
     SystemKey.ADVANCES_RECEIVED: "advances",
 }
+
+
+# On the other side these would mean that a vendor owes the society, which a bill has to say.
+OF_VENDORS = {
+    SystemKey.VENDOR_PAYABLES: -1,
+    SystemKey.RETENTION_PAYABLE: -1,
+    SystemKey.VENDOR_ADVANCES: 1,
+}
+
+
+class AfterOpening(Protocol):
+    """Lets a module above this one take over its part of the old balances."""
+
+    def __call__(
+        self,
+        uow: SocietyUnitOfWork,
+        clock: Clock,
+        entry_id: uuid.UUID,
+        on: date,
+        lines: Sequence[Line],
+    ) -> None: ...
 
 
 class OpeningNotOpen(Conflict):
@@ -190,6 +211,12 @@ def _line_problems(
             code, message = "added_by_program", "The program adds these lines"
         elif account.system_key == SystemKey.OTHER_RECEIVABLES:
             code, message = "not_offered", "Choose something else"
+        elif (
+            account.system_key
+            and (side := OF_VENDORS.get(SystemKey(account.system_key)))
+            and side * (line.debit - line.credit) < 0
+        ):
+            code, message = "other_side", "Enter this on the other side"
         elif whole_year and account.type in (AccountType.INCOME, AccountType.EXPENSE):
             code, message = "year_starts_empty", "A new year starts without income and expenses"
         else:
@@ -329,7 +356,9 @@ def reject_opening(uow: SocietyUnitOfWork, clock: Clock, reason: str) -> Opening
     return row
 
 
-def post_opening(uow: SocietyUnitOfWork, clock: Clock) -> OpeningBalance:
+def post_opening(
+    uow: SocietyUnitOfWork, clock: Clock, after: Sequence[AfterOpening] = ()
+) -> OpeningBalance:
     uow.authorise(APPROVE_OPENING)
     require_recent_second_factor(uow, clock)
     row = _open(uow, "submitted")
@@ -352,6 +381,8 @@ def post_opening(uow: SocietyUnitOfWork, clock: Clock) -> OpeningBalance:
         ),
     )
     _add_items(uow, clock, row, details, known, accounts, entry.id, examined.on)
+    for take_over in after:
+        take_over(uow, clock, entry.id, examined.on, details.lines)
     row.status, row.entry_id = "posted", entry.id
     row.decided_at, row.decided_by = clock.now(), uow.context.actor.user_id
     uow.session.flush()

@@ -18,7 +18,7 @@ const TYPES: Record<string, string> = {
 export const TAKEN_FILES = Object.keys(TYPES).map((ending) => `.${ending}`).join(",");
 
 /** Browsers differ in what they call a file, so its ending counts first. */
-const typeOf = (name: string, given: string) =>
+export const typeOf = (name: string, given = "") =>
   TYPES[/\.([^.]+)$/.exec(name)?.[1]?.toLowerCase() ?? ""] ?? (given || "application/octet-stream");
 
 /** Sends a file and has it examined. It gives the id that a document or a complaint then names once.
@@ -70,20 +70,27 @@ export async function readPaper(
 const SHOWN = ["application/pdf", "image/jpeg", "image/png"];
 
 /** Opens a paper in a browser: in a new tab if browsers can show it, and otherwise as a download. */
-export async function showPaper(api: SocietyApi, path: Path, paper: Paper, number?: number): Promise<void> {
+export const showPaper = (api: SocietyApi, path: Path, paper: Paper, number?: number): Promise<void> =>
+  showFile(paper, () => readPaper(api, path, paper, number));
+
+/** The same for a file of another page, which asks for its address itself. */
+export async function showFile(
+  file: { file_name: string; content_type: string },
+  find: () => Promise<{ url: string } | { content: ArrayBuffer }>,
+): Promise<void> {
   // Browsers allow a new tab only during the click, so it opens before the answer is here.
-  const tab = SHOWN.includes(paper.content_type) ? window.open("", "_blank") : null;
+  const tab = SHOWN.includes(file.content_type) ? window.open("", "_blank") : null;
   if (tab) tab.opener = null;
   try {
-    const found = await readPaper(api, path, paper, number);
+    const found = await find();
     if ("url" in found) {
       if (tab) tab.location.replace(found.url);
-      else save(found.url, paper.file_name);
+      else save(found.url, file.file_name);
       return;
     }
-    const url = URL.createObjectURL(new Blob([found.content], { type: paper.content_type }));
+    const url = URL.createObjectURL(new Blob([found.content], { type: file.content_type }));
     if (tab) tab.location.replace(url);
-    else save(url, paper.file_name);
+    else save(url, file.file_name);
     // The tab has read it by then. Afterwards nothing on this page leads to it.
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
   } catch (error) {

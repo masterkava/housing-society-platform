@@ -14,9 +14,11 @@ from app.modules.accounting.application.periods import ask_to_close
 from app.modules.accounting.application.vouchers import VoucherDetails, save_voucher
 from app.modules.accounting.domain.ledger import EntryType
 from app.modules.identity.infrastructure.tables import UserSession
+from app.modules.identity.public import ContactVault
 from app.shared.dates import india_date
 from devtools.example_year import ExampleBooks, G, Written, lines_of
 from devtools.local_bills import ExampleBills, bill_months
+from devtools.local_expenses import ExampleExpenses
 
 
 def keep_example_books(
@@ -25,8 +27,10 @@ def keep_example_books(
     clock: Clock,
     society_id: uuid.UUID,
     people: Mapping[str, uuid.UUID],
+    vault: ContactVault,
 ) -> None:
-    """`people` holds the accountant and the treasurer. Does nothing if there are books already."""
+    """`people` holds the accountant, treasurer and chairman. Does nothing if there are books
+    already."""
     now = clock.now()
     # Posting asks for a recent second factor. These sessions end when the books are written.
     sessions = {role: uuid.uuid7() for role in people}
@@ -57,7 +61,7 @@ def keep_example_books(
     with as_("accountant") as uow:
         started = bool(years_of(uow))
     if not started:
-        _write(ExampleBooks(as_, clock), india_date(now))
+        _write(ExampleBooks(as_, clock, vault), india_date(now))
     with identity_side.transaction() as session:
         for session_id in sessions.values():
             row = session.get_one(UserSession, session_id)
@@ -74,6 +78,7 @@ def _write(example: ExampleBooks, today: date) -> None:
     example.write(day, billed_from=bill_months(day)[0])
     example.open_month_of(day)
     ExampleBills(example, day).write()
+    ExampleExpenses(example, day).write()
     month = (day.year - 2026) * 12 + day.month - 3
     for number in range(1, month - 3):
         example.close(number)

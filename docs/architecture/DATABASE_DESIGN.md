@@ -131,14 +131,15 @@ Class: P platform, A platform data about one society, U user, S society, B bridg
 | `payments.bank_statement`, `statement_line` | Line fingerprint unique per bank account |
 | `payments.reconciliation` | Bank account, as-of date, book and bank balances, prepared by, completed at |
 | `payments.reconciliation_match` | Reconciliation, statement lines to ledger lines, amount, matched by |
-| `expenses.vendor` | PAN and GSTIN, bank details (encrypted) |
-| `expenses.vendor_invoice`, `vendor_invoice_line` | Vendor invoice number unique per vendor and financial year. Retention amount and release date |
-| `expenses.vendor_advance`, `vendor_credit_note` | Vendor, amount, journal entry |
-| `expenses.withholding` | Vendor, invoice or advance, section, base, rate, amount, deposited on |
-| `expenses.expense_claim` | Claimant, amount, document, approval |
-| `expenses.approval_step` | Document, required office, decision |
-| `expenses.payment_voucher`, `payable_allocation` | Vendor payments, advances and credit notes against invoices |
-| `expenses.budget`, `budget_line` | Account, fund, period, amount |
+| `expenses.expense_policy` | Limits for one and for two offices, restricted funds, over budget, decision, status |
+| `expenses.vendor` | Party, kind (business or claimant), GSTIN, usual tax. The PAN is encrypted, its last characters are not |
+| `expenses.vendor_bank` | Holder, IFSC, account (encrypted), how the vendor confirmed it, status |
+| `expenses.vendor_invoice` | Bill or credit note, with its lines as JSON as in a voucher (ADR-038), figures, who decided, and the scan. Vendor invoice number unique per vendor and financial year |
+| `expenses.payment_voucher` | Payment of bills, advance or tax: what it settles, method, who decided, day and reference |
+| `expenses.vendor_item` | What is owed, held back or paid in advance, with its fund and due day. Insert only |
+| `expenses.vendor_settlement` | Each amount that reduces an item, by payment, credit note, advance or cancellation. Insert only |
+| `expenses.withholding` | Vendor, document, section, base, rate, amount, the payment that deposited it |
+| `expenses.budget` | Year, status, decision, and lines of account, fund and amount as JSON |
 
 ### Operations, community, governance
 

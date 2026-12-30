@@ -382,11 +382,17 @@ From 15 October 2026, certain UPI merchant payments above ₹2,000 carry a merch
 
 ## 11. Expenses and payables
 
-1. A vendor invoice is entered with its document, expense account, fund, cost centre and tax details.
+1. A vendor invoice is entered with its document, expense account, fund, cost centre and tax details. Members who are paid back what they spent are vendors of another kind, and their claim is entered as a bill.
 2. Budget availability is shown. Over-budget spending follows the society's rule: warn, or need another approval.
 3. Approval routes depend on amount and fund. Some states also limit what a committee can spend without the general body, which the profile supplies.
 4. Approval posts the payable, and a separate payment voucher settles it. The platform records payments and does not initiate bank transfers.
 5. TDS is due when the vendor is credited or paid, whichever comes first, so an advance can trigger it. A withholding record links each deduction to its vendor invoice or advance. Rates come from a dated table under the Income-tax Act, 2025, which replaced the 1961 Act from 1 April 2026 (**CA**).
+6. A bill first uses the advances of the same vendor and fund, those that were taxed already before the others. Tax is worked out on the rest, so nothing is deducted twice.
+7. Without a decision of the society, two people decide about every amount, a restricted fund needs the second office and a resolution, and going over the budget is a warning. The society's own rules are proposed by one person and approved by another. They may let one person decide up to an amount.
+8. The figures are kept when a bill is handed in and compared when it is approved. If an advance or a tax limit has changed them in between, the bill goes back.
+9. An amount held back until work has proved good is a liability of its own with its own day. TDS is deducted on the whole bill.
+10. A bill or payment that was wrong is cancelled by an opposite entry, which a second person approves. It has to be free first: nothing paid with it, and its tax not deposited.
+11. Vouchers cannot touch the accounts of vendors, so vendor ageing always equals them. Opening balances of vendors are taken over once, with the opening entry.
 
 ## 12. Bank reconciliation
 

@@ -17,6 +17,7 @@ from app.core.config import ApiSettings
 from app.core.context import SYSTEM, SocietyContext
 from app.core.database import Database, SocietyUnitOfWork
 from app.entrypoints.api import build_identity
+from app.entrypoints.composition import build_vault
 from app.modules.access.domain.catalogue import OFFICES
 from app.modules.access.infrastructure.tables import RoleAssignment, SocietyMembership
 from app.modules.access.public import RoleKey
@@ -153,7 +154,8 @@ def seed(settings: ApiSettings, platform_database_url: str, files: LocalFiles) -
         identity_side,
         SystemClock(),
         GREEN_PARK,
-        {"accountant": ESHA, "treasurer": CHITRA},
+        {"accountant": ESHA, "treasurer": CHITRA, "chairman": DEVAN},
+        build_vault(settings),
     )
     with society_side.society_transaction(
         SocietyContext(GREEN_PARK, SYSTEM, "local-seed"), DenyAll()

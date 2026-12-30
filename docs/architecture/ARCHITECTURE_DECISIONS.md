@@ -333,6 +333,14 @@ All records have status **Proposed** until the product owner approves the bluepr
 - **Decision**: one kind of stored file for all modules, behind the ports `FileStore` and `FileScanner`. It is checked when the client asks, outside any transaction, and what passed is stored again under its checksum. Ordinary documents get a signed URL for five minutes. Those of the committee and of a flat are sent by the API. A paper of a flat names the ownership, and if wanted the household, of the day it was added. `documents` therefore stands above `property`. Who may read a document is one column, not a table of rules.
 - **Trade-offs**: the API carries the bytes of restricted files, at most 20 MB each. After a sale the office has to add a paper again for the buyer. A document with several groups of readers would need the table after all.
 
+## ADR-043 A vendor's account is items and settlements, and approval is part of the document
+
+- **Context**: DATABASE_DESIGN planned separate tables for advances, credit notes, claims, allocations, invoice lines and steps of approval. Ageing has to equal the control accounts on any day, and tax on an advance must not be deducted again.
+- **Options**: the planned tables, each with its own rules; one record of what is open and what reduces it, as `billing` has with components and credits (ADR-040).
+- **Decision**: whatever a vendor is owed, has held back or received in advance is a `vendor_item`, and whatever reduces it is a `vendor_settlement` with the day it was entered. Both are insert only. An advance remembers whether it was taxed. A claim is a bill of a vendor of kind claimant. Lines are JSON in the document, because the journal has them once it is posted. A document needs at most two decisions, so who decided stands in its own columns. Accounts of vendors accept entries from `expenses` only.
+- **Rationale**: ageing, what can be paid and the comparison with the books come from one query, and cancelling adds rows and changes none.
+- **Trade-offs**: a route with more than two offices needs a table of steps after all. Reports by line read the journal, not the bills. If one person decides under the rule for small amounts, the journal shows no second name, and the bill shows that one person was enough.
+
 ## Open decisions
 
 Product-owner decisions are listed in [RISKS_AND_ASSUMPTIONS.md](RISKS_AND_ASSUMPTIONS.md). Technical choices that can wait:

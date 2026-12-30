@@ -10,6 +10,7 @@ import app.modules.audit.infrastructure.tables
 import app.modules.billing.infrastructure.tables
 import app.modules.committee.infrastructure.tables
 import app.modules.documents.infrastructure.tables
+import app.modules.expenses.infrastructure.tables
 import app.modules.identity.infrastructure.tables
 import app.modules.notifications.infrastructure.tables
 import app.modules.payments.infrastructure.tables
@@ -28,6 +29,7 @@ from app.modules.access.application.invitations import FirstAdministratorInviter
 from app.modules.access.public import AccessControl, AppointedRoles
 from app.modules.accounting.api.dependencies import AccountingHttp
 from app.modules.announcements.public import NOTICE_DUE, NoticeSender
+from app.modules.billing.api.dependencies import BillingHttp
 from app.modules.billing.public import (
     BILL_BATCH_DUE,
     BillIssuer,
@@ -36,6 +38,7 @@ from app.modules.billing.public import (
     open_items_agree,
 )
 from app.modules.committee.public import OfficeRoles
+from app.modules.expenses.public import bring_vendors, vendor_items_agree
 from app.modules.identity.public import ContactVault
 from app.modules.notifications.public import MESSAGE_DUE, AlertProvider, AlertSender
 from app.modules.platform.public import ADMINISTRATOR_INVITED
@@ -49,8 +52,15 @@ def build_access(clock: Clock) -> AccessControl:
 
 
 def build_accounting() -> AccountingHttp:
-    """What members owe has names and a check of its own."""
-    return AccountingHttp(names=(ReceivableNames(),), checks=(open_items_agree, bills_complete))
+    """What members and vendors are owed or owe has names and checks of its own."""
+    return AccountingHttp(
+        names=(ReceivableNames(),),
+        checks=(open_items_agree, bills_complete, vendor_items_agree),
+    )
+
+
+def build_billing() -> BillingHttp:
+    return BillingHttp(after_opening=(bring_vendors,))
 
 
 def build_vault(settings: ContactSettings) -> ContactVault:

@@ -29,6 +29,13 @@ import { FundsPage } from "../features/books/funds";
 import { OpeningPage } from "../features/books/opening";
 import { ReportsPage, reportSearch } from "../features/books/reports";
 import { EditVoucherPage, EntryPage, VoucherPage, VouchersPage } from "../features/books/vouchers";
+import { EditBillPage } from "../features/expenses/bill-form";
+import { VendorBillPage, vendorBillSearch, VendorBillsPage } from "../features/expenses/bills";
+import { BudgetPage } from "../features/expenses/budget";
+import { NewPaymentPage, VendorPaymentPage, vendorPaymentSearch, VendorPaymentsPage } from "../features/expenses/payments";
+import { SpendingReportsPage, spendingSearch } from "../features/expenses/reports";
+import { SpendingRulesPage } from "../features/expenses/rules";
+import { VendorPage, VendorsPage } from "../features/expenses/vendors";
 import { BuildingsPage } from "../features/buildings";
 import { CommitteePage } from "../features/committee";
 import { DocumentPage, DocumentsPage } from "../features/documents";
@@ -112,6 +119,8 @@ function SocietyFrame() {
   const seesJournal = useMay("accounting.journal.read");
   const seesDues = useMay("billing.account.read");
   const seesReceipts = useMay("payments.receipt.read");
+  const seesVendorBills = useMay("expenses.invoice.read");
+  const seesVendorPayments = useMay("expenses.payment.read");
   const seesVisitors = useMay("visitors.entry.read");
   const seesIncidents = useMay("visitors.incident.read");
   const params = { societyId };
@@ -206,6 +215,35 @@ function SocietyFrame() {
             </Link>
             <Link to="/s/$societyId/charges" params={params}>
               {m.billingNav.charges}
+            </Link>
+          </>
+        )}
+        {seesVendorBills && (
+          <>
+            <span className="nav-part">{m.expensesNav.label}</span>
+            <Link to="/s/$societyId/vendor-bills" params={params}>
+              {m.expensesNav.bills}
+            </Link>
+            {seesVendorPayments && (
+              <Link to="/s/$societyId/vendor-payments" params={params}>
+                {m.expensesNav.payments}
+              </Link>
+            )}
+            <Link to="/s/$societyId/vendors" params={params}>
+              {m.expensesNav.vendors}
+            </Link>
+            {seesVendorPayments && (
+              <>
+                <Link to="/s/$societyId/budget" params={params}>
+                  {m.expensesNav.budget}
+                </Link>
+                <Link to="/s/$societyId/spending-reports" params={params}>
+                  {m.expensesNav.reports}
+                </Link>
+              </>
+            )}
+            <Link to="/s/$societyId/spending-rules" params={params}>
+              {m.expensesNav.rules}
             </Link>
           </>
         )}
@@ -463,6 +501,92 @@ const visitors = createRoute({
 });
 const gate = createRoute({ getParentRoute: () => society, path: "/gate", component: GatePage });
 
+const one = (name: string) => (search: Record<string, unknown>) =>
+  typeof search[name] === "string" ? search[name] : undefined;
+const vendorBills = createRoute({
+  getParentRoute: () => society,
+  path: "/vendor-bills",
+  component: function Bills() {
+    return <VendorBillsPage show={vendorBills.useSearch().show} />;
+  },
+  validateSearch: vendorBillSearch,
+});
+const newVendorBill = createRoute({
+  getParentRoute: () => society,
+  path: "/vendor-bills/new",
+  component: function New() {
+    const { against } = newVendorBill.useSearch();
+    return <EditBillPage key={against} against={against} />;
+  },
+  validateSearch: (search: Record<string, unknown>): { against?: string } => {
+    const against = one("against")(search);
+    return against ? { against } : {};
+  },
+});
+const vendorBill = createRoute({
+  getParentRoute: () => society,
+  path: "/vendor-bills/$billId",
+  component: function One() {
+    const { billId } = vendorBill.useParams();
+    return <VendorBillPage key={billId} billId={billId} />;
+  },
+});
+const editVendorBill = createRoute({
+  getParentRoute: () => society,
+  path: "/vendor-bills/$billId/edit",
+  component: function Edit() {
+    const { billId } = editVendorBill.useParams();
+    return <EditBillPage key={billId} billId={billId} />;
+  },
+});
+const vendorPayments = createRoute({
+  getParentRoute: () => society,
+  path: "/vendor-payments",
+  component: function Payments() {
+    return <VendorPaymentsPage show={vendorPayments.useSearch().show} />;
+  },
+  validateSearch: vendorPaymentSearch,
+});
+const newVendorPayment = createRoute({
+  getParentRoute: () => society,
+  path: "/vendor-payments/new",
+  component: function New() {
+    const { vendor } = newVendorPayment.useSearch();
+    return <NewPaymentPage key={vendor} vendorId={vendor} />;
+  },
+  validateSearch: (search: Record<string, unknown>): { vendor?: string } => {
+    const vendor = one("vendor")(search);
+    return vendor ? { vendor } : {};
+  },
+});
+const vendorPayment = createRoute({
+  getParentRoute: () => society,
+  path: "/vendor-payments/$paymentId",
+  component: function One() {
+    const { paymentId } = vendorPayment.useParams();
+    return <VendorPaymentPage key={paymentId} paymentId={paymentId} />;
+  },
+});
+const vendors = createRoute({ getParentRoute: () => society, path: "/vendors", component: VendorsPage });
+const vendor = createRoute({
+  getParentRoute: () => society,
+  path: "/vendors/$vendorId",
+  component: function One() {
+    const { vendorId } = vendor.useParams();
+    return <VendorPage key={vendorId} vendorId={vendorId} />;
+  },
+});
+const budget = createRoute({ getParentRoute: () => society, path: "/budget", component: BudgetPage });
+const spendingReports = createRoute({
+  getParentRoute: () => society,
+  path: "/spending-reports",
+  component: function Reports() {
+    return <SpendingReportsPage show={spendingReports.useSearch().show} />;
+  },
+  validateSearch: spendingSearch,
+});
+const spendingRules = createRoute({ getParentRoute: () => society, path: "/spending-rules", component: SpendingRulesPage });
+
 const createAppRouter = (history?: RouterHistory) =>
   createRouter({
     routeTree: root.addChildren([
@@ -510,6 +634,18 @@ const createAppRouter = (history?: RouterHistory) =>
         newReceipt,
         payment,
         receipt,
+        vendorBills,
+        newVendorBill,
+        vendorBill,
+        editVendorBill,
+        vendorPayments,
+        newVendorPayment,
+        vendorPayment,
+        vendors,
+        vendor,
+        budget,
+        spendingReports,
+        spendingRules,
         visitors,
         gate,
       ]),

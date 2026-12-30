@@ -28,6 +28,10 @@ class ContactVault:
             contact.kind, self.hash(contact), self._cipher.encrypt(contact.value)
         )
 
+    def protect_text(self, value: str) -> str:
+        """Something else that nobody may read in the database, such as a bank account."""
+        return self._cipher.encrypt(value)
+
     def reveal(self, encrypted: str) -> str:
         """The full number or address. The caller decides who may see it."""
         return self._cipher.decrypt(encrypted)

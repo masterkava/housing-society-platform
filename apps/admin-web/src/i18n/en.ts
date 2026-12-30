@@ -4,6 +4,7 @@ import { billing } from "./en-billing";
 import { books } from "./en-books";
 import { notices } from "./en-notices";
 import { documents } from "./en-documents";
+import { expenses } from "./en-expenses";
 import { gate } from "./en-gate";
 
 /** Every text of the app. What both apps say is in `labels` of `@hsp/domain`. Another
@@ -12,6 +13,7 @@ export const en = {
   ...labels,
   ...books,
   ...billing,
+  ...expenses,
   ...notices,
   ...documents,
   ...gate,

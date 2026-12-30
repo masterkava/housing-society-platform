@@ -7,7 +7,7 @@ were added up by hand. No accountant has checked them yet: TESTING_STRATEGY asks
 import uuid
 from collections.abc import Callable, Sequence
 from contextlib import AbstractContextManager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from decimal import Decimal
 
@@ -47,6 +47,24 @@ from app.modules.billing.application.opening import (
     submit_opening,
 )
 from app.modules.billing.public import open_items_agree
+from app.modules.expenses.application.bills import (
+    BillDetails,
+    LineInput,
+    approve_bill,
+    save_bill,
+    submit_bill,
+)
+from app.modules.expenses.application.payments import (
+    PaymentDetails,
+    approve_payment,
+    list_payables,
+    prepare_payment,
+    record_paid,
+)
+from app.modules.expenses.application.registers import tds_register
+from app.modules.expenses.application.vendors import VendorDetails, change_vendor, list_vendors
+from app.modules.expenses.public import bring_vendors, vendor_items_agree
+from app.modules.identity.public import ContactVault
 from app.modules.people.infrastructure.tables import Party
 from app.modules.property.infrastructure.tables import OwnershipShare, OwnershipTenure
 from app.modules.society.application.units import NewUnit, insert_units
@@ -279,6 +297,7 @@ class ExampleBooks:
 
     as_: As
     clock: Clock
+    vault: ContactVault
 
     def start(self) -> None:
         with self.as_("accountant") as uow:
@@ -321,7 +340,20 @@ class ExampleBooks:
             save_opening(uow, self.clock, details, 0)
             submit_opening(uow, self.clock)
         with self.as_("treasurer") as uow:
-            post_opening(uow, self.clock)
+            post_opening(uow, self.clock, (bring_vendors,))
+        with self.as_("accountant") as uow:
+            (guards,) = list_vendors(uow)
+            # An invented number. Without one, much more tax would have to be kept back.
+            about = VendorDetails("business", False, None, "AAAFE0001Z", "contract", 15)
+            change_vendor(
+                uow,
+                self.clock,
+                self.vault,
+                guards.vendor.id,
+                guards.vendor.version,
+                about,
+                keep_pan=False,
+            )
 
     def write(self, until: date, *, billed_from: date | None = None) -> None:
         """Every voucher dated up to this day. Months open as they are needed. From a month that
@@ -335,6 +367,12 @@ class ExampleBooks:
             self.enter(one)
 
     def enter(self, one: Written) -> uuid.UUID:
+        used = {side[0]: Decimal(side[2]) for side in one.sides}
+        # What concerns a vendor is not written as a voucher.
+        if "2020" in used and "5010" in used:
+            return self.bill_of_guards(one, used["5010"])
+        if "2020" in used or "2130" in used:
+            return self.pay(one, "bills" if "2020" in used else "tax")
         voucher = self.prepare(one)
         entry = self.approve(voucher)
         if one.taken_back:
@@ -344,6 +382,51 @@ class ExampleBooks:
                 ).id
             self.approve(back)
         return entry
+
+    def bill_of_guards(self, one: Written, amount: Decimal) -> uuid.UUID:
+        with self.as_("accountant") as uow:
+            books = Books(uow)
+            account = next(row.id for row in books.accounts.values() if row.code == "5010")
+            details = BillDetails(
+                self.guards(uow),
+                f"EEG/{one.on:%y%m}",
+                one.on,
+                one.narration,
+                [LineInput(account, books.general.id, amount)],
+                amount,
+                tds_rule="contract",
+            )
+            bill = save_bill(uow, self.clock, details).id
+            submit_bill(uow, self.clock, bill)
+        with self.as_("treasurer") as uow:
+            entry = approve_bill(uow, self.clock, bill).entry_id
+            assert entry is not None  # noqa: S101
+            return entry
+
+    def pay(self, one: Written, kind: str) -> uuid.UUID:
+        """All that the guards are owed, or all the tax that was kept back until then."""
+        with self.as_("accountant") as uow:
+            bank = next(row.id for row in Books(uow).accounts.values() if row.code == "1020")
+            details = PaymentDetails(kind, "bank_transfer", bank, one.narration)
+            if kind == "bills":
+                guards = self.guards(uow)
+                items = {row.left.item.id: row.free for row in list_payables(uow, guards)}
+                details = replace(details, vendor_id=guards, items=items)
+            else:
+                taxes = tuple(row.tax.id for row in tds_register(uow, end=one.on, unpaid=True))
+                details = replace(details, withholding_ids=taxes)
+            payment = prepare_payment(uow, self.clock, details).id
+        with self.as_("treasurer") as uow:
+            approve_payment(uow, self.clock, payment)
+        with self.as_("accountant") as uow:
+            reference = f"UTR{one.on:%y%m%d}"
+            entry = record_paid(uow, self.clock, payment, one.on, reference).entry_id
+            assert entry is not None  # noqa: S101
+            return entry
+
+    @staticmethod
+    def guards(uow: SocietyUnitOfWork) -> uuid.UUID:
+        return next(one.vendor.id for one in list_vendors(uow) if one.name == GUARDS)
 
     def prepare(self, one: Written) -> uuid.UUID:
         with self.as_("accountant") as uow:
@@ -377,7 +460,7 @@ class ExampleBooks:
                 request,
                 approve=True,
                 reason="Compared with the bank",
-                more=(open_items_agree,),
+                more=(open_items_agree, vendor_items_agree),
             )
 
     def finish_year(self) -> None:

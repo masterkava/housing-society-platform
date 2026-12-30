@@ -58,6 +58,10 @@ from app.shared.pagination import Page, encode_cursor
 SOURCE = "accounting.voucher"
 # What people may write themselves.
 WRITTEN = frozenset({EntryType.ORDINARY, EntryType.AUDIT_ADJUSTMENT, EntryType.APPROPRIATION})
+# Each rupee on these belongs to a bill, a payment or an opening balance.
+OF_VENDORS = frozenset(
+    {SystemKey.VENDOR_PAYABLES, SystemKey.VENDOR_ADVANCES, SystemKey.RETENTION_PAYABLE}
+)
 
 
 class VoucherNotOpen(Conflict):
@@ -210,6 +214,10 @@ def _use_problems(books: Books, new: VoucherDetails) -> list[FieldError]:
         elif account.control == SubLedgerKind.RECEIVABLE_ACCOUNT:
             problems.append(
                 FieldError(field, "from_bills_only", "Bills and receipts change what members owe")
+            )
+        elif account.system_key in OF_VENDORS:
+            problems.append(
+                FieldError(field, "from_expenses_only", "Bills of vendors and payments change this")
             )
         elif new.entry_type is not EntryType.ORDINARY:
             continue

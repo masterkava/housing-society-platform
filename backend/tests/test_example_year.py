@@ -7,7 +7,7 @@ program. A chartered accountant still has to confirm them.
 import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
-from datetime import date
+from datetime import UTC, date, datetime
 from typing import Any
 
 import pytest
@@ -25,6 +25,8 @@ YEAR = "since=2026-04-01&until=2027-03-31"
 
 @pytest.fixture
 def example(town: Town) -> tuple[ExampleBooks, Bookkeeping]:
+    # Bills and payments are written down after they happened.
+    town.clock.current = datetime(2027, 4, 1, 10, 0, tzinfo=UTC)
     books = staff_of(town, town.society())
     people = {"accountant": books.accountant, "treasurer": books.treasurer}
 
@@ -35,7 +37,7 @@ def example(town: Town) -> tuple[ExampleBooks, Bookkeeping]:
         with town.app_db.society_transaction(context, FakeAccess()) as uow:
             yield uow
 
-    keeper = ExampleBooks(as_, town.clock)
+    keeper = ExampleBooks(as_, town.clock, town.access.vault)
     keeper.start()
     keeper.bring_old_balances()
     books.learn()

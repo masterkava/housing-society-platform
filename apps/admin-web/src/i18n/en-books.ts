@@ -93,6 +93,7 @@ export const books = {
       numbers: "No entry number is missing",
       closed_periods: "Closed months are untouched",
       open_items: "What each flat owes adds up to the books",
+      vendor_items: "What each vendor is owed adds up to the books",
       bills_complete: "No bill or note number is missing",
     } as Record<string, string>,
     right: "Right",
