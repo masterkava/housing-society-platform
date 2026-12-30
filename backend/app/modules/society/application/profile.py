@@ -6,6 +6,7 @@ from sqlalchemy import select
 
 from app.core.clock import Clock
 from app.core.database import SocietyUnitOfWork
+from app.core.paper import Letterhead
 from app.core.records import Stale, apply, created, touch
 from app.modules.audit.public import record_audit, text_changes
 from app.modules.platform.public import (
@@ -43,6 +44,23 @@ def financial_year_start_month(uow: SocietyUnitOfWork) -> int:
     """April, unless the society's details say otherwise."""
     details = _load(uow).details
     return details.financial_year_start_month if details else 4
+
+
+def letterhead(uow: SocietyUnitOfWork) -> Letterhead:
+    """What stands at the top of a paper. Whoever may have the paper may read this."""
+    found = _load(uow)
+    details = found.details
+    if details is None:
+        return Letterhead(found.registration.name)
+    numbers = (
+        ("Registration number", details.registration_number),
+        ("GSTIN", details.gstin),
+    )
+    lines = (
+        " ".join(one for one in (details.address, details.pin_code) if one),
+        ", ".join(f"{name} {value}" for name, value in numbers if value),
+    )
+    return Letterhead(details.legal_name, [line for line in lines if line])
 
 
 def _load(uow: SocietyUnitOfWork) -> ProfileInUse:

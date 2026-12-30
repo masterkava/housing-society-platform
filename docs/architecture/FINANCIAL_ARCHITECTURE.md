@@ -164,13 +164,14 @@ flowchart LR
   C --> D["Exceptions and comparison with last bill"]
   D --> E["Approve"]
   E --> F["Issue: number and post each invoice"]
-  F --> G["Events: PDF, notifications"]
+  F --> G["Message in the app to each owner"]
 ```
 
 - A unit cannot be billed twice for the same head and period. The database enforces this for active regular bills. A fully credited bill can be replaced by one that links to it, and a supplementary bill needs a reason.
 - **Sale during a period**: the whole bill goes to the account that owns the unit on the first day of the period, unless the society's policy apportions by day (PO-22).
 - Each line stores its inputs (method, rate, quantity, policy version), so an invoice can be explained years later.
 - Issuing works in batches. Each invoice and its journal entry commit together, and an interrupted run resumes where it stopped.
+- The message to the owner commits with the bill, so nobody hears of a bill that does not exist. A cancelled bill takes its message back. The PDF is drawn when somebody asks for it (ADR-046).
 - Each line is rounded half up to the paisa. When a fixed total is shared among units, leftover paise go to the units with the largest rounding remainders, then by unit label, so the lines always add up to the total. Optional rounding of the total to the rupee is posted to the rounding account.
 
 ### 7.3 Penalties and interest
@@ -439,7 +440,7 @@ Reconciliation never edits ledger entries. The check of the ledger compares ever
 - Reports read the ledger directly. At the expected volumes (see [SYSTEM_ARCHITECTURE.md](SYSTEM_ARCHITECTURE.md)), indexed queries are fast enough. Closed periods use stored snapshots that a nightly job re-verifies.
 - Each report states its as-of date, generation time and whether the period is closed.
 - Layouts are templates, because statutory formats differ by state.
-- The books can be exported as CSV files for up to one financial year: the journal, each statement, bills, notes, receipts, dues, vendor bills and payments, TDS and GST (ADR-046). The files and the screen use the same calculation.
+- The books can be exported as CSV files for up to one financial year: the journal, each statement, bills, notes, receipts, dues, vendor bills and payments, TDS and GST (ADR-047). The files and the screen use the same calculation.
 - The summary of GST charged goes by the date of the bill or note, and credit notes are taken off. It shows the taxable and the exempt value, CGST, SGST and IGST. Exempt is what counted for the monthly limit and was not taxed. Charges that never count are not in it. The society's accountant decides what goes into a return (**CA**).
 - Published year-end statements are stored as documents with a checksum.
 

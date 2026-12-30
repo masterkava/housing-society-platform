@@ -23,7 +23,7 @@ from app.modules.billing.application.for_payments import (
     settle_up,
 )
 from app.modules.billing.application.owed import lock_accounts
-from app.modules.billing.application.own import my_account_ids
+from app.modules.billing.application.own import logins_of_accounts, my_account_ids
 from app.modules.billing.application.runs import BILL_BATCH_DUE, BillIssuer
 
 __all__ = [
@@ -39,6 +39,7 @@ __all__ = [
     "charge_for_bounce",
     "finish_undoing",
     "lock_accounts",
+    "logins_of_accounts",
     "my_account_ids",
     "open_items_agree",
     "plan_receipts",

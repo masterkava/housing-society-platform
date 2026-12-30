@@ -31,6 +31,7 @@ from app.modules.accounting.public import (
 )
 from app.modules.billing.application.common import (
     APPROVE_RUN,
+    INVOICE,
     PREPARE_RUN,
     READ_ACCOUNTS,
     audit,
@@ -41,6 +42,8 @@ from app.modules.billing.application.documents import NewBill, Part, issue_bill,
 from app.modules.billing.application.interest_due import recount_all
 from app.modules.billing.application.members import accounts_on
 from app.modules.billing.application.owed import lock_accounts
+from app.modules.billing.application.own import logins_of_accounts
+from app.modules.billing.application.papers import NAMES
 from app.modules.billing.application.settings import (
     Policies,
     account_of,
@@ -59,9 +62,11 @@ from app.modules.billing.infrastructure.tables import (
     ReceivableAccount,
 )
 from app.modules.identity.public import require_recent_second_factor
+from app.modules.notifications.public import NewMessage, tell_members
 from app.modules.people.public import known_parties
 from app.modules.society.public import known_units
 from app.shared.identifiers import new_id
+from app.shared.wording import day_name, rupees, span_name
 
 log = get_logger(__name__)
 
@@ -465,12 +470,13 @@ def _issue_batch(uow: SocietyUnitOfWork, clock: Clock, run: BillRun) -> bool:
         )
     }
     cancelled = _cancelled(uow, run, units.keys()) if run.kind == "regular" else {}
+    issued = []
     for item in batch:
         if item.account_id is None:
             raise RunHasProblems
         account = accounts[item.account_id]
         replaces = cancelled.get(item.unit_id)
-        issue_bill(
+        invoice = issue_bill(
             uow,
             clock,
             books,
@@ -491,9 +497,28 @@ def _issue_batch(uow: SocietyUnitOfWork, clock: Clock, run: BillRun) -> bool:
                 prepared_by=run.submitted_by,
             ),
         )
+        if invoice:
+            issued.append(invoice)
+    _tell_owners(uow, clock, issued)
     run.issued_up_to = batch[-1].position + 1
     uow.session.flush()
     return len(waiting) > BATCH
+
+
+def _tell_owners(uow: SocietyUnitOfWork, clock: Clock, bills: Sequence[Invoice]) -> None:
+    logins = logins_of_accounts(uow, {bill.account_id for bill in bills})
+    for bill in bills:
+        payable = bill.total + bill.brought_forward
+        values = {
+            "name": NAMES["supplementary" if bill.kind == "supplementary" else "regular"],
+            "span": span_name(bill.starts_on, bill.ends_on),
+            "flat": bill.flat,
+            "what": f"{rupees(payable)} to be paid by {day_name(bill.due_on)}."
+            if payable > 0
+            else "It is paid from your advance.",
+        }
+        new = NewMessage("billing.bill_issued", values, INVOICE, bill.id, one_of_many=True)
+        tell_members(uow, clock, new, logins[bill.account_id])
 
 
 def _part(books: Books, head: ChargeHead, line: Mapping[str, Any]) -> Part:

@@ -71,6 +71,33 @@ export async function readPaper(
   return { content: content as ArrayBuffer };
 }
 
+/** A bill or a receipt that the society has given. */
+export interface Given {
+  kind: "bill" | "receipt";
+  id: string;
+  number: string;
+}
+
+/** The bill or receipt as PDF. `own` is for the member, who may see only their own. */
+export async function readPdf(api: SocietyApi, path: Path, { kind, id }: Given, own: boolean): Promise<ArrayBuffer> {
+  const bill = { params: { path: { ...path, invoice_id: id } }, parseAs: "arrayBuffer" } as const;
+  const receipt = { params: { path: { ...path, receipt_id: id } }, parseAs: "arrayBuffer" } as const;
+  const answer =
+    kind === "bill"
+      ? api.GET(own ? `${S}/my-invoices/{invoice_id}/pdf` : `${S}/invoices/{invoice_id}/pdf`, bill)
+      : api.GET(own ? `${S}/my-receipts/{receipt_id}/pdf` : `${S}/receipts/{receipt_id}/pdf`, receipt);
+  return (await result(answer)) as ArrayBuffer;
+}
+
+/** "Receipt-RC-2026-27-00004.pdf" */
+export const pdfName = (title: string, number: string) =>
+  `${`${title} ${number}`.replace(/[^\p{L}\p{M}\p{N}]+/gu, "-")}.pdf`;
+
+/** Puts a PDF among the downloads of a browser. */
+export function savePdf(name: string, content: ArrayBuffer): void {
+  saveFile(content, name, "application/pdf");
+}
+
 const SHOWN = ["application/pdf", "image/jpeg", "image/png"];
 
 /** Opens a paper in a browser: in a new tab if browsers can show it, and otherwise as a download. */

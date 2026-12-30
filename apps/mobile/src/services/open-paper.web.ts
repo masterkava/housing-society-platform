@@ -1,1 +1,1 @@
-export { showPaper as openPaper } from "@hsp/society-client";
+export { savePdf, showPaper as openPaper } from "@hsp/society-client";

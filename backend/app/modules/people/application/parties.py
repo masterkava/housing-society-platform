@@ -468,8 +468,24 @@ def who_sign_in(uow: SocietyUnitOfWork, ids: Collection[uuid.UUID]) -> set[uuid.
 
 def accounts_of_parties(uow: SocietyUnitOfWork, ids: Collection[uuid.UUID]) -> set[uuid.UUID]:
     """The user accounts of those among them who sign in, for telling them something."""
-    linked = {one.membership_id for one in known_parties(uow, ids).values() if one.membership_id}
-    return set(accounts_of(uow, linked).values())
+    return set(account_by_party(uow, ids).values())
+
+
+def account_by_party(
+    uow: SocietyUnitOfWork, ids: Collection[uuid.UUID]
+) -> dict[uuid.UUID, uuid.UUID]:
+    """The same for each of them. Without whoever acts for them."""
+    linked = {
+        party_id: one.membership_id
+        for party_id, one in known_parties(uow, ids).items()
+        if one.membership_id
+    }
+    accounts = accounts_of(uow, set(linked.values()))
+    return {
+        party_id: accounts[membership_id]
+        for party_id, membership_id in linked.items()
+        if membership_id in accounts
+    }
 
 
 def find_by_contacts(

@@ -1,6 +1,7 @@
 import type { Schemas } from "@hsp/api-client";
 import { formatDay, formatMoney, howCharged, isNothing, monthAfter, monthsOf, spanName, today } from "@hsp/domain";
-import { S, usePages, useRead, useSocietyId } from "@hsp/society-client";
+import { type Given, pdfName, readPdf, S, useApi, usePages, useRead, useSocietyId } from "@hsp/society-client";
+import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { type ReactNode, useState } from "react";
 
@@ -23,7 +24,9 @@ import {
   Words,
 } from "../components/ui";
 import { m } from "../i18n";
+import { savePdf } from "../services/open-paper";
 import { Back } from "./back";
+import { useReadAllNews, useReadNews } from "./bill-news";
 import { SocietyName } from "./societies";
 
 type Account = Schemas["MyAccountView"];
@@ -58,6 +61,7 @@ const billName = (bill: Bill) => m.dues.billOf(spanName(bill.starts_on, monthsOf
 export function Dues() {
   const query = useRead(["my-dues"], (api, path) => api.GET(`${S}/my-dues`, { params: { path } }));
   const accounts = query.data?.items;
+  useReadAllNews();
   return (
     <Screen>
       <SocietyName societyId={useSocietyId()} />
@@ -200,7 +204,22 @@ function Page<T>(props: {
 
 const plain = (value: string) => (value.includes(".") ? value.replace(/\.?0+$/, "") : value);
 
+function Download(paper: Given) {
+  const api = useApi();
+  const society_id = useSocietyId();
+  const get = useMutation({
+    mutationFn: async () => savePdf(pdfName(m[paper.kind].title, paper.number), await readPdf(api, { society_id }, paper, true)),
+  });
+  return (
+    <>
+      <Failure error={get.error} />
+      <Button title={m.dues.download} busy={get.isPending} onPress={() => get.mutate()} />
+    </>
+  );
+}
+
 export function OneBill({ invoiceId }: { invoiceId: string }) {
+  useReadNews(invoiceId);
   const query = useRead(["my-invoice", invoiceId], (api, path) =>
     api.GET(`${S}/my-invoices/{invoice_id}`, { params: { path: { ...path, invoice_id: invoiceId } } }),
   );
@@ -219,6 +238,7 @@ export function OneBill({ invoiceId }: { invoiceId: string }) {
               {open && <Quiet>{m.bill.dueOn(formatDay(bill.due_on))}</Quiet>}
               <Badge tone={BILL_TONES[bill.state]}>{m.billState[bill.state]}</Badge>
               {bill.state === "part_paid" && <Words>{m.bill.left(formatMoney(bill.unpaid))}</Words>}
+              <Download kind="bill" id={bill.id} number={bill.number} />
             </Card>
             <Card>
               {bill.lines.map((line, place) => (
@@ -303,6 +323,7 @@ export function OneNote({ noteId }: { noteId: string }) {
 }
 
 export function OneReceipt({ receiptId }: { receiptId: string }) {
+  useReadNews(receiptId);
   const query = useRead(["my-receipt", receiptId], (api, path) =>
     api.GET(`${S}/my-receipts/{receipt_id}`, { params: { path: { ...path, receipt_id: receiptId } } }),
   );
@@ -321,6 +342,7 @@ export function OneReceipt({ receiptId }: { receiptId: string }) {
             {receipt.payment_total !== receipt.amount && (
               <Words>{m.receipt.of(formatMoney(receipt.payment_total))}</Words>
             )}
+            <Download kind="receipt" id={receipt.id} number={receipt.number} />
           </Card>
           <Card>
             {(

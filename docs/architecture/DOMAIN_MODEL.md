@@ -228,9 +228,9 @@ Names are past tense and versioned. Payloads carry identifiers and the minimum n
 | `property.occupancy_started.v1` / `occupancy_ended.v1` | property | access, visitors, community, billing (occupancy-based charges) |
 | `residency.application_decided.v1` | residency | notifications |
 | `committee.office_started.v1` / `office_ended.v1` | committee | access, audit |
-| `billing.invoice_issued.v1` | billing | notifications, documents (PDF) |
+| `billing.invoice_issued.v1` | billing | None yet. The message to the member goes out with `tell_members` in the same transaction, and the PDF is drawn on request (ADR-046) |
 | `billing.invoice_overdue.v1` | billing | notifications |
-| `payments.receipt_posted.v1` | payments | notifications, documents |
+| `payments.receipt_posted.v1` | payments | None yet, as for bills |
 | `payments.dispute_opened.v1` | payments | notifications |
 | `payments.gateway_event_received.v1` | payments | payments (worker) |
 | `accounting.period_closed.v1` | accounting | documents, governance |

@@ -357,7 +357,16 @@ All records have status **Proposed** until the product owner approves the bluepr
 - **Rationale**: the balances prove the columns, also for a bank that nobody has seen before. No workbook is opened on the server, where a harmful one could do damage. The statement of a day stays readable after later corrections.
 - **Trade-offs**: the server trusts that the browser read the cells correctly, which the balances prove for amounts, but not for descriptions. The file itself is not kept. A PDF or an old Excel file has to be saved in another form first. The accountant confirms more by hand than with a score.
 
-## ADR-046 The books leave as plain tables, made while the person waits
+## ADR-046 A bill or receipt is drawn as PDF when somebody asks for it
+
+- **Context**: members want a bill and a receipt on paper or to send on, also with names and texts in Marathi and Hindi. A society of 2,000 flats issues 24,000 bills a year, and few of them are ever printed.
+- **Options for the tool**: HTML through a browser or WeasyPrint, which need a browser or system libraries in the image; a library that places text by coordinates, which has to be taught to join Devanagari letters; Typst, a typesetting program that comes as one Python package.
+- **Options for the file**: draw and store it when the bill is issued; draw it when it is asked for.
+- **Decision**: Typst, with one template for all papers in `app/core/paper`. A module fills in what the paper says, and every text reaches the template as a value, never as markup. The font is Noto Sans under the Open Font License, and it is part of the repository. Nothing is stored. The paper is drawn from the bill or receipt after the transaction has ended.
+- **Rationale**: a bill and a receipt never change, so what they say does not either. Drawing one took about 3 ms on the developer's machine. There is no second copy to protect, to delete or to keep in step, and no job that can fail after a bill run. Whoever may open the bill may open its PDF, by the same check.
+- **Trade-offs**: the top shows the society's name, address and GSTIN of today, not of the day of issue. A later change of the template changes the look of old papers. The font has Latin and Devanagari letters only, so a name in Gujarati or Kannada needs another font. The fixed words are in English until the app has other languages.
+
+## ADR-047 The books leave as plain tables, made while the person waits
 
 - **Context**: an accountant or auditor works in Excel, Tally or a program of their own. Each wants another layout, and nobody has given us a sample yet. The figures belong to several modules.
 - **Options for the format**: Excel workbooks; Tally XML; CSV. **For making them**: a background job with a stored file; in the request.
@@ -374,7 +383,6 @@ Product-owner decisions are listed in [RISKS_AND_ASSUMPTIONS.md](RISKS_AND_ASSUM
 | Masked-calling provider | Release 2 |
 | Error monitoring vendor and data location. F0 writes structured, scrubbed error logs, which stay in Mumbai. Choose a vendor before real data is used | Shadow pilot |
 | OTP provider pair. The port and failover exist, and no provider is connected | Before the pilot uses real phones |
-| PDF rendering tool, including Indian scripts | 1B |
 | Gate device model and management | Release 2 |
 | Secret ballot method | Release 4 |
 | Whether RDS permits every role in ADR-028 as designed. F0 tests set-up with an administrator that is not a superuser, as on RDS. Confirm on RDS itself | Staging |

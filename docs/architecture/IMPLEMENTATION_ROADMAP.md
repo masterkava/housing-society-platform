@@ -118,10 +118,8 @@ Chosen by the product owner on 30 December 2026. The MVP is what is built up to 
 | 6 | Register of maintenance contracts with a reminder 30 days before the end, and a warning when a meeting notice is too late | Release 4, 1E |
 | 7 | Consent records and the retention jobs | F2, 1E |
 
-*Addition 2 is built and tested with invented data*, on the server and in the office: the role Auditor, 16 files with the books of up to one financial year, GST charged by month and by document, and the I and J registers for printing.
-
-*Outstanding for addition 2, because it needs people outside the project*: a chartered accountant tries the files in their own program and confirms the GST summary. A lawyer or the registrar's office confirms the layout of both registers after the Maharashtra amendment of June 2026. The registers leave dotted lines for what the app does not keep: entrance fee, occupation, age, another address, the nominee and the amount paid for shares.
-
+- **1 is built and tested with invented data**, on the server, in the office and in the residents' app. An accountant has not yet confirmed the wording of a bill with GST.
+- **2 is built and tested with invented data**, on the server and in the office: the role Auditor, 16 files with the books of up to one financial year, GST charged by month and by document, and the I and J registers for printing. Outstanding, because it needs people outside the project: a chartered accountant tries the files in their own program and confirms the GST summary. A lawyer or the registrar's office confirms the layout of both registers after the Maharashtra amendment of June 2026. The registers leave dotted lines for what the app does not keep: entrance fee, occupation, age, another address, the nominee and the amount paid for shares.
 - The shadow pilot can start after 1 to 3. Residents and guards join after 4, once phone alerts and SMS codes work on real phones.
 - Export for Tally waits for a sample file from an accountant. The retention jobs wait for a lawyer to confirm the periods (PO-23).
 - Unchanged: approval of visitors by the household and codes for them, approval of bill runs by a second person, and the 12% interest cap of Maharashtra.
@@ -157,7 +155,7 @@ Accepted when:
 
 *Outstanding, because they need the real society*: a past billing cycle of the pilot, the accountant's approval of the posting matrix, the GST method and the day count, and the lawyer's check of the state profile.
 
-*Moved*: accounts for tenants and outsiders (with amenities, release 4), dues certificates and the record of who else is liable (with transfers of flats), refunds and a payer who chooses what to settle (1C), bills as PDF and messages to members (1E), single uncleared cheques from the old books (1C, with reconciliation).
+*Moved*: accounts for tenants and outsiders (with amenities, release 4), dues certificates and the record of who else is liable (with transfers of flats), refunds and a payer who chooses what to settle (1C), single uncleared cheques from the old books (1C, with reconciliation).
 
 **Shadow pilot.** One billing cycle run beside the existing books. Differences are explained before 1C is accepted. It uses real data, so the legal review must come first.
 

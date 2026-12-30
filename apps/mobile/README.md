@@ -22,6 +22,8 @@ set `EXPO_PUBLIC_API_URL` to the address of your computer, for example `http://1
   server decides.
 - The Bills tab shows an owner their own accounts only: what is to be paid, and each bill, receipt and
   note behind it. All amounts and states come from the server. The app adds nothing up.
+  Each bill and receipt can be downloaded as PDF, which the server draws. New ones are announced on the Home
+  tab until they are opened or the Bills tab is.
 - Documents are behind the Society tab. An ordinary one opens by a link that ends after five minutes. A
   restricted one, such as a paper of a flat, is fetched with the access token, kept in the app's own cache
   until the next one is opened, and handed to the phone's share sheet (`src/services/open-paper.ts`).

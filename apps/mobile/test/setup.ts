@@ -1,4 +1,5 @@
 import { cleanup } from "@testing-library/react";
+import { useEffect } from "react";
 import { afterEach, vi } from "vitest";
 
 afterEach(cleanup);
@@ -10,7 +11,7 @@ afterEach(() => void went.splice(0));
 vi.mock("expo-router", () => {
   const go = (to: unknown) => void went.push(to);
   const router = { navigate: go, replace: go, back: () => go("back"), canGoBack: () => true };
-  return { useRouter: () => router };
+  return { useRouter: () => router, useFocusEffect: useEffect };
 });
 
 /** What the phone's own picker gives when it is opened. */

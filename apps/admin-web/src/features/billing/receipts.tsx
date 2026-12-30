@@ -8,7 +8,7 @@ import { S, useMay, usePages, useRead, useSocietyId } from "../../app/api";
 import { FormDialog, Pick, ReasonDialog, required, Text } from "../../app/form";
 import { m } from "../../i18n";
 import { Facts, Figure, useAccounts } from "../books/shared";
-import { Paper } from "./bill";
+import { Paper, PaperActions } from "./bill";
 import { type Share, SharesEditor, sharesOf } from "./shares";
 
 type Payment = Schemas["PaymentView"];
@@ -370,10 +370,9 @@ export function ReceiptPage({ receiptId }: { receiptId: string }) {
       <Link to="/s/$societyId/receipts" params={{ societyId }} className="back">
         {m.receipts.title}
       </Link>
-      <div className="page-head no-print">
+      <PaperActions given={{ kind: "receipt", id: receipt.id, number: receipt.number }}>
         <Badge tone={TONES[receipt.status]}>{m.paymentStatus[receipt.status]}</Badge>
-        <Button onClick={() => window.print()}>{m.ledger.print}</Button>
-      </div>
+      </PaperActions>
       <Paper title={m.receipt.title} number={receipt.number}>
         {(receipt.status === "bounced" || receipt.status === "cancelled") && (
           <p className="notice bad">{m.receipt.void}</p>

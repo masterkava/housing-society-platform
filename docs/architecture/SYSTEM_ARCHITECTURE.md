@@ -199,6 +199,7 @@ Primary region is AWS Mumbai (`ap-south-1`), with encrypted backup copies in Hyd
 | Realtime | WebSockets | Push first, WebSockets from Release 2 | | Defer |
 | Push | FCM | FCM behind a port | | Accept |
 | Files | S3-compatible | S3 with private buckets and signed URLs | | Accept |
+| PDF | not specified | Typst, drawn on request (ADR-046) | 0.15 | Add |
 | Client language | TypeScript | TypeScript strict | 7.1 | Accept. Pinned to 5.9 in F0, because the client generator does not support 6 or 7 yet |
 | Web | React | React + Vite, TanStack Query and Router | 19.3 / 8.4 | Accept, SPA. No server rendering is needed behind a login |
 | Mobile | React Native + Expo | Expo with Expo Router and EAS Build | SDK 58 | Accept. SDK 59 appeared in December 2026 and Expo's own pages disagree on whether it is final, so start on the newest SDK that is stable on npm |

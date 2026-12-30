@@ -247,6 +247,11 @@ export const en = {
     noReceipts: "No receipts yet.",
     receiptOf: (flat: string | null, method: string) => [flat, method].filter(Boolean).join(", "),
     statement: "See all bills and payments",
+    download: "Download PDF",
+  },
+  billNews: {
+    title: "New bills and receipts",
+    all: (count: number) => `See all ${count}`,
   },
   bill: {
     title: "Bill",

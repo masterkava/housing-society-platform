@@ -25,6 +25,7 @@ import {
   Words,
 } from "../components/ui";
 import { m } from "../i18n";
+import { BillNews } from "./bill-news";
 import { ComplaintsCard } from "./complaints/list";
 import { type Home, OTHERS, type Other, useHomes } from "./homes";
 import { OpenApplications } from "./letting";
@@ -61,6 +62,7 @@ export function Homes() {
       <SocietyName societyId={societyId} />
       <Emergencies />
       <AtTheGate />
+      <BillNews />
       {guard && homes.data && homes.data.items.length > 0 && (
         <Button title={m.gate.open} onPress={() => router.navigate(gate)} />
       )}

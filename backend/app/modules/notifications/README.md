@@ -5,7 +5,8 @@ Delivers messages: security messages to one person, and what a society tells its
 - **Public**: `tell_members`, `withdraw_messages`, `reach_of`, `who_was_reached`,
   `mark_source_read`, `unread_sources` for messages of a society. `AccountMessenger` for codes and
   security alerts. `AlertProvider` and `MessageProvider` are the ports for outside services.
-- **Surface**, inside a society: `my-notifications` and `my-alert-choices`.
+- **Surface**, inside a society: `my-notifications`, also of one category only, and
+  `my-alert-choices`.
 - **Events**: `notifications.message_due.v1`, which this module also consumes to ring the phones.
 
 ## Telling members something
@@ -18,7 +19,8 @@ Delivers messages: security messages to one person, and what a society tells its
 4. Teach the app to open the `source_type`.
 
 The message is in the app when that transaction commits. The phones ring afterwards, from the
-`critical` queue for emergencies and the gate, and from `bulk` for more than 25 people.
+`critical` queue for emergencies and the gate, and from `bulk` for more than 25 people. A message that is
+one of many, such as a bill of a bill run, sets `one_of_many` and goes through `bulk` too.
 
 ## Invariants
 

@@ -4,6 +4,8 @@ import uuid
 from datetime import datetime
 from typing import Annotated
 
+from pydantic import Field
+
 from app.core.database import SocietyUnitOfWork
 from app.core.fields import Cursor, Limit
 from app.core.http import ApiModel, ClockDep, in_society, society_router
@@ -37,6 +39,7 @@ class NotificationList(ApiModel):
 
 class ReadUpTo(ApiModel):
     up_to: uuid.UUID
+    category: Category | None = Field(default=None, description="Only those of one kind")
 
 
 class AlertChoice(ApiModel):
@@ -53,8 +56,10 @@ class AlertChoices(ApiModel):
     operation_id="listMyNotifications",
     summary="Messages to oneself, the latest first",
 )
-def get_inbox(uow: Reads, cursor: Cursor = None, limit: Limit = 25) -> NotificationList:
-    found = inbox.read_inbox(uow, cursor=cursor, limit=limit)
+def get_inbox(
+    uow: Reads, category: Category | None = None, cursor: Cursor = None, limit: Limit = 25
+) -> NotificationList:
+    found = inbox.read_inbox(uow, category=category, cursor=cursor, limit=limit)
     return NotificationList(
         items=[
             NotificationView(
@@ -91,7 +96,7 @@ def post_read(uow: Updates, clock: ClockDep, notification_id: uuid.UUID) -> None
     summary="Mark all as read, up to the newest one that was on screen",
 )
 def post_all_read(uow: Updates, clock: ClockDep, body: ReadUpTo) -> None:
-    inbox.mark_all_read(uow, clock, body.up_to)
+    inbox.mark_all_read(uow, clock, body.up_to, body.category)
 
 
 @router.get(

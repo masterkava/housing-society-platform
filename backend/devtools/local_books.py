@@ -1,7 +1,7 @@
 """Puts the example year into one local society, up to today, with some work left to do."""
 
 import uuid
-from collections.abc import Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
 from datetime import date, timedelta
 
@@ -29,9 +29,11 @@ def keep_example_books(
     society_id: uuid.UUID,
     people: Mapping[str, uuid.UUID],
     vault: ContactVault,
+    let_in: Callable[[SocietyUnitOfWork], None],
 ) -> None:
-    """`people` holds the accountant, treasurer and chairman. Does nothing if there are books
-    already."""
+    """`people` holds the accountant, treasurer and chairman. `let_in` gives owners their sign-in
+    before the first bill, so that they are told about it. Does nothing if there are books already.
+    """
     now = clock.now()
     # Posting asks for a recent second factor. These sessions end when the books are written.
     sessions = {role: uuid.uuid7() for role in people}
@@ -62,15 +64,17 @@ def keep_example_books(
     with as_("accountant") as uow:
         started = bool(years_of(uow))
     if not started:
-        _write(ExampleBooks(as_, clock, vault), india_date(now))
+        _write(ExampleBooks(as_, clock, vault), india_date(now), let_in)
     with identity_side.transaction() as session:
         for session_id in sessions.values():
             row = session.get_one(UserSession, session_id)
             row.ended_at, row.end_reason = clock.now(), "signed_out"
 
 
-def _write(example: ExampleBooks, today: date) -> None:
+def _write(example: ExampleBooks, today: date, let_in: Callable[[SocietyUnitOfWork], None]) -> None:
     example.start()
+    with example.as_("accountant") as uow:
+        let_in(uow)
     example.bring_old_balances()
     # The example has no more than its own year.
     day = min(today, date(2027, 2, 28))

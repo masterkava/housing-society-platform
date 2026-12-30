@@ -67,6 +67,18 @@ TEMPLATES: Mapping[str, Template] = {
         "The guard keeps it for {flat}.",
         "A parcel waits for you at the gate.",
     ),
+    "billing.bill_issued": Template(
+        Category.FINANCE,
+        "{name} for {span}",
+        "{flat}. {what}",
+        "Your society sent you a new bill.",
+    ),
+    "payments.receipt_given": Template(
+        Category.FINANCE,
+        "Receipt for {amount}",
+        "{what}",
+        "Your society gave you a receipt.",
+    ),
     "complaints.raised": Template(
         Category.SERVICE,
         "New complaint {reference}",

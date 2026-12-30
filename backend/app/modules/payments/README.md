@@ -24,6 +24,9 @@ cheque for three flats is one payment, one entry and three receipts.
 Everything except a returned cheque can be cancelled, if it was recorded by mistake. The accountant
 asks and the treasurer agrees. Receipts keep their numbers, and show what became of the payment.
 
+Every new receipt sends the member a message in the app, in the same transaction, and can be had as
+PDF (`application/papers.py`, ADR-046). The message for a cheque says that it still has to clear.
+
 ## The bank statement
 
 | File | What |
@@ -56,4 +59,5 @@ Start with FINANCIAL_ARCHITECTURE.md section 12 and ADR-045.
 - Refunds and payments in the app, with the settlements of the gateway. They are on hold.
 - Statements as PDF or in the old Excel format, and feeds from a bank.
 - Cheques in hand from the old books. They are a balance only, until the start of a bank account names them.
+- A message that a cheque came back. The message about its receipt is only taken back.
 - Cheques for a later day. They are recorded on the day that is written on them.

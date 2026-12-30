@@ -3,11 +3,12 @@ import { Tabs } from "expo-router/js-tabs";
 
 import { TabIcon } from "../../../../components/tab-icon";
 import { FONT } from "../../../../components/ui";
+import { useUnreadBills } from "../../../../features/bill-news";
 import { useUnreadNotices } from "../../../../features/notices";
 import { m } from "../../../../i18n";
 
 export default function ResidentTabs() {
-  const unread = useUnreadNotices();
+  const unread: Record<string, number> = { notices: useUnreadNotices(), dues: useUnreadBills() };
   return (
     <Tabs
       screenOptions={{
@@ -25,7 +26,7 @@ export default function ResidentTabs() {
           options={{
             title: m.tabs[name],
             tabBarIcon: ({ color }) => <TabIcon name={name} color={String(color)} />,
-            ...(name === "notices" && unread > 0 ? { tabBarBadge: unread } : {}),
+            ...(unread[name] ? { tabBarBadge: unread[name] } : {}),
             tabBarBadgeStyle: { backgroundColor: colours.brick, color: "#fff", fontFamily: FONT.strong },
           }}
         />

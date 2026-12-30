@@ -4,14 +4,18 @@ import uuid
 from collections.abc import Sequence
 from typing import Annotated, Any
 
-from fastapi import Depends, Query
+from fastapi import Depends, Query, Response
 
 from app.core.database import SocietyUnitOfWork
+from app.core.events import EnterSociety
 from app.core.fields import Cursor, Limit, Search
 from app.core.http import (
+    PDF_RESPONSE,
     ClockDep,
     IdempotentCommand,
     in_society,
+    in_society_steps,
+    pdf_response,
     problem_responses,
     society_router,
 )
@@ -30,7 +34,7 @@ from app.modules.payments.api.schemas import (
     ShareInput,
     WaitingView,
 )
-from app.modules.payments.application import reading, recording
+from app.modules.payments.application import papers, reading, recording
 from app.modules.payments.application.recording import (
     APPROVE_CANCELLATION,
     CONFIRM,
@@ -229,6 +233,21 @@ def get_receipt(uow: Reads, receipt_id: uuid.UUID) -> ReceiptDetailView:
 
 
 @router.get(
+    "/receipts/{receipt_id}/pdf",
+    operation_id="getReceiptPdf",
+    summary="A receipt as PDF",
+    response_class=Response,
+    responses=PDF_RESPONSE,
+)
+def get_receipt_pdf(
+    steps: Annotated[EnterSociety, in_society_steps(READ)], receipt_id: uuid.UUID
+) -> Response:
+    with steps() as uow:
+        paper = papers.read_receipt_paper(uow, receipt_id)
+    return pdf_response(paper)
+
+
+@router.get(
     "/my-receipts", operation_id="listMyReceipts", summary="One's own receipts, the latest first"
 )
 def get_my_receipts(uow: ReadsOwn, cursor: Cursor = None, limit: Limit = 50) -> ReceiptList:
@@ -241,3 +260,18 @@ def get_my_receipts(uow: ReadsOwn, cursor: Cursor = None, limit: Limit = 50) -> 
 )
 def get_my_receipt(uow: ReadsOwn, receipt_id: uuid.UUID) -> ReceiptDetailView:
     return _receipt(reading.my_receipt(uow, receipt_id))
+
+
+@router.get(
+    "/my-receipts/{receipt_id}/pdf",
+    operation_id="getMyReceiptPdf",
+    summary="One of one's receipts as PDF",
+    response_class=Response,
+    responses=PDF_RESPONSE,
+)
+def get_my_receipt_pdf(
+    steps: Annotated[EnterSociety, in_society_steps(reading.READ_OWN)], receipt_id: uuid.UUID
+) -> Response:
+    with steps() as uow:
+        paper = papers.my_receipt_paper(uow, receipt_id)
+    return pdf_response(paper)

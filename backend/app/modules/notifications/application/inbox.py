@@ -48,10 +48,19 @@ def _shown() -> ColumnElement[bool]:
     )
 
 
-def read_inbox(uow: SocietyUnitOfWork, *, cursor: str | None = None, limit: int = 25) -> Inbox:
-    """The latest first."""
+def read_inbox(
+    uow: SocietyUnitOfWork,
+    *,
+    category: Category | None = None,
+    cursor: str | None = None,
+    limit: int = 25,
+) -> Inbox:
+    """The latest first. With a category, everything counts only what belongs to it."""
     uow.authorise(READ_INBOX)
-    query = select(Delivery, Message).join(Message, _shown()).where(_mine(uow))
+    wanted = _mine(uow)
+    if category:
+        wanted = and_(wanted, Message.category == category)
+    query = select(Delivery, Message).join(Message, _shown()).where(wanted)
     if cursor:
         query = query.where(Delivery.id < id_from_cursor(cursor))
     rows = uow.session.execute(query.order_by(Delivery.id.desc()).limit(limit + 1)).all()
@@ -60,7 +69,7 @@ def read_inbox(uow: SocietyUnitOfWork, *, cursor: str | None = None, limit: int 
         select(func.count())
         .select_from(Delivery)
         .join(Message, _shown())
-        .where(_mine(uow), Delivery.read_at.is_(None))
+        .where(wanted, Delivery.read_at.is_(None))
     )
     more = encode_cursor(items[-1].delivery.id) if len(rows) > limit else None
     return Inbox(Page(items, more), unread or 0)
@@ -74,14 +83,18 @@ def mark_read(uow: SocietyUnitOfWork, clock: Clock, delivery_id: uuid.UUID) -> N
     found.read_at = found.read_at or clock.now()
 
 
-def mark_all_read(uow: SocietyUnitOfWork, clock: Clock, up_to: uuid.UUID) -> None:
+def mark_all_read(
+    uow: SocietyUnitOfWork, clock: Clock, up_to: uuid.UUID, category: Category | None = None
+) -> None:
     """Up to the newest one that was on screen. A later one stays unread."""
     uow.authorise(UPDATE_INBOX)
-    uow.session.execute(
-        update(Delivery)
-        .where(_mine(uow), Delivery.id <= up_to, Delivery.read_at.is_(None))
-        .values(read_at=clock.now())
-    )
+    query = update(Delivery).where(_mine(uow), Delivery.id <= up_to, Delivery.read_at.is_(None))
+    if category:
+        of_category = select(Message.id).where(
+            Message.society_id == uow.society_id, Message.category == category
+        )
+        query = query.where(Delivery.message_id.in_(of_category))
+    uow.session.execute(query.values(read_at=clock.now()))
 
 
 def mark_source_read(
