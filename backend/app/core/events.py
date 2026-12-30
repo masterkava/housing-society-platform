@@ -6,7 +6,8 @@ Delivery is at least once. `EventProcessor` makes each consumer's effect happen 
 import enum
 import re
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
+from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from datetime import datetime
 
@@ -83,6 +84,22 @@ class SocietyConsumer:
     give_up: Callable[[SocietyUnitOfWork, Received[EventPayload]], None] | None = None
 
 
+type EnterSociety = Callable[[], AbstractContextManager[SocietyUnitOfWork]]
+
+
+@dataclass(frozen=True)
+class SocietyTask:
+    """Work that calls an outside service. No transaction is open while it waits for an answer.
+
+    `run` opens short transactions of its own. A crash can make it run again, so it records its
+    progress and skips what is done.
+    """
+
+    name: str
+    run: Callable[[EnterSociety, Received[EventPayload]], None]
+    give_up: Callable[[SocietyUnitOfWork, Received[EventPayload]], None] | None = None
+
+
 @dataclass(frozen=True)
 class PlatformConsumer:
     name: str
@@ -93,7 +110,9 @@ class EventCatalogue:
     """All event types and their consumers, filled in once at start-up."""
 
     def __init__(self) -> None:
-        self.society: dict[str, tuple[SocietyEvent[EventPayload], list[SocietyConsumer]]] = {}
+        self.society: dict[
+            str, tuple[SocietyEvent[EventPayload], Sequence[SocietyConsumer | SocietyTask]]
+        ] = {}
         self.platform: dict[str, tuple[PlatformEvent[EventPayload], list[PlatformConsumer]]] = {}
 
     def add[P: EventPayload](
@@ -110,6 +129,16 @@ class EventCatalogue:
             event,
             [SocietyConsumer(*consumer) for consumer in consumers],  # type: ignore[arg-type]
         )
+
+    def add_task[P: EventPayload](
+        self,
+        event: SocietyEvent[P],
+        name: str,
+        run: Callable[[EnterSociety, Received[P]], None],
+        give_up: Callable[[SocietyUnitOfWork, Received[P]], None],
+    ) -> None:
+        self._refuse_duplicate(event.name)
+        self.society[event.name] = (event, [SocietyTask(name, run, give_up)])  # type: ignore[arg-type]
 
     def add_platform[P: EventPayload](
         self,
@@ -135,6 +164,7 @@ def _add_dispatch(
     event_type: str,
     queue: Queue,
     now: datetime,
+    due: datetime | None = None,
 ) -> None:
     session.add(
         OutboxDispatch(
@@ -143,7 +173,7 @@ def _add_dispatch(
             event_type=event_type,
             queue=queue.value,
             created_at=now,
-            next_attempt_at=now,
+            next_attempt_at=due or now,
             # Given here, so that nothing has to be read back. The platform may write a row for a
             # society but not see it.
             attempts=0,
@@ -158,7 +188,9 @@ def publish[P: EventPayload](
     clock: Clock,
     *,
     queue: Queue | None = None,
+    not_before: datetime | None = None,
 ) -> uuid.UUID:
+    """`not_before` holds the event back until that moment."""
     event_id, now = new_id(), clock.now()
     uow.session.add(
         OutboxEvent(
@@ -178,6 +210,7 @@ def publish[P: EventPayload](
         event_type=event.name,
         queue=queue or event.queue,
         now=now,
+        due=not_before,
     )
     return event_id
 
@@ -240,7 +273,8 @@ class EventProcessor:
         failed = False
         for consumer in consumers:
             try:
-                found = self._run_consumer(event, consumer, event_id, society_id)
+                run = self._run_task if isinstance(consumer, SocietyTask) else self._run_consumer
+                found = run(event, consumer, event_id, society_id)  # type: ignore[arg-type]
             except Exception:
                 log.exception("event_consumer_failed", consumer=consumer.name)
                 failed = True
@@ -307,6 +341,35 @@ class EventProcessor:
                 consumer.handle(*loaded)
         return True
 
+    def _run_task(
+        self,
+        event: SocietyEvent[EventPayload],
+        task: SocietyTask,
+        event_id: uuid.UUID,
+        society_id: uuid.UUID,
+    ) -> bool:
+        with self._database.transaction() as session:
+            loaded = self._load(session, event, event_id, society_id)
+            if loaded is None:
+                return False
+            uow, received = loaded
+            if session.get(ProcessedEvent, (society_id, event_id, task.name)):
+                return True
+        context = uow.context
+        task.run(lambda: self._database.society_transaction(context, self._access), received)
+        with self._database.society_transaction(context, self._access) as after:
+            after.session.execute(
+                insert(ProcessedEvent)
+                .values(
+                    society_id=society_id,
+                    event_id=event_id,
+                    consumer=task.name,
+                    processed_at=self._clock.now(),
+                )
+                .on_conflict_do_nothing()
+            )
+        return True
+
     def _acknowledge(self, event_id: uuid.UUID, society_id: uuid.UUID) -> None:
         context = SocietyContext(society_id=society_id, actor=SYSTEM, request_id=str(event_id))
         with self._database.society_transaction(context, self._access) as uow:
@@ -319,7 +382,7 @@ class EventProcessor:
     def _give_up_if_exhausted(
         self,
         event: SocietyEvent[EventPayload],
-        consumers: list[SocietyConsumer],
+        consumers: Sequence[SocietyConsumer | SocietyTask],
         event_id: uuid.UUID,
         society_id: uuid.UUID,
     ) -> None:

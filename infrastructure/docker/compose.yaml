@@ -127,9 +127,11 @@ services:
       timeout: 3s
       retries: 30
 
+  # Alerts on phones go to a pretend service in backend/devtools.
   worker:
     <<: *backend
-    command: ["python", "-m", "app.entrypoints.worker", "society"]
+    command: ["python", "-m", "devtools.local", "worker"]
+    volumes: ["../../backend/devtools:/srv/devtools:ro"]
     environment:
       HSP_ENVIRONMENT: local
       HSP_DATABASE_URL: postgresql+psycopg://app:local-app@postgres/hsp

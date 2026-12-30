@@ -40,7 +40,9 @@ sends the dispatch row's ids to the queue. The worker loads the event as that so
 consumer once, and acknowledges. Anything not acknowledged is sent again, with growing pauses. After
 ten attempts it is marked abandoned and logged as `event_abandoned`, which should raise an alert.
 
-A consumer runs inside a database transaction, so it must not call an outside service.
+A consumer runs inside a database transaction, so it must not call an outside service. For that, use
+`EventCatalogue.add_task`, whose work opens its own short transactions. `publish(..., not_before=...)`
+holds an event back until that moment.
 
 ## Adding a table
 

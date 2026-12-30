@@ -226,6 +226,7 @@ protected_modules = [
     "app.modules.notifications.domain",
     "app.modules.notifications.application",
     "app.modules.notifications.infrastructure",
+    "app.modules.notifications.api",
 ]
 allowed_importers = ["app.modules.notifications", "app.entrypoints"]
 

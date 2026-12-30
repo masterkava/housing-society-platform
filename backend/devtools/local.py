@@ -3,6 +3,7 @@
 python -m devtools.local api
 python -m devtools.local platform-api
 python -m devtools.local seed
+python -m devtools.local worker
 
 Reads HSP_ENVIRONMENT, HSP_DATABASE_URL, HSP_IDENTITY_DATABASE_URL for the API and the seed,
 and HSP_PLATFORM_DATABASE_URL for the seed.
@@ -15,8 +16,8 @@ import uvicorn
 from pydantic import SecretStr
 
 from app.core.config import PlatformApiSettings
-from app.entrypoints import api, platform_api
-from devtools.local_messages import LocalMailbox, show_messages
+from app.entrypoints import api, platform_api, worker
+from devtools.local_messages import LocalMailbox, LocalPhones, show_messages
 from devtools.local_seed import seed
 from devtools.local_settings import FAKE_KEYS, local_settings
 from devtools.local_staff_issuer import CLIENT_ID, ISSUER, staff_issuer
@@ -64,6 +65,8 @@ def main() -> None:
             run_api(host[0] if host else "127.0.0.1")
         case ["platform-api", *host]:
             run_platform_api(host[0] if host else "127.0.0.1")
+        case ["worker"]:
+            worker.run("society", [LocalPhones()])
         case ["seed"]:
             seed(
                 local_settings(
@@ -72,7 +75,7 @@ def main() -> None:
                 os.environ["HSP_PLATFORM_DATABASE_URL"],
             )
         case _:
-            sys.exit("Usage: python -m devtools.local api|platform-api|seed")
+            sys.exit("Usage: python -m devtools.local api|platform-api|worker|seed")
 
 
 if __name__ == "__main__":

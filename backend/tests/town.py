@@ -24,7 +24,7 @@ from app.modules.identity.public import Contact, ContactKind, SessionAuthenticat
 from app.modules.platform.application.societies import invite_administrator
 from app.modules.platform.application.staff_access import StaffUnitOfWork
 from app.modules.platform.infrastructure.tables import SocietyRegistration
-from devtools.local_messages import LocalMailbox
+from devtools.local_messages import LocalMailbox, LocalPhones
 from tests.conftest import FakeClock, add_member, context_for
 from tests.test_events import FakeQueue
 from tests.test_identity import World
@@ -42,6 +42,7 @@ class Town:
     platform_db: Database
     relay_db: Database
     access: AccessHttp
+    phones: LocalPhones
 
     @property
     def clock(self) -> FakeClock:
@@ -98,14 +99,20 @@ class Town:
         with self.platform_db.transaction() as session:
             uow = StaffUnitOfWork(session, uuid.uuid7(), "super_admin", "test-request")
             invite_administrator(uow, self.clock, society, "Asha", contact)
-        queue = FakeQueue()
-        OutboxRelay(self.relay_db, queue, self.clock).run_once()
-        processor = EventProcessor(
-            self.app_db, build_catalogue(self.clock), self.access.control, self.clock
-        )
-        assert queue.messages
-        for message in queue.messages:
-            processor.process(message.event_id, message.event_type, message.society_id)
+        assert self.run_workers()
+
+    def run_workers(self) -> int:
+        """Everything that is due now, and what follows from it. Returns the number of events."""
+        catalogue = build_catalogue(self.clock, [self.phones])
+        processor = EventProcessor(self.app_db, catalogue, self.access.control, self.clock)
+        done = 0
+        while True:
+            queue = FakeQueue()
+            if not OutboxRelay(self.relay_db, queue, self.clock).run_once():
+                return done
+            for message in queue.messages:
+                processor.process(message.event_id, message.event_type, message.society_id)
+            done += len(queue.messages)
 
     def audited(self, society: uuid.UUID) -> list[str]:
         with self.app_db.society_transaction(context_for(society), DenyAll()) as uow:
@@ -167,7 +174,7 @@ def build_town(
     )
     client = TestClient(create_app(services, identity, access_http), base_url="https://testserver")
     world = World(client, clock, mailbox, identity)
-    return Town(world, app_db, platform_db, relay_db, access_http)
+    return Town(world, app_db, platform_db, relay_db, access_http, LocalPhones())
 
 
 def refused(response: Response, status: int, code: str) -> Any:

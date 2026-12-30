@@ -173,8 +173,9 @@ Class: P platform, A platform data about one society, U user, S society, B bridg
 | `core.idempotency_key` | S | Actor, key, request fingerprint, stored response, expiry. A user twin serves `/me` commands |
 | `core.job` | S | Type, status, progress, result reference. A platform twin serves platform jobs |
 | `core.purge_authorisation` | A | Society, scope, legal basis, two approvers, window, result |
-| `notifications.template` | P | Platform templates. Society wording is in `notifications.template_override`, class S |
-| `notifications.delivery`, `preference` | S | Provider message id, status history |
+| `notifications.message` | S | What a society told several people at one moment, as it was sent. Templates are code, like roles (ADR-032). Tables for them come with the first society that needs its own wording |
+| `notifications.delivery` | S | One message to one person on one channel: status, provider message id, read at. The `in_app` row is the record |
+| `notifications.preference` | S | Which categories ring on the person's phone |
 | `notifications.account_delivery` | U | OTP and account security messages, which belong to no society |
 
 ## 3. Key relationships and cardinality

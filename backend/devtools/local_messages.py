@@ -5,7 +5,7 @@ from typing import Any
 
 from fastapi import FastAPI
 
-from app.modules.notifications.public import AccountMessage, Channel, SendFailed
+from app.modules.notifications.public import AccountMessage, Channel, PhoneAlert, SendFailed
 
 
 @dataclass
@@ -25,6 +25,21 @@ class LocalMailbox:
 
     def providers(self) -> dict[Channel, list[LocalMailbox]]:
         return {channel: [self] for channel in Channel}
+
+
+@dataclass
+class LocalPhones:
+    """A push service that rings no phone."""
+
+    name: str = "local"
+    alerts: list[PhoneAlert] = field(default_factory=list)
+    failures: list[SendFailed] = field(default_factory=list)
+
+    def send(self, alert: PhoneAlert) -> str:
+        if self.failures:
+            raise self.failures.pop(0)
+        self.alerts.append(alert)
+        return f"local-{len(self.alerts)}"
 
 
 def show_messages(app: FastAPI, mailbox: LocalMailbox) -> None:

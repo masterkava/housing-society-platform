@@ -75,6 +75,8 @@ from app.modules.billing.infrastructure.tables import (
 from app.modules.committee.infrastructure.tables import OfficeHolding
 from app.modules.identity.api.dependencies import IdentityHttp
 from app.modules.identity.infrastructure.tables import UserAccount, UserSession
+from app.modules.notifications.infrastructure.tables import Delivery
+from app.modules.notifications.public import NewMessage, tell_members
 from app.modules.payments.application.recording import (
     NewPayment,
     Share,
@@ -702,9 +704,24 @@ def an_entry(client: TestClient, society: uuid.UUID, database: Database) -> Any:
     return client.post(f"{base(society)}/vouchers/{voucher}/post").json()["entry_id"]
 
 
+def a_notification(client: TestClient, society: uuid.UUID, database: Database) -> uuid.UUID:
+    """To the stranger, who asks for it in the test below."""
+    with database.society_transaction(context_for(society), FakeAccess()) as uow:
+        values = {"title": "Water", "summary": "No water today"}
+        new = NewMessage("announcements.notice", values, "test.thing", uuid.uuid7())
+        tell_members(uow, FakeClock(), new, [STRANGER])
+        return (
+            uow.session.scalars(
+                select(Delivery.id).where(Delivery.channel == "in_app").order_by(Delivery.id.desc())
+            ).first()
+            or uuid.uuid7()
+        )
+
+
 LATEST_OPEN_DAY = select(func.max(Period.ends_on)).where(Period.status == "open")
 
 OBJECT_FACTORIES: dict[str, Factory] = {
+    "readMyNotification": a_notification,
     "updateChargeHead": in_books(a_charge),
     "addChargePrice": in_books(a_charge),
     "previewCharge": in_books(a_charge),
@@ -892,6 +909,8 @@ ADJUSTMENT = {
     **REASON,
 }
 BODIES: dict[str, dict[str, Any]] = {
+    "readMyNotifications": {"up_to": SOMEBODY},
+    "saveMyAlertChoice": {"category": "community", "push": False},
     "addBillingPolicy": {
         "starts_on": "2028-04-01",
         "months": 1,

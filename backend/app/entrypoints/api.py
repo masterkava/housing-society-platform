@@ -32,6 +32,7 @@ from app.modules.identity.application.services import (
 )
 from app.modules.identity.infrastructure.breached_passwords import PwnedPasswords
 from app.modules.identity.public import SessionAuthenticator
+from app.modules.notifications.api.routes import router as notifications_router
 from app.modules.notifications.public import AccountMessenger, Channel, MessageProvider
 from app.modules.payments.api.routes import router as payments_router
 from app.modules.people.api.routes import router as people_router
@@ -83,6 +84,7 @@ def create_app(
     app.include_router(billing_router)
     app.include_router(bills_router)
     app.include_router(payments_router)
+    app.include_router(notifications_router)
     app.include_router(audit_router)
     app.include_router(system_router)
 
