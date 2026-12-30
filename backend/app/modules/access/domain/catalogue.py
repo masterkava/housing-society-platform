@@ -32,6 +32,8 @@ PERMISSIONS: Mapping[str, Permission] = {
     "accounting.chart.manage": Permission(),
     "accounting.journal.adjust": Permission(),
     "accounting.journal.create": Permission(),
+    # A society can take its books with it at any time.
+    "accounting.journal.export": ALWAYS,
     "accounting.journal.post": Permission(),
     "accounting.journal.read": ALWAYS,
     "accounting.journal.reverse": Permission(),
@@ -178,6 +180,7 @@ class RoleKey(enum.StrEnum):
     TREASURER = "treasurer"
     COMMITTEE_MEMBER = "committee_member"
     ACCOUNTANT = "accountant"
+    AUDITOR = "auditor"
     FACILITY_MANAGER = "facility_manager"
     SOCIETY_STAFF = "society_staff"
     SECURITY_GUARD = "security_guard"
@@ -322,6 +325,7 @@ ROLE_PERMISSIONS: Mapping[RoleKey, frozenset[str]] = {
     | {
         "access.assignment.approve",
         "accounting.journal.adjust",
+        "accounting.journal.export",
         "accounting.journal.post",
         "accounting.period.close",
         "billing.adjustment.approve",
@@ -343,6 +347,7 @@ ROLE_PERMISSIONS: Mapping[RoleKey, frozenset[str]] = {
     | {
         "accounting.chart.manage",
         "accounting.journal.create",
+        "accounting.journal.export",
         "accounting.journal.reverse",
         "accounting.period.prepare",
         "billing.adjustment.prepare",
@@ -360,6 +365,10 @@ ROLE_PERMISSIONS: Mapping[RoleKey, frozenset[str]] = {
         "payments.statement.import",
         "property.register.read",
     },
+    # Reads and changes nothing. The registers of members are part of what an audit looks at.
+    RoleKey.AUDITOR: _READ_SOCIETY
+    | _READ_BOOKS
+    | {"accounting.journal.export", "property.member.read"},
     RoleKey.FACILITY_MANAGER: _READ_SOCIETY
     | _WRITE_NOTICES
     | _WATCH_GATE
@@ -414,6 +423,8 @@ GRANT_RULES: Mapping[RoleKey, GrantRule] = {
     RoleKey.SOCIETY_STAFF: GrantRule(_ADMIN | {RoleKey.FACILITY_MANAGER}),
     RoleKey.FACILITY_MANAGER: GrantRule(_ADMIN, frozenset({RoleKey.SECRETARY})),
     RoleKey.ACCOUNTANT: GrantRule(_ADMIN, frozenset({RoleKey.TREASURER})),
+    # Not the treasurer, whose work the auditor looks at.
+    RoleKey.AUDITOR: GrantRule(_ADMIN, frozenset({RoleKey.CHAIRMAN, RoleKey.SECRETARY})),
     RoleKey.SOCIETY_ADMIN: GrantRule(_ADMIN, frozenset({RoleKey.CHAIRMAN, RoleKey.SECRETARY})),
 }
 

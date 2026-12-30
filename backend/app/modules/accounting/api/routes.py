@@ -1,11 +1,11 @@
 """The society's books: years, accounts, vouchers, the journal and statements."""
 
 import uuid
-from collections.abc import Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from datetime import date
 from typing import Annotated
 
-from fastapi import Query
+from fastapi import Query, Response
 
 from app.core.database import SocietyUnitOfWork
 from app.core.fields import Cursor, Day, Limit, Search
@@ -28,6 +28,7 @@ from app.modules.accounting.api.schemas import (
     EntrySummary,
     EntryView,
     ExaminedView,
+    ExportInput,
     FundFigures,
     FundInput,
     FundList,
@@ -95,6 +96,7 @@ from app.modules.accounting.application.common import (
     CheckResult,
     sub_ledger_of,
 )
+from app.modules.accounting.application.exports import EXPORT, Span, export_books
 from app.modules.accounting.application.periods import (
     ask_to_close,
     ask_to_reopen,
@@ -133,7 +135,7 @@ from app.modules.accounting.application.vouchers import (
     submit_voucher,
     withdraw_voucher,
 )
-from app.modules.accounting.domain.ledger import EntryType, Line
+from app.modules.accounting.domain.ledger import EntryType, Line, SubLedger
 from app.modules.accounting.infrastructure.tables import Voucher
 from app.shared.pagination import DEFAULT_PAGE_SIZE
 
@@ -866,4 +868,40 @@ def get_fund_statement(
             for row in found.rows
         ],
         total=FundFigures(**figures(found.total)) if found.total else None,
+    )
+
+
+# Export
+
+
+_BINARY = {"schema": {"type": "string", "format": "binary"}}
+
+
+@router.post(
+    "/book-exports",
+    operation_id="exportBooks",
+    summary="The books as files, for an accountant or auditor. Needs a fresh second factor",
+    response_class=Response,
+    responses={
+        **CONFLICT,
+        200: {
+            "description": "One file, or all of them in an archive",
+            "content": {"text/csv": _BINARY, "application/zip": _BINARY},
+        },
+    },
+)
+def post_export(
+    uow: Annotated[SocietyUnitOfWork, in_society(EXPORT)],
+    http: AccountingDep,
+    clock: ClockDep,
+    body: ExportInput,
+) -> Response:
+    def name_all(found: Iterable[SubLedger | None]) -> Mapping[uuid.UUID, str]:
+        return http.name_all(uow, found)
+
+    made = export_books(uow, clock, Span(body.start, body.end), body.file, http.files, name_all)
+    return Response(
+        made.content,
+        media_type=made.content_type,
+        headers={"Content-Disposition": f'attachment; filename="{made.name}"'},
     )

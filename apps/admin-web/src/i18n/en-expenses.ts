@@ -263,8 +263,6 @@ export const expenses = {
     title: "Tax and ageing",
     show: { ageing: "What vendors are owed", tds: "TDS", gst: "GST on purchases" },
     asOf: "On",
-    from: "From",
-    to: "To",
     see: "Show",
     ages: ["Not due yet", "1 to 30 days late", "31 to 60", "61 to 90", "Later"],
     owed: "Owed",

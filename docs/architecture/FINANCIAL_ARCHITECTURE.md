@@ -439,6 +439,8 @@ Reconciliation never edits ledger entries. The check of the ledger compares ever
 - Reports read the ledger directly. At the expected volumes (see [SYSTEM_ARCHITECTURE.md](SYSTEM_ARCHITECTURE.md)), indexed queries are fast enough. Closed periods use stored snapshots that a nightly job re-verifies.
 - Each report states its as-of date, generation time and whether the period is closed.
 - Layouts are templates, because statutory formats differ by state.
+- The books can be exported as CSV files for up to one financial year: the journal, each statement, bills, notes, receipts, dues, vendor bills and payments, TDS and GST (ADR-046). The files and the screen use the same calculation.
+- The summary of GST charged goes by the date of the bill or note, and credit notes are taken off. It shows the taxable and the exempt value, CGST, SGST and IGST. Exempt is what counted for the monthly limit and was not taxed. Charges that never count are not in it. The society's accountant decides what goes into a return (**CA**).
 - Published year-end statements are stored as documents with a checksum.
 
 ## 14. Invariants

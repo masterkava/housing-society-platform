@@ -234,6 +234,19 @@ class CertificateView(ApiModel):
     ended_as: CertificateEnd | None
 
 
+class RegisteredMember(ListedMember):
+    certificates: list[CertificateView]
+
+
+class MemberRegister(ApiModel):
+    items: list[RegisteredMember]
+
+
+class MemberList(ApiModel):
+    as_of: date
+    items: list[ListedMember]
+
+
 # One flat, and all flats
 
 

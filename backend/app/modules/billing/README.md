@@ -7,7 +7,7 @@ the money arrives belongs to `payments`.
   and `BillIssuer`, the worker's half of a bill run.
 - **Surface**, inside a society: `billing-policies`, `charge-heads` with prices, readings and a
   preview, `bill-runs`, `invoices`, `billing-notes`, `adjustments`, `receivable-accounts` with
-  statements, `dues-ageing`, `opening-balance`. For a member: `my-dues` and the documents behind it.
+  statements, `dues-ageing`, `gst-charged`, `opening-balance`. For a member: `my-dues` and the documents behind it.
 - **Event**: `billing.bill_batch_due`, which the module sends to itself for each batch of bills.
 
 ## How it is arranged
@@ -21,6 +21,7 @@ the money arrives belongs to `payments`.
 | `documents` | Bills, debit notes and credit notes: number, entry, open item and tax together |
 | `runs`, `adjustments` | The steps that two or three people take |
 | `statements`, `own` | Reading, for the office and for a member |
+| `gst`, `exports` | GST charged, for the returns. The files that billing adds to the export of the books |
 | `opening`, `accounts` | What came from the old books. The checks before a month closes |
 
 The rules without a database are in `domain`: prices, sharing, interest, tax and the order of

@@ -15,6 +15,7 @@ from app.modules.billing.application.credits import (
     prepare_undoing,
     record_credit,
 )
+from app.modules.billing.application.exports import BILLING_FILES
 from app.modules.billing.application.for_payments import (
     account_of_flat,
     charge_for_bounce,
@@ -26,6 +27,7 @@ from app.modules.billing.application.own import my_account_ids
 from app.modules.billing.application.runs import BILL_BATCH_DUE, BillIssuer
 
 __all__ = [
+    "BILLING_FILES",
     "BILL_BATCH_DUE",
     "AccountShown",
     "BillIssuer",

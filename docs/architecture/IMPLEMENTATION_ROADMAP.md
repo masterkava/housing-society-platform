@@ -118,6 +118,10 @@ Chosen by the product owner on 30 December 2026. The MVP is what is built up to 
 | 6 | Register of maintenance contracts with a reminder 30 days before the end, and a warning when a meeting notice is too late | Release 4, 1E |
 | 7 | Consent records and the retention jobs | F2, 1E |
 
+*Addition 2 is built and tested with invented data*, on the server and in the office: the role Auditor, 16 files with the books of up to one financial year, GST charged by month and by document, and the I and J registers for printing.
+
+*Outstanding for addition 2, because it needs people outside the project*: a chartered accountant tries the files in their own program and confirms the GST summary. A lawyer or the registrar's office confirms the layout of both registers after the Maharashtra amendment of June 2026. The registers leave dotted lines for what the app does not keep: entrance fee, occupation, age, another address, the nominee and the amount paid for shares.
+
 - The shadow pilot can start after 1 to 3. Residents and guards join after 4, once phone alerts and SMS codes work on real phones.
 - Export for Tally waits for a sample file from an accountant. The retention jobs wait for a lawyer to confirm the periods (PO-23).
 - Unchanged: approval of visitors by the household and codes for them, approval of bill runs by a second person, and the 12% interest cap of Maharashtra.
@@ -137,7 +141,7 @@ Accepted when:
 
 *Outstanding, because they need people outside the project*: the accountant's approval of the chart of accounts, the fund examples and the example year, and the pilot's audited statements and real opening balances.
 
-*Moved*: single uncleared cheques and bank items (1B, 1C), keeping accounts in step with sales of flats (1B), dues of former owners (1B), a register of vendors (1D, until then a vendor is an entry in the people register), published statements as documents, and export to a spreadsheet (1E, until then statements are printed or saved as PDF by the browser), the nightly check with an alert and the write-once copy of digests (staging).
+*Moved*: single uncleared cheques and bank items (1B, 1C), keeping accounts in step with sales of flats (1B), dues of former owners (1B), a register of vendors (1D, until then a vendor is an entry in the people register), published statements as documents (1E, until then statements are printed or saved as PDF by the browser), the nightly check with an alert and the write-once copy of digests (staging).
 
 **1B Billing and offline receipts (L).** Charge policies, jurisdiction check, bill run, interest, credit notes, cheque, cash and bank transfer receipts, allocation, advances, statements.
 Accepted when:

@@ -9,7 +9,8 @@ make office   # http://localhost:5173
 
 Sign in as `asha@example.com`, who administers both invented societies. The code appears at
 http://127.0.0.1:8000/local/messages. In Green Park, `esha@example.com` is the accountant,
-`chitra@example.com` the treasurer and `devan@example.com` the chairman. Its books hold an invented
+`chitra@example.com` the treasurer and `devan@example.com` the chairman. `hema@example.com` is the auditor, who
+only reads. Its books hold an invented
 year up to today, with a voucher and the closing of a month waiting for the treasurer. The last three
 months are billed. The next bills, a correction, a cheque and an unexplained transfer wait for somebody.
 A bank statement is brought in, with some lines matched and others open.
@@ -31,6 +32,8 @@ A bank statement is brought in, with some lines matched and others open.
   difference and balance comes from the server, also while a voucher is being typed. Amounts are text
   from end to end.
 - A statement prints without the rest of the page. The browser can save it as a PDF.
+- `books/export.tsx` saves the books as CSV files, `billing/gst.tsx` shows the GST charged, and `member-registers.tsx`
+  prints the I and J registers, with dotted lines for what the app does not keep.
 - The pages about bills and receipts are in `src/features/billing`. A price is shown flat by flat before
   it is saved, and a bill flat by flat before it is issued. What both apps say about them is in `@hsp/domain`.
 - The pages about vendors, their bills and the budget are in `src/features/expenses`. While a bill is typed,

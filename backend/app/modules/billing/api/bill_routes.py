@@ -3,6 +3,7 @@
 import uuid
 from collections.abc import Sequence
 from datetime import timedelta
+from decimal import Decimal
 from typing import Annotated, Any, Literal
 
 from fastapi import Depends, Query
@@ -30,6 +31,10 @@ from app.modules.billing.api.bill_schemas import (
     ChargeHeadView,
     ChargePriceInput,
     ChargePriceView,
+    GstChargedView,
+    GstDocumentView,
+    GstFigures,
+    GstMonthView,
     InterestView,
     InvoiceDetailView,
     InvoiceLineView,
@@ -63,7 +68,7 @@ from app.modules.billing.api.bill_schemas import (
 )
 from app.modules.billing.api.routes import account_values
 from app.modules.billing.api.schemas import ReasonInput, ReceivableAccountView
-from app.modules.billing.application import adjustments, own, runs, settings, statements
+from app.modules.billing.application import adjustments, gst, own, runs, settings, statements
 from app.modules.billing.application.accounts import show_accounts
 from app.modules.billing.application.common import (
     APPROVE_ADJUSTMENT,
@@ -540,6 +545,41 @@ def get_ageing(uow: Reads, as_of: Day) -> AgeingView:
         ],
         totals=list(found.totals),
         total=sum(found.totals),
+    )
+
+
+def _figures(sums: gst.GstSums) -> dict[str, Decimal]:
+    return {name: getattr(sums, name) for name in GstFigures.model_fields}
+
+
+@router.get(
+    "/gst-charged",
+    operation_id="getGstCharged",
+    summary="GST on the bills and notes of these days, for the returns of the society",
+)
+def get_gst_charged(uow: Reads, start: Day, end: Day) -> GstChargedView:
+    found = gst.gst_charged(uow, start, end)
+    return GstChargedView(
+        start=start,
+        end=end,
+        months=[GstMonthView(month=one.month, **_figures(one.sums)) for one in found.months],
+        documents=[
+            GstDocumentView.model_validate(
+                {
+                    "kind": one.kind,
+                    "document_id": one.id,
+                    "number": one.number,
+                    "on": one.on,
+                    "flat": one.flat,
+                    "party_name": one.member,
+                    "service_code": one.service_code,
+                    "rate": one.rate,
+                    **_figures(one.sums),
+                }
+            )
+            for one in found.documents
+        ],
+        total=GstFigures(**_figures(found.total)),
     )
 
 

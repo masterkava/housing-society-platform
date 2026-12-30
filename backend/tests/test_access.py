@@ -46,15 +46,16 @@ MATRIX = {
     "accounting.chart.manage": "accountant",
     "accounting.journal.adjust": "treasurer",
     "accounting.journal.create": "accountant",
+    "accounting.journal.export": "treasurer accountant auditor",
     "accounting.journal.post": "treasurer",
-    "accounting.journal.read": "chairman treasurer accountant",
+    "accounting.journal.read": "chairman treasurer accountant auditor",
     "accounting.journal.reverse": "accountant",
     "accounting.period.close": "treasurer",
     "accounting.period.confirm": "chairman secretary",
     "accounting.period.prepare": "accountant",
-    "accounting.period.read": "chairman secretary treasurer accountant",
+    "accounting.period.read": "chairman secretary treasurer accountant auditor",
     "audit.record.read": "society_admin chairman secretary",
-    "billing.account.read": "chairman secretary treasurer accountant",
+    "billing.account.read": "chairman secretary treasurer accountant auditor",
     "billing.adjustment.approve": "treasurer",
     "billing.adjustment.prepare": "accountant",
     "billing.adjustment.second": "chairman secretary",
@@ -68,23 +69,23 @@ MATRIX = {
     "expenses.budget.prepare": "accountant",
     "expenses.invoice.approve": "treasurer",
     "expenses.invoice.prepare": "accountant facility_manager",
-    "expenses.invoice.read": "chairman secretary treasurer accountant facility_manager",
+    "expenses.invoice.read": "chairman secretary treasurer accountant auditor facility_manager",
     "expenses.invoice.second": "chairman",
     "expenses.payment.approve": "treasurer",
     "expenses.payment.prepare": "accountant",
-    "expenses.payment.read": "chairman secretary treasurer accountant",
+    "expenses.payment.read": "chairman secretary treasurer accountant auditor",
     "expenses.payment.second": "chairman",
     "expenses.policy.approve": "chairman",
     "expenses.policy.propose": "accountant",
     "expenses.vendor.manage": "accountant",
     "payments.cancellation.approve": "treasurer",
     "payments.deposit.confirm": "treasurer accountant",
-    "payments.receipt.read": "chairman secretary treasurer accountant",
+    "payments.receipt.read": "chairman secretary treasurer accountant auditor",
     "payments.receipt.record": "accountant",
     "payments.reconciliation.complete": "treasurer",
     "payments.reconciliation.prepare": "accountant",
     "payments.statement.import": "accountant",
-    "payments.statement.read": "chairman treasurer accountant",
+    "payments.statement.read": "chairman treasurer accountant auditor",
     "complaints.complaint.manage": "society_admin secretary facility_manager",
     "complaints.complaint.read": f"society_admin {COMMITTEE} facility_manager",
     "complaints.complaint.work": "society_admin secretary facility_manager society_staff",
@@ -101,7 +102,7 @@ MATRIX = {
     "documents.flat.read": "society_admin secretary owner tenant",
     "people.contact.read": "society_admin secretary",
     "people.document.record": "secretary",
-    "people.name.read": f"society_admin {COMMITTEE} accountant facility_manager",
+    "people.name.read": f"society_admin {COMMITTEE} accountant auditor facility_manager",
     "people.party.read": f"society_admin {COMMITTEE}",
     "people.party.update": "society_admin secretary",
     "people.representation.approve": "secretary",
@@ -110,7 +111,7 @@ MATRIX = {
     "property.delegation.manage": "owner tenant",
     "property.household.manage": "society_admin secretary owner tenant family_member",
     "property.member.manage": "secretary",
-    "property.member.read": f"society_admin {COMMITTEE}",
+    "property.member.read": f"society_admin {COMMITTEE} auditor",
     "property.occupancy.manage": "society_admin secretary",
     "property.parking.manage": "society_admin secretary",
     "property.register.approve": "secretary",
@@ -132,9 +133,9 @@ MATRIX = {
     "residency.application.create": "society_admin secretary owner",
     "residency.application.process": "society_admin secretary",
     "residency.application.read": f"society_admin {COMMITTEE} owner",
-    "society.profile.read": f"society_admin {COMMITTEE} accountant facility_manager",
+    "society.profile.read": f"society_admin {COMMITTEE} accountant auditor facility_manager",
     "society.profile.update": "society_admin",
-    "society.structure.read": f"society_admin {COMMITTEE} accountant facility_manager",
+    "society.structure.read": f"society_admin {COMMITTEE} accountant auditor facility_manager",
     "society.structure.manage": "society_admin",
     "system.check.create": "society_admin",
     "system.job.read": "society_admin",
@@ -175,6 +176,13 @@ def test_nobody_both_prepares_and_approves_in_the_books() -> None:
     ):
         for role, granted in ROLE_PERMISSIONS.items():
             assert not {prepare, approve} <= granted, role
+
+
+def test_an_auditor_reads_and_changes_nothing() -> None:
+    assert ROLE_PERMISSIONS[RoleKey.AUDITOR] >= {"accounting.journal.read", "property.member.read"}
+    for permission in ROLE_PERMISSIONS[RoleKey.AUDITOR]:
+        assert permission.split(".")[2] in ("read", "export"), permission
+        assert PERMISSIONS[permission].when_suspended, permission
 
 
 def test_the_grant_rules_can_be_carried_out() -> None:
@@ -281,6 +289,21 @@ def test_an_accountant_is_proposed_by_one_and_approved_by_another(town: Town) ->
         "access.assignment.proposed",
         "access.assignment.started",
     ]
+
+
+def test_an_auditor_is_not_approved_by_the_treasurer_and_leaves_by_themselves(town: Town) -> None:
+    society = town.society()
+    asha = town.person(ASHA, society, "society_admin")
+    bimal = town.person(BIMAL, society, "treasurer")
+    chitra = town.person(CHITRA, society)
+    devan = town.person(DEVAN, society, "chairman")
+    until = (town.clock.now() + timedelta(minutes=5)).isoformat()
+    proposal = ok(asha.propose(society, chitra, "auditor", valid_until=until))
+    refused(bimal.decide(society, proposal, "approve"), 403, "access.appointment_not_allowed")
+    ok(devan.decide(society, proposal, "approve"))
+    assert chitra.permissions(society) == MEMBER_PERMISSIONS | ROLE_PERMISSIONS[RoleKey.AUDITOR]
+    town.clock.advance(timedelta(minutes=5))
+    assert chitra.permissions(society) == MEMBER_PERMISSIONS
 
 
 def test_a_rejected_proposal_gives_nothing_and_may_be_made_again(town: Town) -> None:

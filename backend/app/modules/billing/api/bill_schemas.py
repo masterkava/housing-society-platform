@@ -375,6 +375,43 @@ class AgeingView(ApiModel):
     total: Decimal
 
 
+# GST
+
+
+class GstFigures(ApiModel):
+    """A credit note lowers each of these."""
+
+    taxable: Decimal
+    exempt: Decimal = Field(description="Counted for the monthly limit, and not taxed")
+    central: Decimal
+    state: Decimal
+    integrated: Decimal
+    tax: Decimal
+
+
+class GstDocumentView(GstFigures):
+    kind: Literal["invoice", "debit_note", "credit_note"]
+    document_id: uuid.UUID
+    number: str
+    on: date
+    flat: str | None
+    party_name: str
+    service_code: str
+    rate: Decimal
+
+
+class GstMonthView(GstFigures):
+    month: date = Field(description="Its first day")
+
+
+class GstChargedView(ApiModel):
+    start: date
+    end: date
+    months: list[GstMonthView]
+    documents: list[GstDocumentView]
+    total: GstFigures
+
+
 # Corrections
 
 

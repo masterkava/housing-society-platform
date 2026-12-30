@@ -9507,6 +9507,232 @@
         }
       }
     },
+    "/api/v1/societies/{society_id}/member-register": {
+      "get": {
+        "tags": [
+          "property"
+        ],
+        "summary": "The whole register of members with their share certificates, also those who left",
+        "operationId": "getMemberRegister",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "society_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Society Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberRegister"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not visible to the caller",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Not valid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Temporarily unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/societies/{society_id}/member-list": {
+      "get": {
+        "tags": [
+          "property"
+        ],
+        "summary": "The list of the members of one day",
+        "operationId": "getMemberList",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "society_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Society Id"
+            }
+          },
+          {
+            "name": "as_of",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "As Of"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not visible to the caller",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Not valid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Temporarily unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/societies/{society_id}/units/{unit_id}/members": {
       "post": {
         "tags": [
@@ -23861,6 +24087,141 @@
         }
       }
     },
+    "/api/v1/societies/{society_id}/book-exports": {
+      "post": {
+        "tags": [
+          "accounting"
+        ],
+        "summary": "The books as files, for an accountant or auditor. Needs a fresh second factor",
+        "operationId": "exportBooks",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "society_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Society Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExportInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "One file, or all of them in an archive",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "application/zip": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not visible to the caller",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Not valid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Temporarily unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not possible in the current state",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/societies/{society_id}/opening-balance": {
       "get": {
         "tags": [
@@ -27655,6 +28016,134 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AgeingView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not visible to the caller",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Not valid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Temporarily unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/societies/{society_id}/gst-charged": {
+      "get": {
+        "tags": [
+          "billing"
+        ],
+        "summary": "GST on the bills and notes of these days, for the returns of the society",
+        "operationId": "getGstCharged",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "society_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Society Id"
+            }
+          },
+          {
+            "name": "start",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Start"
+            }
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "End"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GstChargedView"
                 }
               }
             }
@@ -55054,6 +55543,41 @@
         ],
         "title": "ExpensesWaiting"
       },
+      "ExportInput": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End",
+            "description": "The last day, in the same financial year"
+          },
+          "file": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z-]{1,40}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File",
+            "description": "One file as CSV, for example `journal`. Left out: all, as a ZIP"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "start",
+          "end"
+        ],
+        "title": "ExportInput"
+      },
       "FiguresView": {
         "properties": {
           "taxable": {
@@ -56257,6 +56781,179 @@
         ],
         "title": "Group"
       },
+      "GstChargedView": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End"
+          },
+          "months": {
+            "items": {
+              "$ref": "#/components/schemas/GstMonthView"
+            },
+            "type": "array",
+            "title": "Months"
+          },
+          "documents": {
+            "items": {
+              "$ref": "#/components/schemas/GstDocumentView"
+            },
+            "type": "array",
+            "title": "Documents"
+          },
+          "total": {
+            "$ref": "#/components/schemas/GstFigures"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "end",
+          "months",
+          "documents",
+          "total"
+        ],
+        "title": "GstChargedView"
+      },
+      "GstDocumentView": {
+        "properties": {
+          "taxable": {
+            "type": "string",
+            "title": "Taxable"
+          },
+          "exempt": {
+            "type": "string",
+            "title": "Exempt",
+            "description": "Counted for the monthly limit, and not taxed"
+          },
+          "central": {
+            "type": "string",
+            "title": "Central"
+          },
+          "state": {
+            "type": "string",
+            "title": "State"
+          },
+          "integrated": {
+            "type": "string",
+            "title": "Integrated"
+          },
+          "tax": {
+            "type": "string",
+            "title": "Tax"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "invoice",
+              "debit_note",
+              "credit_note"
+            ],
+            "title": "Kind"
+          },
+          "document_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Document Id"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "on": {
+            "type": "string",
+            "format": "date",
+            "title": "On"
+          },
+          "flat": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flat"
+          },
+          "party_name": {
+            "type": "string",
+            "title": "Party Name"
+          },
+          "service_code": {
+            "type": "string",
+            "title": "Service Code"
+          },
+          "rate": {
+            "type": "string",
+            "title": "Rate"
+          }
+        },
+        "type": "object",
+        "required": [
+          "taxable",
+          "exempt",
+          "central",
+          "state",
+          "integrated",
+          "tax",
+          "kind",
+          "document_id",
+          "number",
+          "on",
+          "flat",
+          "party_name",
+          "service_code",
+          "rate"
+        ],
+        "title": "GstDocumentView"
+      },
+      "GstFigures": {
+        "properties": {
+          "taxable": {
+            "type": "string",
+            "title": "Taxable"
+          },
+          "exempt": {
+            "type": "string",
+            "title": "Exempt",
+            "description": "Counted for the monthly limit, and not taxed"
+          },
+          "central": {
+            "type": "string",
+            "title": "Central"
+          },
+          "state": {
+            "type": "string",
+            "title": "State"
+          },
+          "integrated": {
+            "type": "string",
+            "title": "Integrated"
+          },
+          "tax": {
+            "type": "string",
+            "title": "Tax"
+          }
+        },
+        "type": "object",
+        "required": [
+          "taxable",
+          "exempt",
+          "central",
+          "state",
+          "integrated",
+          "tax"
+        ],
+        "title": "GstFigures",
+        "description": "A credit note lowers each of these."
+      },
       "GstMethod": {
         "type": "string",
         "enum": [
@@ -56265,6 +56962,52 @@
         ],
         "title": "GstMethod",
         "description": "What is taxed once the limit is passed. The circular of 2019 and a high court disagree."
+      },
+      "GstMonthView": {
+        "properties": {
+          "taxable": {
+            "type": "string",
+            "title": "Taxable"
+          },
+          "exempt": {
+            "type": "string",
+            "title": "Exempt",
+            "description": "Counted for the monthly limit, and not taxed"
+          },
+          "central": {
+            "type": "string",
+            "title": "Central"
+          },
+          "state": {
+            "type": "string",
+            "title": "State"
+          },
+          "integrated": {
+            "type": "string",
+            "title": "Integrated"
+          },
+          "tax": {
+            "type": "string",
+            "title": "Tax"
+          },
+          "month": {
+            "type": "string",
+            "format": "date",
+            "title": "Month",
+            "description": "Its first day"
+          }
+        },
+        "type": "object",
+        "required": [
+          "taxable",
+          "exempt",
+          "central",
+          "state",
+          "integrated",
+          "tax",
+          "month"
+        ],
+        "title": "GstMonthView"
       },
       "GstPurchaseRow": {
         "properties": {
@@ -59121,6 +59864,28 @@
         ],
         "title": "MemberInput"
       },
+      "MemberList": {
+        "properties": {
+          "as_of": {
+            "type": "string",
+            "format": "date",
+            "title": "As Of"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ListedMember"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "as_of",
+          "items"
+        ],
+        "title": "MemberList"
+      },
       "MemberPage": {
         "properties": {
           "items": {
@@ -59148,6 +59913,22 @@
           "next_cursor"
         ],
         "title": "MemberPage"
+      },
+      "MemberRegister": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RegisteredMember"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "MemberRegister"
       },
       "MemberView": {
         "properties": {
@@ -65240,6 +66021,95 @@
         "title": "RegisterPart",
         "description": "What the society confirms as correct, one part at a time."
       },
+      "RegisteredMember": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "party": {
+            "$ref": "#/components/schemas/PersonView"
+          },
+          "member_class": {
+            "$ref": "#/components/schemas/MemberClass"
+          },
+          "register_number": {
+            "type": "string",
+            "title": "Register Number"
+          },
+          "holder_order": {
+            "type": "integer",
+            "title": "Holder Order"
+          },
+          "since": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Since"
+          },
+          "until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Until"
+          },
+          "end_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Reason"
+          },
+          "unit_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Unit Id"
+          },
+          "unit_label": {
+            "type": "string",
+            "title": "Unit Label"
+          },
+          "certificates": {
+            "items": {
+              "$ref": "#/components/schemas/CertificateView"
+            },
+            "type": "array",
+            "title": "Certificates"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "party",
+          "member_class",
+          "register_number",
+          "holder_order",
+          "since",
+          "until",
+          "end_reason",
+          "unit_id",
+          "unit_label",
+          "certificates"
+        ],
+        "title": "RegisteredMember"
+      },
       "Relationship": {
         "type": "string",
         "enum": [
@@ -65511,6 +66381,7 @@
           "treasurer",
           "committee_member",
           "accountant",
+          "auditor",
           "facility_manager",
           "society_staff",
           "security_guard",

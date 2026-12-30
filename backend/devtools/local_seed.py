@@ -34,6 +34,7 @@ from devtools.local_complaints import keep_example_complaints
 from devtools.local_documents import keep_example_documents
 from devtools.local_files import LocalFiles
 from devtools.local_gate import keep_example_gate
+from devtools.local_members import keep_example_members
 from devtools.local_notices import put_up_example_notices
 from devtools.local_staff_issuer import STAFF
 
@@ -47,6 +48,7 @@ ESHA = uuid.UUID("01900000-0000-7000-8000-000000000005")
 FARAH = uuid.UUID("01900000-0000-7000-8000-000000000006")
 GOPAL = uuid.UUID("01900000-0000-7000-8000-000000000007")
 GANESH = uuid.UUID("01900000-0000-7000-8000-000000000008")
+HEMA = uuid.UUID("01900000-0000-7000-8000-000000000009")
 
 SOCIETIES = {GREEN_PARK: "Green Park", LAKE_VIEW: "Lake View"}
 # Invented addresses in a domain that is reserved for examples.
@@ -59,6 +61,7 @@ PEOPLE = {
     FARAH: ("Farah Khan", "farah@example.com"),
     GOPAL: ("Gopal", "gopal@example.com"),
     GANESH: ("Ganesh", "ganesh@example.com"),
+    HEMA: ("Hema", "hema@example.com"),
 }
 ROLES = {
     GREEN_PARK: {
@@ -66,6 +69,7 @@ ROLES = {
         CHITRA: RoleKey.TREASURER,
         DEVAN: RoleKey.CHAIRMAN,
         ESHA: RoleKey.ACCOUNTANT,
+        HEMA: RoleKey.AUDITOR,
         GOPAL: RoleKey.SECURITY_GUARD,
         GANESH: RoleKey.SOCIETY_STAFF,
     },
@@ -165,6 +169,7 @@ def seed(settings: ApiSettings, platform_database_url: str, files: LocalFiles) -
         SocietyContext(GREEN_PARK, SYSTEM, "local-seed"), DenyAll()
     ) as uow:
         _let_owner_in(uow, FARAH, now)
+        keep_example_members(uow, SystemClock())
     put_up_example_notices(society_side, SystemClock(), GREEN_PARK, writer=ASHA, publisher=DEVAN)
     keep_example_documents(society_side, SystemClock(), files, GREEN_PARK, ASHA)
     keep_example_gate(

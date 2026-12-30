@@ -38,6 +38,6 @@ make stop            # stop and delete the local data
 ```
 
 With the stack running, http://127.0.0.1:8000/docs lets you try the API. Nothing is really sent:
-messages with sign-in codes appear at http://127.0.0.1:8000/local/messages. Five invented people
+messages with sign-in codes appear at http://127.0.0.1:8000/local/messages. Nine invented people
 with different roles in two invented societies are listed in `backend/devtools/local_seed.py`, which
 is not part of the image.

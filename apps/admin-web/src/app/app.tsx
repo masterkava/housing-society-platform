@@ -25,10 +25,12 @@ import { InvoicePage, NotePage } from "../features/billing/bill";
 import { ChargesPage } from "../features/billing/charges";
 import { CorrectionsPage } from "../features/billing/corrections";
 import { DuesPage, FlatDuesPage } from "../features/billing/dues";
+import { GstPage } from "../features/billing/gst";
 import { PaymentPage, ReceiptPage, receiptSearch, ReceiptsPage } from "../features/billing/receipts";
 import { RecordPage } from "../features/billing/record";
 import { BillsPage, RunPage } from "../features/billing/runs";
 import { BooksPage } from "../features/books/books";
+import { ExportPage } from "../features/books/export";
 import { FundsPage } from "../features/books/funds";
 import { OpeningPage } from "../features/books/opening";
 import { ReportsPage, reportSearch } from "../features/books/reports";
@@ -48,6 +50,7 @@ import { DocumentPage, DocumentsPage } from "../features/documents";
 import { FlatPage } from "../features/flat";
 import { GatePage, VisitorsPage, visitorSearch } from "../features/gate";
 import { ImportPage } from "../features/import";
+import { formSearch, MemberRegistersPage } from "../features/member-registers";
 import { EditNoticePage, noticeSearch, NoticePage, NoticesPage } from "../features/notices/notices";
 import { OverviewPage } from "../features/overview";
 import { ParkingPage } from "../features/parking";
@@ -116,6 +119,7 @@ function SocietyFrame() {
   const seesStructure = useMay("society.structure.read");
   const seesPeople = useMay("people.party.read");
   const seesRegister = useMay("property.register.read");
+  const seesMembers = useMay("property.member.read");
   const seesTenants = useMay("residency.application.read");
   const seesCommittee = useMay("committee.holding.read");
   const seesComplaints = useMayAnywhere("complaints.complaint.read");
@@ -124,6 +128,7 @@ function SocietyFrame() {
   const seesProfile = useMay("society.profile.read");
   const seesPeriods = useMay("accounting.period.read");
   const seesJournal = useMay("accounting.journal.read");
+  const mayExport = useMay("accounting.journal.export");
   const seesBank = useMay("payments.statement.read");
   const seesDues = useMay("billing.account.read");
   const seesReceipts = useMay("payments.receipt.read");
@@ -157,6 +162,11 @@ function SocietyFrame() {
         {seesRegister && (
           <Link to="/s/$societyId/registers" params={params}>
             {m.nav.registers}
+          </Link>
+        )}
+        {seesMembers && (
+          <Link to="/s/$societyId/member-registers" params={params}>
+            {m.forms.title}
           </Link>
         )}
         {seesRegister && (
@@ -229,6 +239,9 @@ function SocietyFrame() {
             <Link to="/s/$societyId/charges" params={params}>
               {m.billingNav.charges}
             </Link>
+            <Link to="/s/$societyId/gst" params={params}>
+              {m.billingNav.gst}
+            </Link>
           </>
         )}
         {seesVendorBills && (
@@ -286,6 +299,11 @@ function SocietyFrame() {
               {m.booksNav.reports}
             </Link>
           </>
+        )}
+        {mayExport && (
+          <Link to="/s/$societyId/export" params={params}>
+            {m.booksNav.export}
+          </Link>
         )}
       </nav>
       <main id="content" tabIndex={-1}>
@@ -354,6 +372,14 @@ const person = createRoute({
   },
 });
 const registers = createRoute({ getParentRoute: () => society, path: "/registers", component: RegistersPage });
+const memberRegisters = createRoute({
+  getParentRoute: () => society,
+  path: "/member-registers",
+  component: function Forms() {
+    return <MemberRegistersPage form={memberRegisters.useSearch().form} />;
+  },
+  validateSearch: formSearch,
+});
 const imports = createRoute({ getParentRoute: () => society, path: "/import", component: ImportPage });
 const parking = createRoute({ getParentRoute: () => society, path: "/parking", component: ParkingPage });
 const tenants = createRoute({ getParentRoute: () => society, path: "/tenants", component: TenantsPage });
@@ -467,6 +493,7 @@ const reports = createRoute({
   },
   validateSearch: reportSearch,
 });
+const exporting = createRoute({ getParentRoute: () => society, path: "/export", component: ExportPage });
 const bank = createRoute({ getParentRoute: () => society, path: "/bank", component: BankPage });
 const bankAccount = createRoute({
   getParentRoute: () => society,
@@ -545,6 +572,7 @@ const note = createRoute({
 });
 const charges = createRoute({ getParentRoute: () => society, path: "/charges", component: ChargesPage });
 const corrections = createRoute({ getParentRoute: () => society, path: "/corrections", component: CorrectionsPage });
+const gst = createRoute({ getParentRoute: () => society, path: "/gst", component: GstPage });
 const receipts = createRoute({
   getParentRoute: () => society,
   path: "/receipts",
@@ -677,6 +705,7 @@ const createAppRouter = (history?: RouterHistory) =>
         people,
         person,
         registers,
+        memberRegisters,
         imports,
         parking,
         tenants,
@@ -704,6 +733,7 @@ const createAppRouter = (history?: RouterHistory) =>
         account,
         funds,
         reports,
+        exporting,
         bank,
         bankAccount,
         bankImport,
@@ -718,6 +748,7 @@ const createAppRouter = (history?: RouterHistory) =>
         note,
         charges,
         corrections,
+        gst,
         receipts,
         newReceipt,
         payment,

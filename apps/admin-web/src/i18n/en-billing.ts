@@ -7,6 +7,28 @@ export const billing = {
     dues: "What flats owe",
     corrections: "Corrections",
     charges: "Charges",
+    gst: "GST charged",
+  },
+  gst: {
+    title: "GST charged to members",
+    lead: "For the society's GST returns. Bills and notes count by their date, and a credit note takes off.",
+    nothing: "No bill or note of these days was looked at for GST. That is right for a society that is not registered for it.",
+    byMonth: "Month by month",
+    byDocument: "Bills and notes",
+    month: "Month",
+    document: "Bill or note",
+    together: "Together",
+    columns: {
+      taxable: "Taxable value",
+      exempt: "Exempt value",
+      central: "CGST",
+      state: "SGST",
+      integrated: "IGST",
+      tax: "Tax",
+    },
+    kinds: { credit_note: "credit note", debit_note: "debit note" },
+    confirm:
+      "Exempt is what counts for the monthly limit of a flat and was not taxed. Charges that do not count for GST are not in these figures. Ask your chartered accountant to confirm them before you file.",
   },
   bills: {
     title: "Bills",

@@ -9,7 +9,7 @@ from fastapi import Depends, Query
 
 from app.core.database import SocietyUnitOfWork
 from app.core.errors import FieldError, Invalid
-from app.core.fields import Cursor, Limit, Search
+from app.core.fields import Cursor, Day, Limit, Search
 from app.core.http import (
     ClockDep,
     IdempotentCommand,
@@ -43,9 +43,10 @@ from app.modules.property.api.schemas import (
     ImportView,
     LeaseChange,
     LeaseInput,
-    ListedMember,
     MemberInput,
+    MemberList,
     MemberPage,
+    MemberRegister,
     OccupancyInput,
     OwnershipCorrection,
     OwnershipInput,
@@ -53,6 +54,7 @@ from app.modules.property.api.schemas import (
     PartyFlatView,
     PersonAtHomeInput,
     ReasonInput,
+    RegisteredMember,
     RegisterLineView,
     RegisterPage,
     SlotBatch,
@@ -64,6 +66,7 @@ from app.modules.property.api.schemas import (
 from app.modules.property.application.common import READ_REGISTER, UPDATE_REGISTER
 from app.modules.property.application.grants import DELEGATE, HOUSEHOLD, VEHICLES
 from app.modules.property.application.homes import READ_HOMES, list_homes
+from app.modules.property.application.member_register import member_list, member_register
 from app.modules.property.application.members import (
     MANAGE_MEMBERS,
     READ_MEMBERS,
@@ -488,15 +491,44 @@ def get_members(
     people = known_parties(uow, {row.party_id for row in page.items})
     units = known_units(uow, {row.unit_id for row in page.items})
     return MemberPage(
-        items=[
-            ListedMember(
-                **dict(views.member(row, people)),
-                unit_id=row.unit_id,
-                unit_label=units[row.unit_id].label,
-            )
-            for row in page.items
-        ],
+        items=[views.listed_member(row, people, units) for row in page.items],
         next_cursor=page.next_cursor,
+    )
+
+
+@router.get(
+    "/member-register",
+    operation_id="getMemberRegister",
+    summary="The whole register of members with their share certificates, also those who left",
+)
+def get_member_register(
+    uow: Annotated[SocietyUnitOfWork, in_society(READ_MEMBERS)],
+) -> MemberRegister:
+    found = member_register(uow)
+    return MemberRegister(
+        items=[
+            RegisteredMember(
+                **dict(views.listed_member(row, found.people, found.units)),
+                certificates=[
+                    views.certificate(one, holders, found.people)
+                    for one, holders in found.held_by(row)
+                ],
+            )
+            for row in found.members
+        ]
+    )
+
+
+@router.get(
+    "/member-list", operation_id="getMemberList", summary="The list of the members of one day"
+)
+def get_member_list(
+    uow: Annotated[SocietyUnitOfWork, in_society(READ_MEMBERS)], as_of: Day
+) -> MemberList:
+    found = member_list(uow, as_of)
+    return MemberList(
+        as_of=as_of,
+        items=[views.listed_member(row, found.people, found.units) for row in found.members],
     )
 
 

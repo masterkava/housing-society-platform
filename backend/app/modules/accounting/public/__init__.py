@@ -11,6 +11,7 @@ from app.modules.accounting.application.common import (
     periods_of,
     years_of,
 )
+from app.modules.accounting.application.exports import BookFile, Span
 from app.modules.accounting.application.money import (
     MoneyItem,
     money_balance,
@@ -56,6 +57,7 @@ from app.modules.accounting.domain.ledger import (
 __all__ = [
     "ZERO",
     "AccountType",
+    "BookFile",
     "Books",
     "BooksNotStarted",
     "CheckResult",
@@ -71,6 +73,7 @@ __all__ = [
     "PeriodStatus",
     "Posting",
     "SecondPersonNeeded",
+    "Span",
     "SubLedger",
     "SubLedgerKind",
     "SubLedgerNames",

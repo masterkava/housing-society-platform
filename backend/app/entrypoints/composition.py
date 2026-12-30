@@ -34,6 +34,7 @@ from app.modules.announcements.public import NOTICE_DUE, NoticeSender
 from app.modules.billing.api.dependencies import BillingHttp
 from app.modules.billing.public import (
     BILL_BATCH_DUE,
+    BILLING_FILES,
     BillIssuer,
     ReceivableNames,
     bills_complete,
@@ -41,10 +42,10 @@ from app.modules.billing.public import (
 )
 from app.modules.committee.public import OfficeRoles
 from app.modules.complaints.public import CONFIRMATION_LAPSED, DEADLINE_PASSED, Clockwork
-from app.modules.expenses.public import bring_vendors, vendor_items_agree
+from app.modules.expenses.public import EXPENSE_FILES, bring_vendors, vendor_items_agree
 from app.modules.identity.public import ContactVault
 from app.modules.notifications.public import MESSAGE_DUE, AlertProvider, AlertSender
-from app.modules.payments.public import bank_accounts_confirmed, bank_matches_agree
+from app.modules.payments.public import PAYMENT_FILES, bank_accounts_confirmed, bank_matches_agree
 from app.modules.platform.public import ADMINISTRATOR_INVITED
 from app.modules.property.public import RegisterRoles
 from app.modules.system.public import system_check_job
@@ -56,11 +57,12 @@ def build_access(clock: Clock) -> AccessControl:
 
 
 def build_accounting() -> AccountingHttp:
-    """What members and vendors are owed or owe has names and checks of its own."""
+    """What members and vendors are owed or owe has names, checks and files of its own."""
     return AccountingHttp(
         names=(ReceivableNames(),),
         checks=(open_items_agree, bills_complete, vendor_items_agree, bank_matches_agree),
         notes=(bank_accounts_confirmed,),
+        files=(*BILLING_FILES, *PAYMENT_FILES, *EXPENSE_FILES),
     )
 
 

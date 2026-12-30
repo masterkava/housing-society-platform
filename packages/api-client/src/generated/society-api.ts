@@ -1170,6 +1170,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/societies/{society_id}/member-register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The whole register of members with their share certificates, also those who left */
+        get: operations["getMemberRegister"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/societies/{society_id}/member-list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The list of the members of one day */
+        get: operations["getMemberList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/societies/{society_id}/units/{unit_id}/members": {
         parameters: {
             query?: never;
@@ -2766,6 +2800,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/societies/{society_id}/book-exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The books as files, for an accountant or auditor. Needs a fresh second factor */
+        post: operations["exportBooks"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/societies/{society_id}/opening-balance": {
         parameters: {
             query?: never;
@@ -3189,6 +3240,23 @@ export interface paths {
         };
         /** How long dues have been unpaid */
         get: operations["getDuesAgeing"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/societies/{society_id}/gst-charged": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GST on the bills and notes of these days, for the returns of the society */
+        get: operations["getGstCharged"];
         put?: never;
         post?: never;
         delete?: never;
@@ -8535,6 +8603,25 @@ export interface components {
             /** Tax To Pay */
             tax_to_pay: string;
         };
+        /** ExportInput */
+        ExportInput: {
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             * @description The last day, in the same financial year
+             */
+            end: string;
+            /**
+             * File
+             * @description One file as CSV, for example `journal`. Left out: all, as a ZIP
+             */
+            file?: string | null;
+        };
         /** FiguresView */
         FiguresView: {
             /** Taxable */
@@ -9015,12 +9102,118 @@ export interface components {
          * @enum {string}
          */
         Group: "everyone" | "owners" | "residents" | "tenants" | "committee" | "staff";
+        /** GstChargedView */
+        GstChargedView: {
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /** Months */
+            months: components["schemas"]["GstMonthView"][];
+            /** Documents */
+            documents: components["schemas"]["GstDocumentView"][];
+            total: components["schemas"]["GstFigures"];
+        };
+        /** GstDocumentView */
+        GstDocumentView: {
+            /** Taxable */
+            taxable: string;
+            /**
+             * Exempt
+             * @description Counted for the monthly limit, and not taxed
+             */
+            exempt: string;
+            /** Central */
+            central: string;
+            /** State */
+            state: string;
+            /** Integrated */
+            integrated: string;
+            /** Tax */
+            tax: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "invoice" | "debit_note" | "credit_note";
+            /**
+             * Document Id
+             * Format: uuid
+             */
+            document_id: string;
+            /** Number */
+            number: string;
+            /**
+             * On
+             * Format: date
+             */
+            on: string;
+            /** Flat */
+            flat: string | null;
+            /** Party Name */
+            party_name: string;
+            /** Service Code */
+            service_code: string;
+            /** Rate */
+            rate: string;
+        };
+        /**
+         * GstFigures
+         * @description A credit note lowers each of these.
+         */
+        GstFigures: {
+            /** Taxable */
+            taxable: string;
+            /**
+             * Exempt
+             * @description Counted for the monthly limit, and not taxed
+             */
+            exempt: string;
+            /** Central */
+            central: string;
+            /** State */
+            state: string;
+            /** Integrated */
+            integrated: string;
+            /** Tax */
+            tax: string;
+        };
         /**
          * GstMethod
          * @description What is taxed once the limit is passed. The circular of 2019 and a high court disagree.
          * @enum {string}
          */
         GstMethod: "whole" | "excess";
+        /** GstMonthView */
+        GstMonthView: {
+            /** Taxable */
+            taxable: string;
+            /**
+             * Exempt
+             * @description Counted for the monthly limit, and not taxed
+             */
+            exempt: string;
+            /** Central */
+            central: string;
+            /** State */
+            state: string;
+            /** Integrated */
+            integrated: string;
+            /** Tax */
+            tax: string;
+            /**
+             * Month
+             * Format: date
+             * @description Its first day
+             */
+            month: string;
+        };
         /** GstPurchaseRow */
         GstPurchaseRow: {
             /**
@@ -10095,12 +10288,27 @@ export interface components {
             /** Since */
             since?: string | null;
         };
+        /** MemberList */
+        MemberList: {
+            /**
+             * As Of
+             * Format: date
+             */
+            as_of: string;
+            /** Items */
+            items: components["schemas"]["ListedMember"][];
+        };
         /** MemberPage */
         MemberPage: {
             /** Items */
             items: components["schemas"]["ListedMember"][];
             /** Next Cursor */
             next_cursor: string | null;
+        };
+        /** MemberRegister */
+        MemberRegister: {
+            /** Items */
+            items: components["schemas"]["RegisteredMember"][];
         };
         /** MemberView */
         MemberView: {
@@ -12438,6 +12646,35 @@ export interface components {
          * @enum {string}
          */
         RegisterPart: "owners" | "residents" | "members" | "parking";
+        /** RegisteredMember */
+        RegisteredMember: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            party: components["schemas"]["PersonView"];
+            member_class: components["schemas"]["MemberClass"];
+            /** Register Number */
+            register_number: string;
+            /** Holder Order */
+            holder_order: number;
+            /** Since */
+            since: string | null;
+            /** Until */
+            until: string | null;
+            /** End Reason */
+            end_reason: string | null;
+            /**
+             * Unit Id
+             * Format: uuid
+             */
+            unit_id: string;
+            /** Unit Label */
+            unit_label: string;
+            /** Certificates */
+            certificates: components["schemas"]["CertificateView"][];
+        };
         /**
          * Relationship
          * @description To the person whose household it is. Children are only counted, never named.
@@ -12547,7 +12784,7 @@ export interface components {
          * RoleKey
          * @enum {string}
          */
-        RoleKey: "society_admin" | "chairman" | "secretary" | "treasurer" | "committee_member" | "accountant" | "facility_manager" | "society_staff" | "security_guard" | "owner" | "tenant" | "family_member";
+        RoleKey: "society_admin" | "chairman" | "secretary" | "treasurer" | "committee_member" | "accountant" | "auditor" | "facility_manager" | "society_staff" | "security_guard" | "owner" | "tenant" | "family_member";
         /** RoleList */
         RoleList: {
             /** Items */
@@ -21777,6 +22014,178 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MemberPage"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found, or not visible to the caller */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not valid */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unexpected error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Temporarily unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getMemberRegister: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                society_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberRegister"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found, or not visible to the caller */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not valid */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unexpected error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Temporarily unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getMemberList: {
+        parameters: {
+            query: {
+                as_of: string;
+            };
+            header?: never;
+            path: {
+                society_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberList"];
                 };
             };
             /** @description Malformed request */
@@ -32068,6 +32477,105 @@ export interface operations {
             };
         };
     };
+    exportBooks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                society_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExportInput"];
+            };
+        };
+        responses: {
+            /** @description One file, or all of them in an archive */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                    "application/zip": string;
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found, or not visible to the caller */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not possible in the current state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not valid */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unexpected error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Temporarily unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     getOpeningBalance: {
         parameters: {
             query?: never;
@@ -34846,6 +35354,94 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AgeingView"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not found, or not visible to the caller */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not valid */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unexpected error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Temporarily unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getGstCharged: {
+        parameters: {
+            query: {
+                start: string;
+                end: string;
+            };
+            header?: never;
+            path: {
+                society_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GstChargedView"];
                 };
             };
             /** @description Malformed request */

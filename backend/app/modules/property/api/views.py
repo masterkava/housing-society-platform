@@ -11,6 +11,7 @@ from app.modules.property.api.schemas import (
     HomeView,
     LeaseView,
     LetView,
+    ListedMember,
     MemberView,
     OccupancyView,
     OccupantView,
@@ -23,9 +24,16 @@ from app.modules.property.api.schemas import (
 )
 from app.modules.property.application.homes import Home, Homes
 from app.modules.property.application.register import Household, UnitRegister
-from app.modules.property.infrastructure.tables import Lease, MemberRecord, OwnershipShare
+from app.modules.property.infrastructure.tables import (
+    Lease,
+    MemberRecord,
+    OwnershipShare,
+    ShareCertificate,
+)
+from app.modules.society.public import KnownUnit
 
 People = Mapping[uuid.UUID, KnownParty]
+Units = Mapping[uuid.UUID, KnownUnit]
 
 
 def person(people: People, party_id: uuid.UUID) -> PersonView:
@@ -115,6 +123,28 @@ def member(row: MemberRecord, people: People) -> MemberView:
     )
 
 
+def listed_member(row: MemberRecord, people: People, units: Units) -> ListedMember:
+    return ListedMember(
+        **dict(member(row, people)), unit_id=row.unit_id, unit_label=units[row.unit_id].label
+    )
+
+
+def certificate(
+    row: ShareCertificate, holders: Collection[uuid.UUID], people: People
+) -> CertificateView:
+    return CertificateView(
+        id=row.id,
+        number=row.number,
+        shares=row.shares,
+        first_share=row.first_share,
+        last_share=row.last_share,
+        holders=[person(people, holder) for holder in holders],
+        since=row.period.lower,
+        until=row.period.upper,
+        ended_as=row.ended_as,
+    )
+
+
 def unit_register(found: UnitRegister) -> UnitRegisterView:
     people = found.people
     return UnitRegisterView(
@@ -134,20 +164,7 @@ def unit_register(found: UnitRegister) -> UnitRegisterView:
         ],
         occupancies=[occupancy(home, people) for home in found.households],
         members=[member(row, people) for row in found.members],
-        certificates=[
-            CertificateView(
-                id=row.id,
-                number=row.number,
-                shares=row.shares,
-                first_share=row.first_share,
-                last_share=row.last_share,
-                holders=[person(people, holder) for holder in holders],
-                since=row.period.lower,
-                until=row.period.upper,
-                ended_as=row.ended_as,
-            )
-            for row, holders in found.certificates
-        ],
+        certificates=[certificate(row, holders, people) for row, holders in found.certificates],
         parking=[
             UnitParkingView(
                 slot_id=row.slot_id, label=label, since=row.period.lower, until=row.period.upper

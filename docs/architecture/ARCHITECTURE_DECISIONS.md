@@ -357,6 +357,14 @@ All records have status **Proposed** until the product owner approves the bluepr
 - **Rationale**: the balances prove the columns, also for a bank that nobody has seen before. No workbook is opened on the server, where a harmful one could do damage. The statement of a day stays readable after later corrections.
 - **Trade-offs**: the server trusts that the browser read the cells correctly, which the balances prove for amounts, but not for descriptions. The file itself is not kept. A PDF or an old Excel file has to be saved in another form first. The accountant confirms more by hand than with a score.
 
+## ADR-046 The books leave as plain tables, made while the person waits
+
+- **Context**: an accountant or auditor works in Excel, Tally or a program of their own. Each wants another layout, and nobody has given us a sample yet. The figures belong to several modules.
+- **Options for the format**: Excel workbooks; Tally XML; CSV. **For making them**: a background job with a stored file; in the request.
+- **Decision**: CSV in UTF-8, one table in each file, amounts as plain numbers and days as `2026-04-01`. `accounting` owns the export and its permission. Modules above it add their files at `composition.py`, as they add names and checks, and each checks its own permission to read. The figures come from the use cases that show them on screen. An export stays inside one financial year and is made in the request. It is never stored. Text that a spreadsheet would run as a formula gets an apostrophe in front.
+- **Rationale**: every program reads CSV, and the journal alone is enough to rebuild each statement. A file that is not stored cannot leak or need deletion.
+- **Trade-offs**: totals in a file are values, not formulas. Text that begins with a sign shows an extra apostrophe. States such as paid or bounced are those of the moment of the export, not of its last day. A society with tens of thousands of entries a year needs the background job after all. Tally import waits for a sample file from an accountant.
+
 ## Open decisions
 
 Product-owner decisions are listed in [RISKS_AND_ASSUMPTIONS.md](RISKS_AND_ASSUMPTIONS.md). Technical choices that can wait:

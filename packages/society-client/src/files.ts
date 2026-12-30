@@ -92,15 +92,22 @@ export async function showFile(
       else save(found.url, file.file_name);
       return;
     }
+    if (!tab) return saveFile(found.content, file.file_name, file.content_type);
     const url = URL.createObjectURL(new Blob([found.content], { type: file.content_type }));
-    if (tab) tab.location.replace(url);
-    else save(url, file.file_name);
+    tab.location.replace(url);
     // The tab has read it by then. Afterwards nothing on this page leads to it.
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
   } catch (error) {
     tab?.close();
     throw error;
   }
+}
+
+/** Saves what the server sent as a file on this computer. */
+export function saveFile(content: ArrayBuffer, name: string, type: string): void {
+  const url = URL.createObjectURL(new Blob([content], { type }));
+  save(url, name);
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
 function save(url: string, name: string) {

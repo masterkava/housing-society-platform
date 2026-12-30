@@ -1,5 +1,5 @@
 import type { Schemas } from "@hsp/api-client";
-import { formatInstant } from "@hsp/domain";
+import { formatInstant, today } from "@hsp/domain";
 import { Badge, Button, Failure, Loading } from "@hsp/ui-web";
 import { useState } from "react";
 
@@ -116,6 +116,7 @@ function Appoint({ close }: { close: () => void }) {
             membership_id: required(values, "membership_id"),
             role: chosen!.role,
             node_id: entry(values, "node"),
+            valid_until: entry(values, "until") && `${required(values, "until")}T23:59:59+05:30`,
             reason: required(values, "reason"),
           },
         })
@@ -149,6 +150,7 @@ function Appoint({ close }: { close: () => void }) {
           }}
         />
       )}
+      <Text name="until" label={m.access.until} type="date" min={today()} help={m.access.untilHelp} />
       <Text name="reason" label={m.common.reason} required minLength={3} maxLength={500} />
     </FormDialog>
   );

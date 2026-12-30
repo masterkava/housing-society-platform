@@ -7,7 +7,8 @@ import { useState } from "react";
 import { S, useMay, useRead, useSocietyId } from "../../app/api";
 import { FormDialog, required, Text } from "../../app/form";
 import { m } from "../../i18n";
-import { Figure, useYears, yearOf } from "../books/shared";
+import { Figure } from "../books/shared";
+import { Range, useSpan } from "../books/span";
 import { HowToPay } from "./payments";
 import { type Payment, useChoices, useKeyFor } from "./shared";
 
@@ -40,33 +41,6 @@ export function SpendingReportsPage({ show = "ageing" }: { show?: Show | undefin
       </nav>
       {show === "ageing" ? <Ageing /> : show === "tds" ? <Tds /> : <Gst />}
     </>
-  );
-}
-
-type Span = { start: string; end: string };
-
-/** From the start of the year until today, unless somebody chooses. */
-function useSpan(): [Span, (span: Span) => void] {
-  const year = yearOf(useYears().data?.items ?? [], today());
-  const [chosen, setChosen] = useState<Span | null>(null);
-  return [chosen ?? { start: year?.starts_on ?? today(), end: today() }, setChosen];
-}
-
-function Range({ span, change }: { span: Span; change: (span: Span) => void }) {
-  return (
-    <form
-      className="range"
-      key={`${span.start}-${span.end}`}
-      onSubmit={(event) => {
-        event.preventDefault();
-        const values = new FormData(event.currentTarget);
-        change({ start: required(values, "start"), end: required(values, "end") });
-      }}
-    >
-      <Text name="start" label={m.spendingReports.from} type="date" required defaultValue={span.start} />
-      <Text name="end" label={m.spendingReports.to} type="date" required defaultValue={span.end} />
-      <Button type="submit">{m.spendingReports.see}</Button>
-    </form>
   );
 }
 

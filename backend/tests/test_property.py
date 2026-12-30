@@ -458,9 +458,24 @@ def test_members_and_certificates_keep_the_order_of_the_holders(office: Office) 
         )
     )
     assert len(office.get("/member-records")["items"]) == 1
+    # The printed register keeps who left, and names every certificate, also those that ended.
+    register = office.get("/member-register")["items"]
+    assert [(m["party"]["display_name"], m["until"]) for m in register] == [
+        ("First", TODAY),
+        ("Second", None),
+    ]
+    for one in register:
+        held = [(c["number"], c["shares"], c["ended_as"]) for c in one["certificates"]]
+        assert held == [("12", 10, "transferred"), ("12", 10, None)]
+    # The list of members is of one day.
+    for day, expected in (("2027-01-14", ["First", "Second"]), (TODAY, ["Second"])):
+        found = office.get(f"/member-list?as_of={day}")
+        assert [m["party"]["display_name"] for m in found["items"]] == expected
     # The accountant sees the flats and not the member register.
     accountant = office.town.person(BIMAL, office.society, "accountant")
     assert office.get(f"/units/{unit}/register", accountant)["members"] == []
+    for path in ("/member-register", "/member-list?as_of=2027-01-15"):
+        refused(accountant.inside(office.society, "GET", path), 403, "access.denied")
 
 
 def test_a_parking_place_goes_to_one_flat_at_a_time(office: Office) -> None:

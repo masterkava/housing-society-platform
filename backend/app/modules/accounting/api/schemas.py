@@ -24,6 +24,7 @@ Code = Annotated[
     str, StringConstraints(strip_whitespace=True, pattern=r"^[0-9A-Za-z][0-9A-Za-z.-]{0,19}$")
 ]
 Narration = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=500)]
+FileKey = Annotated[str, StringConstraints(pattern=r"^[a-z-]{1,40}$")]
 CloseKind = Literal["close_period", "reopen_period", "close_year"]
 RequestStatus = Literal["proposed", "approved", "rejected", "withdrawn"]
 VoucherStatus = Literal["draft", "submitted", "posted", "withdrawn"]
@@ -496,3 +497,14 @@ class SubLedgerList(ApiModel):
     as_of: date
     items: list[SubLedgerRow]
     total: Decimal
+
+
+# Export
+
+
+class ExportInput(ApiModel):
+    start: Day
+    end: Day = Field(description="The last day, in the same financial year")
+    file: FileKey | None = Field(
+        default=None, description="One file as CSV, for example `journal`. Left out: all, as a ZIP"
+    )

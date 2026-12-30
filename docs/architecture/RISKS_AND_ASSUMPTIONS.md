@@ -117,6 +117,8 @@ Checked on 29 December 2026. **Most entries rest on professional commentary and 
 
 Further matters for professional advice:
 
+- the layout of the register of members (Form I) and the list of members (Form J) in Maharashtra. The rules were [amended in June 2026](https://taxguru.in/corporate-law/maharashtra-co-operative-societies-amendment-rules-2026.html), and we could not read the text of the forms. What we print follows the usual columns;
+- whether other states ask for other registers of members;
 - validity of electronic voting, notices and minutes in each state;
 - how fund contributions and fund spending are presented;
 - record retention periods;

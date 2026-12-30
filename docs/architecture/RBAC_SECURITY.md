@@ -38,7 +38,7 @@ No permission exists to delete posted finance, audit records or issued invoices.
 | **Relationship** | Owner, member, occupant, family member, former owner or tenant | Derived live from the property register |
 | **Representation** | Company signatory, attorney, guardian | From a dated record approved by the Secretary. Limited to its stated powers |
 | **Office** | Chairman, Secretary, Treasurer, committee member, acting holder, administrator | Derived from the office holding |
-| **Assignment** | Accountant, Facility Manager, guard, staff, vendor, Society Admin | Given by a role that may grant it, with dates |
+| **Assignment** | Accountant, Auditor, Facility Manager, guard, staff, vendor, Society Admin | Given by a role that may grant it, with dates |
 | **Delegation** | Owner lets the tenant view maintenance dues | Given by the owner or the primary occupant, ends with the occupancy |
 
 Deriving relationship and office grants means that selling a flat or leaving office removes access without anyone remembering to do it.
@@ -77,6 +77,7 @@ A complaint about the structure of a unit can be shared with its owner by the pe
 | Treasurer | Finance approval and posting | Office |
 | Committee Member | Reads committee information, comments, votes | Office |
 | Accountant | Prepares finance. No approval | Assignment |
+| Auditor | Reads the books and the member register, and exports the books. Changes nothing | Assignment, usually with an end date |
 | Owner | Own units, dues, documents, voting where eligible | Relationship |
 | Tenant | Living in the unit: visitors, complaints, notices | Relationship |
 | Family Member | A subset chosen by the primary occupant, stored as delegations | Relationship |
@@ -91,34 +92,34 @@ Platform staff have further roles inside the console, so that Super Admin is rar
 
 R read, W create and update, A approve, P post, V reverse, X export, – none. "Own" means the person's own account, occupancy or records, as defined under Scopes. It never means everything ever recorded about a unit.
 
-| Area | Society Admin | Chairman | Secretary | Treasurer | Committee | Accountant | Facility Mgr | Owner | Tenant | Family | Guard | Staff |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Structure and settings | RW | R | R | R | R | R | R | – | – | – | – | – |
-| Property register | RW | R | RWA | R | R | R | – | Own R | – | – | – | – |
-| Resident register | RW | R | RWA | R | R | names | names | Own RW | Own RW | Own R | – | – |
-| Identity documents | R | – | RA | – | – | – | – | Own | Own | Own | – | – |
-| Roles and access | RW | RA | RWA | RA | – | – | – | delegate | – | – | – | – |
-| Member invoices | – | R | R | RAX | – | RWX | – | Own R | if delegated | – | – | – |
-| What members owe | – | R | R | R | – | R | – | later | later | – | – | – |
-| Opening balances | – | R | – | RA | – | RW | – | – | – | – | – | – |
-| Journals, accounts and statements | – | R | – | RAPX | – | RWX, prepares V | – | – | – | – | – | – |
-| Accounting periods | – | R, A reopening | R, A reopening | RA | – | RW | – | – | – | – | – | – |
-| Published statements | R | R | R | R | R | R | – | R | – | – | – | – |
-| Vendor invoices | – | RA | R | RAPX | – | RWX | RW | – | – | – | – | – |
-| Vendors, their payments and the budget | – | RA | R | RAP | – | RW, records payments | vendors R | – | – | – | – | – |
-| Rules for approval of spending | – | RA | R | R | – | RW | R | – | – | – | – | – |
-| Bank statements and their comparison | – | R | – | R, completes | – | RW, prepares | – | – | – | – | – | – |
-| Refunds and waivers | – | RA | – | RAP | – | RW | – | – | – | – | – | – |
-| Complaints | RW | R | RWA | R | R | – | RWA | Own RW | Own RW | Own RW | – | assigned |
-| Visitors | R | – | R | – | – | – | R | Own RW, when living there | Own RW | Own RW | gate | – |
-| Incidents | R | R | RA | – | R | – | RWA | – | – | – | create, own shift R | – |
-| Member register | R | R | RWA | R | R | – | – | Own R | – | – | – | – |
-| Representation | R | R | RA | – | – | – | – | Own W | – | – | – | – |
-| Notices | RW | RWA | RWA | R | R | – | RW | R | R | R | R | R |
-| Documents of the society | RW | R | RW | R | R | as a member | as a member | R, not the committee's | R, for everyone | R, for everyone | R, for everyone | R, for everyone |
-| Papers of flats | RW | – | RW | – | – | – | – | Own R | Own R, if meant for the home | – | – | – |
-| Meetings and votes | R | RWA | RW | R | R | – | – | R, vote | – | – | – | – |
-| Audit log | R | R | R | finance | – | – | – | – | – | – | – | – |
+| Area | Society Admin | Chairman | Secretary | Treasurer | Committee | Accountant | Auditor | Facility Mgr | Owner | Tenant | Family | Guard | Staff |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Structure and settings | RW | R | R | R | R | R | R | R | – | – | – | – | – |
+| Property register | RW | R | RWA | R | R | R | – | – | Own R | – | – | – | – |
+| Resident register | RW | R | RWA | R | R | names | names | names | Own RW | Own RW | Own R | – | – |
+| Identity documents | R | – | RA | – | – | – | – | – | Own | Own | Own | – | – |
+| Roles and access | RW | RA | RWA | RA | – | – | – | – | delegate | – | – | – | – |
+| Member invoices | – | R | R | RAX | – | RWX | RX | – | Own R | if delegated | – | – | – |
+| What members owe | – | R | R | R | – | R | RX | – | later | later | – | – | – |
+| Opening balances | – | R | – | RA | – | RW | R | – | – | – | – | – | – |
+| Journals, accounts and statements | – | R | – | RAPX | – | RWX, prepares V | RX | – | – | – | – | – | – |
+| Accounting periods | – | R, A reopening | R, A reopening | RA | – | RW | R | – | – | – | – | – | – |
+| Published statements | R | R | R | R | R | R | R | – | R | – | – | – | – |
+| Vendor invoices | – | RA | R | RAPX | – | RWX | RX | RW | – | – | – | – | – |
+| Vendors, their payments and the budget | – | RA | R | RAP | – | RW, records payments | RX | vendors R | – | – | – | – | – |
+| Rules for approval of spending | – | RA | R | R | – | RW | R | R | – | – | – | – | – |
+| Bank statements and their comparison | – | R | – | R, completes | – | RW, prepares | R | – | – | – | – | – | – |
+| Refunds and waivers | – | RA | – | RAP | – | RW | – | – | – | – | – | – | – |
+| Complaints | RW | R | RWA | R | R | – | – | RWA | Own RW | Own RW | Own RW | – | assigned |
+| Visitors | R | – | R | – | – | – | – | R | Own RW, when living there | Own RW | Own RW | gate | – |
+| Incidents | R | R | RA | – | R | – | – | RWA | – | – | – | create, own shift R | – |
+| Member register | R | R | RWA | R | R | – | R | – | Own R | – | – | – | – |
+| Representation | R | R | RA | – | – | – | – | – | Own W | – | – | – | – |
+| Notices | RW | RWA | RWA | R | R | – | R | RW | R | R | R | R | R |
+| Documents of the society | RW | R | RW | R | R | as a member | as a member | as a member | R, not the committee's | R, for everyone | R, for everyone | R, for everyone | R, for everyone |
+| Papers of flats | RW | – | RW | – | – | – | – | – | Own R | Own R, if meant for the home | – | – | – |
+| Meetings and votes | R | RWA | RW | R | R | – | – | – | R, vote | – | – | – | – |
+| Audit log | R | R | R | finance | – | – | – | – | – | – | – | – | – |
 
 Notes:
 
@@ -126,6 +127,8 @@ Notes:
 - A reversal is prepared by the accountant and approved by the Treasurer. No role can do both for the same entry.
 - The accountant opens months and asks to close them, and the Treasurer closes. The Treasurer asks to reopen, and the Chairman or the Secretary agrees. The Secretary sees the periods for this, but not the books.
 - Vendor bills and payments: the treasurer approves, and the Chairman agrees above the society's limit and for restricted funds. New bank details of a vendor are entered by the accountant and confirmed by the treasurer. Full account numbers are shown only to these two.
+- The auditor reads what the accountant and the treasurer do, and the member register with its share certificates. They have no contact details, papers of flats, audit log or complaints. Their access ends by itself on the day given with the appointment.
+- Exporting the books is for the accountant, the treasurer and the auditor. It needs a fresh second factor, works during a suspension, and leaves an audit record with the files and days. Vendors' PAN and bank details are not in it.
 - Bank statements: the accountant brings them in, matches them and hands in the comparison of a day. The Treasurer completes it or sends it back, with a fresh second factor, and may reopen the latest one. Completing needs another person than handing in.
 - The Society Admin does not see member dues by default. Many societies will combine roles, which is allowed and visible in the audit report.
 - Notices: whoever may publish may also publish their own. An emergency notice needs no second person, because it cannot wait. The Society Admin, Chairman, Secretary and Facility Manager may send one, and each is audited. "R" for the committee includes who got and read a notice. For everybody else it means the notices meant for them.
@@ -148,6 +151,7 @@ Delegation serves owners to tenants, and primary occupants to family members. An
 | Facility Manager | Society Admin | Secretary |
 | Office holder, recorded from an election or resolution in the committee register | Society Admin or Secretary | Chairman, or another office holder if the Chairman is changing |
 | Accountant | Society Admin | Treasurer |
+| Auditor | Society Admin | Chairman or Secretary. Not the Treasurer, whose work is audited |
 | Society Admin | Existing Society Admin | Chairman or Secretary |
 | Custom role | Society Admin | Chairman or Secretary, and the Treasurer if it has finance permissions |
 

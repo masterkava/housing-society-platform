@@ -1493,6 +1493,7 @@ BODIES: dict[str, dict[str, Any]] = {
     "declineAdjustment": REASON,
     "saveOpeningBalance": {"version": 0, "lines": [], "dues": [], "advances": []},
     "rejectOpeningBalance": REASON,
+    "exportBooks": {"start": "2026-04-01", "end": "2026-06-30"},
     "startBooks": {"chart": "cooperative", "from_month": "2026-04-01"},
     "requestPeriodClose": REASON,
     "requestPeriodReopen": REASON,
