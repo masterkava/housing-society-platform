@@ -5,10 +5,10 @@ import { type ComponentProps, createContext, type ReactNode, use } from "react";
 import { m } from "../i18n";
 import { type Call, useChange } from "./api";
 
-const Errors = createContext<Record<string, string>>({});
+export const FormErrors = createContext<Record<string, string>>({});
 
 /** For parts of a form that are not one of the fields below. */
-export const useFormErrors = () => use(Errors);
+export const useFormErrors = () => use(FormErrors);
 
 interface FormProps<T> {
   title: string;
@@ -36,7 +36,7 @@ export function FormDialog<T>(props: FormProps<T>) {
         }}
       >
         {save.isError && <Failure error={save.error} />}
-        <Errors value={fieldErrors(save.error)}>{props.children}</Errors>
+        <FormErrors value={fieldErrors(save.error)}>{props.children}</FormErrors>
         <div className="actions">
           <Button type="submit" look={props.look ?? "main"} busy={save.isPending}>
             {props.submit ?? m.common.save}

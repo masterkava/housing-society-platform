@@ -61,6 +61,7 @@ G, SINKING, REPAIR, RESERVE = (
 )
 GUARDS, OLD_DEPOSIT, NEW_DEPOSIT = "Eagle Eye Guards", "FD-2201", "FD-2318"
 OPENS = date(2026, 4, 1)
+COLLECTED = "Collected from members"
 
 FLATS = {
     "A-101": "Farah Khan",
@@ -213,7 +214,7 @@ def written() -> list[Written]:
         found += [
             Written(
                 first.replace(day=10),
-                f"Collected from members, {name}",
+                f"{COLLECTED}, {name}",
                 (
                     ("1020", G, "64000"),
                     ("1020", SINKING, "6000"),
@@ -322,10 +323,13 @@ class ExampleBooks:
         with self.as_("treasurer") as uow:
             post_opening(uow, self.clock)
 
-    def write(self, until: date) -> None:
-        """Every voucher dated up to this day. Months open as they are needed."""
+    def write(self, until: date, *, billed_from: date | None = None) -> None:
+        """Every voucher dated up to this day. Months open as they are needed. From a month that
+        is billed, what members pay comes from the bills instead of a voucher for all of them."""
         for one in written():
             if one.on > until or one.entry_type == EntryType.AUDIT_ADJUSTMENT:
+                continue
+            if billed_from and one.on >= billed_from and one.narration.startswith(COLLECTED):
                 continue
             self.open_month_of(one.on)
             self.enter(one)

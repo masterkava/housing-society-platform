@@ -130,7 +130,7 @@ Accepted when:
 - every row of the posting matrix that applies to billing and offline receipts passes;
 - outstanding principal on any past date can be reproduced.
 
-*Built and tested with invented data on the server*: prices, bill runs, interest, GST, advances, corrections, statements, and receipts for cash, cheques and bank transfers. The screens follow.
+*Built and tested with invented data on the server and in the office*: prices, bill runs, interest, GST, advances, corrections, statements, and receipts for cash, cheques and bank transfers. The residents' app follows.
 
 *Outstanding, because they need the real society*: a past billing cycle of the pilot, the accountant's approval of the posting matrix, the GST method and the day count, and the lawyer's check of the state profile.
 

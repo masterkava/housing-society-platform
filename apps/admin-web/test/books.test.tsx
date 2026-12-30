@@ -164,9 +164,14 @@ test("the secretary sees what flats owe, but not the vouchers", async () => {
       items: [{ id: "r-1", flat: "A-201", party_name: "Harpreet", opened_on: "2026-04-01", owed: "17150.00", advance: "0.00" }],
       owed: "17150.00", advance: "0.00",
     }],
+    [`GET ${at("/dues-ageing")}`]: () => [200, {
+      as_of: "2026-06-02", total: "17150.00", totals: ["0.00", "0.00", "0.00", "9000.00", "8150.00"],
+      rows: [{ account_id: "r-1", flat: "A-201", party_name: "Harpreet", former: false, total: "17150.00", amounts: ["0.00", "0.00", "0.00", "9000.00", "8150.00"] }],
+    }],
   }, ["accounting.period.read", "accounting.period.confirm", "billing.account.read"]); // prettier-ignore
   const row = (await screen.findByRole("link", { name: "A-201" })).closest("tr")!;
   expect(within(row).getByRole("cell", { name: "17,150.00" })).toBeTruthy();
+  expect(within(row).getByRole("cell", { name: "8,150.00" })).toBeTruthy();
   expect(screen.getByRole("link", { name: m.booksNav.books })).toBeTruthy();
   expect(screen.queryByRole("link", { name: m.booksNav.vouchers })).toBeNull();
   await noFaults();

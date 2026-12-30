@@ -20022,6 +20022,18 @@
               "format": "uuid",
               "title": "Society Id"
             }
+          },
+          {
+            "name": "also_paid",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Paid dues too, because they can still be corrected",
+              "default": false,
+              "title": "Also Paid"
+            },
+            "description": "Paid dues too, because they can still be corrected"
           }
         ],
         "responses": {
@@ -32049,6 +32061,11 @@
             "title": "Brought Forward",
             "description": "Owed before it. Below zero: paid in advance"
           },
+          "payable": {
+            "type": "string",
+            "title": "Payable",
+            "description": "This bill and what was owed before it, at least 0"
+          },
           "payment_note": {
             "anyOf": [
               {
@@ -32092,6 +32109,7 @@
           "account_id",
           "replaces_id",
           "brought_forward",
+          "payable",
           "payment_note",
           "lines",
           "interest"

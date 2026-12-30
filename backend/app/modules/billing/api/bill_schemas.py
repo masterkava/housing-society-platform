@@ -296,6 +296,7 @@ class InvoiceDetailView(InvoiceView):
     account_id: uuid.UUID
     replaces_id: uuid.UUID | None
     brought_forward: Decimal = Field(description="Owed before it. Below zero: paid in advance")
+    payable: Decimal = Field(description="This bill and what was owed before it, at least 0")
     payment_note: str | None
     lines: list[InvoiceLineView]
     interest: list[InterestView]

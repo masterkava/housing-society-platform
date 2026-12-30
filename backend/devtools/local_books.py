@@ -16,6 +16,7 @@ from app.modules.accounting.domain.ledger import EntryType
 from app.modules.identity.infrastructure.tables import UserSession
 from app.shared.dates import india_date
 from devtools.example_year import ExampleBooks, G, Written, lines_of
+from devtools.local_bills import ExampleBills, bill_months
 
 
 def keep_example_books(
@@ -70,8 +71,9 @@ def _write(example: ExampleBooks, today: date) -> None:
     day = min(today, date(2027, 2, 28))
     if day < date(2026, 4, 1):
         return
-    example.write(day)
+    example.write(day, billed_from=bill_months(day)[0])
     example.open_month_of(day)
+    ExampleBills(example, day).write()
     month = (day.year - 2026) * 12 + day.month - 3
     for number in range(1, month - 3):
         example.close(number)

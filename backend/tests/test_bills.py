@@ -52,6 +52,7 @@ def test_interest_is_charged_on_the_next_bill_and_never_twice(billing: Billing) 
         (expected * days).quantize(Decimal("0.01")) for days in (31, 21)
     )
     assert june["brought_forward"] == "7023.01"
+    assert Decimal(june["payable"]) == Decimal(june["total"]) + Decimal("7023.01")
     billing.sound()
 
 
@@ -347,7 +348,10 @@ def test_a_buyer_starts_with_nothing_and_can_take_over_the_dues(billing: Billing
     row = billing.do("accountant", "/adjustments", body)
     billing.do("treasurer", f"/adjustments/{row['id']}/approve")
     billing.do("chairman", f"/adjustments/{row['id']}/second")
-    assert billing.read(f"/receivable-accounts/{seller['id']}")["owed"] == "0.00"
+    after = billing.read(f"/receivable-accounts/{seller['id']}")
+    assert (after["owed"], after["open_items"]) == ("0.00", [])
+    # What is settled can still be corrected.
+    assert billing.read(f"/receivable-accounts/{seller['id']}?also_paid=true")["open_items"]
     buyer = billing.account("A-101")
     moved = buyer["open_items"][0]
     assert (buyer["owed"], moved["source"], moved["due_on"]) == (

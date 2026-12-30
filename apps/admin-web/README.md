@@ -10,7 +10,8 @@ make office   # http://localhost:5173
 Sign in as `asha@example.com`, who administers both invented societies. The code appears at
 http://127.0.0.1:8000/local/messages. In Green Park, `esha@example.com` is the accountant,
 `chitra@example.com` the treasurer and `devan@example.com` the chairman. Its books hold an invented
-year up to today, with a voucher and the closing of a month waiting for the treasurer.
+year up to today, with a voucher and the closing of a month waiting for the treasurer. The last three
+months are billed. The next bills, a correction, a cheque and an unexplained transfer wait for somebody.
 
 - The access token stays in memory. The refresh token is in a cookie that no script can read, so a
   reload continues the session. Only one tab at a time renews it, because each refresh token works once.
@@ -29,6 +30,8 @@ year up to today, with a voucher and the closing of a month waiting for the trea
   difference and balance comes from the server, also while a voucher is being typed. Amounts are text
   from end to end.
 - A statement prints without the rest of the page. The browser can save it as a PDF.
-- Every text is in `src/i18n/en.ts` and `en-books.ts`. The server's error codes are mapped to wording there.
+- The pages about bills and receipts are in `src/features/billing`. A price is shown flat by flat before
+  it is saved, and a bill flat by flat before it is issued. What both apps say about them is in `@hsp/domain`.
+- Every text is in `src/i18n/en.ts`, `en-books.ts` and `en-billing.ts`. The server's error codes are mapped to wording there.
 - The app and the API must share one origin. Serve `/api/` from the API and `index.html` for every
   other unknown path. Send `frame-ancestors 'none'` as a header, because a page cannot set it.

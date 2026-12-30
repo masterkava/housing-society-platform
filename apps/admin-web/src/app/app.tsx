@@ -17,8 +17,14 @@ import { useEffect, useState } from "react";
 
 import { AccessPage } from "../features/access";
 import { AccountPage, AccountsPage } from "../features/books/accounts";
+import { InvoicePage, NotePage } from "../features/billing/bill";
+import { ChargesPage } from "../features/billing/charges";
+import { CorrectionsPage } from "../features/billing/corrections";
+import { DuesPage, FlatDuesPage } from "../features/billing/dues";
+import { PaymentPage, ReceiptPage, receiptSearch, ReceiptsPage } from "../features/billing/receipts";
+import { RecordPage } from "../features/billing/record";
+import { BillsPage, RunPage } from "../features/billing/runs";
 import { BooksPage } from "../features/books/books";
-import { DuesPage, FlatDuesPage } from "../features/books/dues";
 import { FundsPage } from "../features/books/funds";
 import { OpeningPage } from "../features/books/opening";
 import { ReportsPage, reportSearch } from "../features/books/reports";
@@ -100,6 +106,7 @@ function SocietyFrame() {
   const seesPeriods = useMay("accounting.period.read");
   const seesJournal = useMay("accounting.journal.read");
   const seesDues = useMay("billing.account.read");
+  const seesReceipts = useMay("payments.receipt.read");
   const params = { societyId };
   const refused = capabilities.error instanceof ApiError && capabilities.error.code === "resource.not_found";
   return (
@@ -148,7 +155,33 @@ function SocietyFrame() {
             {m.nav.settings}
           </Link>
         )}
-        {(seesPeriods || seesDues) && <span className="nav-part">{m.booksNav.label}</span>}
+        {(seesDues || seesReceipts) && <span className="nav-part">{m.billingNav.label}</span>}
+        {seesDues && (
+          <>
+            <Link to="/s/$societyId/bills" params={params}>
+              {m.billingNav.bills}
+            </Link>
+            <Link to="/s/$societyId/dues" params={params}>
+              {m.billingNav.dues}
+            </Link>
+          </>
+        )}
+        {seesReceipts && (
+          <Link to="/s/$societyId/receipts" params={params}>
+            {m.billingNav.receipts}
+          </Link>
+        )}
+        {seesDues && (
+          <>
+            <Link to="/s/$societyId/corrections" params={params}>
+              {m.billingNav.corrections}
+            </Link>
+            <Link to="/s/$societyId/charges" params={params}>
+              {m.billingNav.charges}
+            </Link>
+          </>
+        )}
+        {seesPeriods && <span className="nav-part">{m.booksNav.label}</span>}
         {seesPeriods && (
           <Link to="/s/$societyId/books" params={params}>
             {m.booksNav.books}
@@ -169,11 +202,6 @@ function SocietyFrame() {
               {m.booksNav.reports}
             </Link>
           </>
-        )}
-        {seesDues && (
-          <Link to="/s/$societyId/dues" params={params}>
-            {m.booksNav.dues}
-          </Link>
         )}
       </nav>
       <main id="content" tabIndex={-1}>
@@ -311,6 +339,58 @@ const flatDues = createRoute({
     return <FlatDuesPage key={accountId} accountId={accountId} />;
   },
 });
+const bills = createRoute({ getParentRoute: () => society, path: "/bills", component: BillsPage });
+const billRun = createRoute({
+  getParentRoute: () => society,
+  path: "/bills/runs/$runId",
+  component: function One() {
+    const { runId } = billRun.useParams();
+    return <RunPage key={runId} runId={runId} />;
+  },
+});
+const invoice = createRoute({
+  getParentRoute: () => society,
+  path: "/bills/$invoiceId",
+  component: function One() {
+    const { invoiceId } = invoice.useParams();
+    return <InvoicePage key={invoiceId} invoiceId={invoiceId} />;
+  },
+});
+const note = createRoute({
+  getParentRoute: () => society,
+  path: "/notes/$noteId",
+  component: function One() {
+    const { noteId } = note.useParams();
+    return <NotePage key={noteId} noteId={noteId} />;
+  },
+});
+const charges = createRoute({ getParentRoute: () => society, path: "/charges", component: ChargesPage });
+const corrections = createRoute({ getParentRoute: () => society, path: "/corrections", component: CorrectionsPage });
+const receipts = createRoute({
+  getParentRoute: () => society,
+  path: "/receipts",
+  component: function Receipts() {
+    return <ReceiptsPage show={receipts.useSearch().show} />;
+  },
+  validateSearch: receiptSearch,
+});
+const newReceipt = createRoute({ getParentRoute: () => society, path: "/receipts/new", component: RecordPage });
+const payment = createRoute({
+  getParentRoute: () => society,
+  path: "/receipts/payments/$paymentId",
+  component: function One() {
+    const { paymentId } = payment.useParams();
+    return <PaymentPage key={paymentId} paymentId={paymentId} />;
+  },
+});
+const receipt = createRoute({
+  getParentRoute: () => society,
+  path: "/receipts/$receiptId",
+  component: function One() {
+    const { receiptId } = receipt.useParams();
+    return <ReceiptPage key={receiptId} receiptId={receiptId} />;
+  },
+});
 
 const createAppRouter = (history?: RouterHistory) =>
   createRouter({
@@ -343,6 +423,16 @@ const createAppRouter = (history?: RouterHistory) =>
         reports,
         dues,
         flatDues,
+        bills,
+        billRun,
+        invoice,
+        note,
+        charges,
+        corrections,
+        receipts,
+        newReceipt,
+        payment,
+        receipt,
       ]),
     ]),
     ...(history ? { history } : {}),

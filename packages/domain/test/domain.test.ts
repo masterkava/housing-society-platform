@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 
-import { ApiError, floorOrder, formatAmount, formatDay, formatMoney, isNothing, result, today } from "../src";
+import { ApiError, floorOrder, formatAmount, formatDay, howCharged, formatMoney, isNothing, result, today } from "../src";
 
 test("money is grouped the Indian way without ever becoming a number", () => {
   expect(["0.00", "999.00", "1000.50", "100000.00", "-12345678.00", "90071992547409931.25"].map(formatMoney)).toEqual([
@@ -42,4 +42,16 @@ test("a refusal keeps its codes", async () => {
   await expect(refused).rejects.toBeInstanceOf(ApiError);
   const empty = result(Promise.resolve({ response: new Response(null, { status: 204 }) }));
   await expect(empty).resolves.toBeUndefined();
+});
+
+test("a charge says how it came about", () => {
+  const said = (inputs: Record<string, string | null>) => howCharged(inputs);
+  expect(said({ times: "1", amount: "2500.00" })).toBeNull();
+  expect(said({ times: "3", amount: "2500.5" })).toBe("₹2,500.50, times 3");
+  expect(said({ times: "1", rate: "3.125000", size: "850", measure: "carpet" })).toBe("850 sq ft at ₹3.125");
+  expect(said({ times: "1", total: "12000", weight: "1", of_all: "12" })).toBe("One of 12 equal parts of ₹12,000");
+  expect(said({ times: "1", total: "12000", weight: "1701/2", of_all: "9000" })).toBe("850.5 of 9000 parts of ₹12,000");
+  expect(said({ times: "1", percent: "10.000000", of: "2500.00" })).toBe("10% of ₹2,500");
+  expect(said({ times: "3", quantity: "14.500", counted: "reading", fixed: "0" })).toBe("14.5 on the meter");
+  expect(said({ times: "3", quantity: "2", counted: "cars", fixed: "0" })).toBe("2 cars, times 3");
 });
