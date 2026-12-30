@@ -8,7 +8,8 @@ make stack   # the backend, with invented people
 make app     # http://localhost:8081. Scan the QR code to open it on a phone in Expo Go
 ```
 
-Sign in as `asha@example.com`. The code appears at http://127.0.0.1:8000/local/messages. On a phone,
+Sign in as `farah@example.com`, who owns a flat and has bills, or as `asha@example.com` from the
+committee. The code appears at http://127.0.0.1:8000/local/messages. On a phone,
 set `EXPO_PUBLIC_API_URL` to the address of your computer, for example `http://192.168.1.10:8000`.
 
 - `src/app/` holds the routes and nothing else. Screens are in `src/features/`.
@@ -18,6 +19,8 @@ set `EXPO_PUBLIC_API_URL` to the address of your computer, for example `http://1
 - The society is part of the address, and the cache is emptied at sign-out.
 - What a person may do at home comes from the server with each home. A button that is missing is a courtesy. The
   server decides.
+- The Bills tab shows an owner their own accounts only: what is to be paid, and each bill, receipt and
+  note behind it. All amounts and states come from the server. The app adds nothing up.
 - Every text is in `src/i18n/en.ts`. Labels shared with the office are in `packages/domain`.
 - Tests render the screens with `react-native-web`. They check wording, requests and accessibility,
   not how a real phone draws them. `pnpm build` compiles the bundles for iOS, Android and web.

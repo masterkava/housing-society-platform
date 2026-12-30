@@ -1,5 +1,5 @@
 import type { Schemas } from "@hsp/api-client";
-import { formatDay, formatMoney, isNothing, today } from "@hsp/domain";
+import { formatDay, formatMoney, isNothing, spanName, today } from "@hsp/domain";
 import { Badge, Button, Failure, Loading } from "@hsp/ui-web";
 import { useState } from "react";
 
@@ -10,7 +10,7 @@ import { Facts, NotStarted, typedAmount, useAccounts, useFunds, useYears } from 
 import { plainPercent } from "./bill";
 import { PriceDialog } from "./price-dialog";
 import { inWords, onlyWhom, type Price } from "./rules";
-import { type Head, monthOptions, spanName, useHeads } from "./shared";
+import { type Head, monthOptions, useHeads } from "./shared";
 
 type Policy = Schemas["PolicyView"];
 type Input = Schemas["PolicyInput"];

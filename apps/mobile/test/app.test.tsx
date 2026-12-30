@@ -15,6 +15,7 @@ import type { ReactNode } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { expect, test } from "vitest";
 
+import { Dues, OneBill, OneReceipt, Statement } from "../src/features/dues";
 import { Homes } from "../src/features/home";
 import { NewTenant, OneApplication } from "../src/features/letting";
 import { Me } from "../src/features/me";
@@ -284,4 +285,81 @@ test("a release refuses an address without encryption", () => {
   expect(apiAddress("http://192.0.2.1:8000", true)).toBe("http://192.0.2.1:8000");
   // In a browser it falls back to its own origin, never to the plain address.
   expect(apiAddress("http://api.example", false)).toBe(location.origin);
+});
+
+const due = { reference: "BL/2026-27/00011", source: "invoice", source_id: "bill-1", due_on: "2026-11-15", total: "3425.00", unpaid: "925.00" };
+const bill = {
+  id: "bill-1", number: "BL/2026-27/00011", kind: "regular", flat: "A-902", billed_to: "Asha Rao", starts_on: "2026-11-01",
+  ends_on: "2026-11-30", bill_date: "2026-11-01", due_on: "2026-11-15", total: "3425.00", state: "part_paid", unpaid: "925.00",
+};
+const account = {
+  id: "acc", flat: "A-902", party_name: "Asha Rao", opened_on: "2026-04-01", closed_to_bills_on: null, owed: "925.00",
+  advance: "0.00", dues: [due], invoices: [bill],
+};
+const receipt = {
+  id: "r1", number: "RC/2026-27/00004", receipt_date: "2026-11-11", account_id: "acc", flat: "A-902", member: "Asha Rao",
+  amount: "2500.00", advance: "0.00", method: "cheque", status: "in_hand", payment_total: "5000.00", payer: null,
+  reference: "261021", bank_name: null, cheque_date: null, paid_on: "2026-11-11", received_on: "2026-11-11",
+};
+
+test("an owner sees what is to be paid, and opens the bill", async () => {
+  const { user } = open(<Dues />, {
+    [`GET ${at("/my-dues")}`]: () => [200, { items: [account] }],
+    [`GET ${at("/my-receipts")}`]: () => [200, { items: [receipt], next_cursor: null }],
+  });
+  expect(await screen.findByText("₹925")).toBeTruthy();
+  expect(screen.getByText("₹925 of ₹3,425")).toBeTruthy();
+  expect(await screen.findByText(`A-902, ${m.paymentStatus.in_hand}`)).toBeTruthy();
+  await noFaults();
+  await user.click(screen.getByRole("link", { name: "Bill for November 2026, Partly paid" }));
+  await user.click(screen.getByRole("button", { name: m.dues.statement }));
+  expect(went).toMatchObject([{ params: { invoiceId: "bill-1" } }, { params: { accountId: "acc" } }]);
+});
+
+test("whoever owns no flat is told why there are no bills", async () => {
+  open(<Dues />, { [`GET ${at("/my-dues")}`]: () => [200, { items: [] }] });
+  expect(await screen.findByText(m.dues.noneHelp)).toBeTruthy();
+});
+
+test("a bill explains itself, and a cheque's receipt says when it counts", async () => {
+  open(
+    <>
+      <OneBill invoiceId="bill-1" />
+      <OneReceipt receiptId="r1" />
+    </>,
+    {
+      [`GET ${at("/my-invoices/bill-1")}`]: () => [200, {
+        ...bill, account_id: "acc", replaces_id: null, brought_forward: "100.00", payable: "3525.00", payment_note: "Pay at the office",
+        lines: [{ kind: "charge", name: "Water", amount: "425.00", inputs: { times: "1", total: "3400", weight: "1", of_all: "8" } }],
+        interest: [{ reference: "BL/1", since: "2026-10-01", until: "2026-10-31", days: 31, principal: "7400.00", percent: "12.000000", amount: "75.42" }],
+      }],
+      [`GET ${at("/my-receipts/r1")}`]: () => [200, receipt],
+    },
+  ); // prettier-ignore
+  expect(await screen.findByText("One of 8 equal parts of ₹3,400")).toBeTruthy();
+  expect(screen.getByText("₹3,525")).toBeTruthy();
+  expect(screen.getByText(m.bill.left("₹925"))).toBeTruthy();
+  expect(screen.getByText("₹7,400 for 31 days at 12% a year")).toBeTruthy();
+  expect(screen.getByText("Pay at the office")).toBeTruthy();
+  expect(await screen.findByText(m.receipt.subject)).toBeTruthy();
+  expect(screen.getByText(m.receipt.of("₹5,000"))).toBeTruthy();
+  await noFaults();
+});
+
+test("the statement begins with the latest", async () => {
+  const { user } = open(<Statement accountId="acc" />, {
+    [`GET ${at("/my-dues/acc/statement")}`]: () => [200, {
+      account, start: "2026-01-01", end: "2026-12-30", opening: "0.00", closing: "-75.00",
+      rows: [
+        { on: "2026-11-01", kind: "invoice", source_id: "bill-1", reference: "BL/1", amount: "3425.00", balance: "3425.00" },
+        { on: "2026-11-11", kind: "receipt", source_id: "r1", reference: "RC/1", amount: "-3500.00", balance: "-75.00" },
+      ],
+    }],
+  }); // prettier-ignore
+  const rows = await screen.findAllByRole("link");
+  expect(rows.map((row) => row.getAttribute("aria-label")?.split(",")[0])).toEqual(["Receipt", "Bill"]);
+  expect(within(rows[0]!).getByText(/₹75/)).toBeTruthy();
+  await noFaults();
+  await user.click(rows[0]!);
+  expect(went).toMatchObject([{ params: { receiptId: "r1" } }]);
 });

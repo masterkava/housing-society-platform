@@ -16,7 +16,7 @@ export default function ResidentTabs() {
         tabBarStyle: { minHeight: 62, paddingTop: 6 },
       }}
     >
-      {(["home", "society", "me"] as const).map((name) => (
+      {(["home", "dues", "society", "me"] as const).map((name) => (
         <Tabs.Screen
           key={name}
           name={name}

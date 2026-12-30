@@ -1,9 +1,9 @@
 import type { Schemas } from "@hsp/api-client";
+import { spanName } from "@hsp/domain";
 import { screen, waitFor, within } from "@testing-library/react";
 import { expect, test } from "vitest";
 
 import { readList } from "../src/features/billing/rules";
-import { spanName } from "../src/features/billing/shared";
 import { m } from "../src/i18n";
 import { at, GREEN, type Handler, noFaults, open, problem } from "./harness";
 
