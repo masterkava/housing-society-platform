@@ -57,6 +57,11 @@ PERMISSIONS: Mapping[str, Permission] = {
     "committee.holding.create": Permission(),
     "committee.holding.read": ALWAYS,
     "committee.term.manage": Permission(),
+    "payments.cancellation.approve": Permission(),
+    "payments.deposit.confirm": ALWAYS,
+    "payments.own.read": ALWAYS,
+    "payments.receipt.read": ALWAYS,
+    "payments.receipt.record": ALWAYS,
     "people.contact.read": ALWAYS,
     "people.document.record": Permission(),
     "people.name.read": ALWAYS,
@@ -99,6 +104,7 @@ MEMBER_PERMISSIONS = frozenset(
         "access.capability.read",
         "billing.own.read",
         "committee.directory.read",
+        "payments.own.read",
         "people.own.update",
         "property.home.read",
         "residency.own.read",
@@ -148,7 +154,12 @@ _KEEP_REGISTERS = _HOUSEHOLD | {
 }
 
 _READ_BOOKS = frozenset(
-    {"accounting.journal.read", "accounting.period.read", "billing.account.read"}
+    {
+        "accounting.journal.read",
+        "accounting.period.read",
+        "billing.account.read",
+        "payments.receipt.read",
+    }
 )
 
 ROLE_PERMISSIONS: Mapping[RoleKey, frozenset[str]] = {
@@ -196,6 +207,7 @@ ROLE_PERMISSIONS: Mapping[RoleKey, frozenset[str]] = {
         "accounting.period.confirm",
         "accounting.period.read",
         "billing.account.read",
+        "payments.receipt.read",
         # To agree to a write-off after the treasurer.
         "billing.adjustment.second",
         "audit.record.read",
@@ -221,6 +233,8 @@ ROLE_PERMISSIONS: Mapping[RoleKey, frozenset[str]] = {
         "billing.opening.approve",
         "billing.run.approve",
         "committee.holding.approve",
+        "payments.cancellation.approve",
+        "payments.deposit.confirm",
     },
     RoleKey.COMMITTEE_MEMBER: _READ_REGISTERS,
     # Prepares everything and approves nothing.
@@ -235,6 +249,8 @@ ROLE_PERMISSIONS: Mapping[RoleKey, frozenset[str]] = {
         "billing.charge.manage",
         "billing.opening.prepare",
         "billing.run.prepare",
+        "payments.deposit.confirm",
+        "payments.receipt.record",
         "property.register.read",
     },
     RoleKey.FACILITY_MANAGER: _READ_SOCIETY

@@ -53,7 +53,7 @@ def sample_rows(society_id: uuid.UUID, clock: FakeClock) -> dict[str, Any]:
     account_id, item_id = uuid.uuid7(), uuid.uuid7()
     component_id, advance_id, credit_id, policy_id = (uuid.uuid7() for _ in range(4))
     head_id, run_id, invoice_id, note_id = (uuid.uuid7() for _ in range(4))
-    first = date(2027, 1, 1)
+    payment_id, first = uuid.uuid7(), date(2027, 1, 1)
     # Of a bill or a note.
     numbered = {
         "society_id": society_id, "year_id": year_id, "serial": 1, "number": "1", "line_count": 1,
@@ -367,6 +367,17 @@ def sample_rows(society_id: uuid.UUID, clock: FakeClock) -> dict[str, Any]:
         "billing.advance_use": {
             "id": uuid.uuid7(), "society_id": society_id, "advance_id": advance_id,
             "kind": "applied", "amount": 1, "credit_id": credit_id,
+        },
+        "payments.incoming_payment": {
+            **edited, "id": payment_id, "method": "cash", "amount": 5, "funds": {},
+            "money_account_id": bank_id, "paid_on": first, "received_on": first,
+            "entered_on": first, "entry_id": entry_id, "status": "received",
+        },
+        "payments.receipt": {
+            "id": uuid.uuid7(), "society_id": society_id, "payment_id": payment_id,
+            "account_id": account_id, "year_id": year_id, "serial": 1, "number": "1",
+            "receipt_date": first, "amount": 5, "advance": 0, "member": "m",
+            "entry_id": entry_id, "created_at": now,
         },
         "audit.audit_record": {
             "id": uuid.uuid7(), "society_id": society_id, "occurred_at": now,

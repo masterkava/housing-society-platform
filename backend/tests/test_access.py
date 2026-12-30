@@ -58,6 +58,10 @@ MATRIX = {
     "billing.opening.prepare": "accountant",
     "billing.run.approve": "treasurer",
     "billing.run.prepare": "accountant",
+    "payments.cancellation.approve": "treasurer",
+    "payments.deposit.confirm": "treasurer accountant",
+    "payments.receipt.read": "chairman secretary treasurer accountant",
+    "payments.receipt.record": "accountant",
     "committee.holding.approve": "chairman secretary treasurer",
     "committee.holding.cancel": "society_admin",
     "committee.holding.confirm": "chairman",
@@ -119,6 +123,7 @@ def test_nobody_both_prepares_and_approves_in_the_books() -> None:
         ("billing.adjustment.prepare", "billing.adjustment.approve"),
         ("billing.adjustment.prepare", "billing.adjustment.second"),
         ("billing.adjustment.approve", "billing.adjustment.second"),
+        ("payments.receipt.record", "payments.cancellation.approve"),
     ):
         for role, granted in ROLE_PERMISSIONS.items():
             assert not {prepare, approve} <= granted, role

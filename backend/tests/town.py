@@ -170,8 +170,9 @@ def build_town(
     return Town(world, app_db, platform_db, relay_db, access_http)
 
 
-def refused(response: Response, status: int, code: str) -> None:
+def refused(response: Response, status: int, code: str) -> Any:
     assert (response.status_code, response.json().get("code")) == (status, code), response.text
+    return response.json()
 
 
 def ok(response: Response) -> Response:
